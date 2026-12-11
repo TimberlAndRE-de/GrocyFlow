@@ -54,3 +54,7 @@ Der Publishing-Workflow verlangt die erfolgreiche neueste PR-CI für genau seine
 RC-Veröffentlichung: [Quell-CI #8](https://github.com/TimberlAndRE-de/GrocyFlow/actions/runs/48748369185) und [manueller Publishing-Lauf #1](https://github.com/TimberlAndRE-de/GrocyFlow/actions/runs/48748782034) vollständig erfolgreich. Quell-Commit `3c29b852d615cd151e695dab6d8bf29fa92e3b08`. Kandidaten-Scan, Plattform- und Laufzeitprüfung vor Push bestanden; anonymer GHCR-Manifestabruf mit SHA256-/AMD64-Prüfung in Actions und lokal erfolgreich. Der bestätigte Registry-Digest lautet `sha256:da546c547dbad8ea6d1305b341420ed7445bd019830d91ea68a1f9092b685c09`. Deployment-Datei nach Veröffentlichung auf diesen Digest gepinnt. Keine TIMBERHOME-Anwendungsbuchungen ausgeführt.
 
 Zusätzlich vollständiger Download des RC-Images mit separater Docker-Konfiguration ohne GHCR-Zugangsdaten und anschließender erfolgreicher Container-Smoke-Test des heruntergeladenen Images. Registry-Digest und linux/amd64 stimmen mit dem Veröffentlichungsprotokoll überein. Die bestehende persönliche Docker-Anmeldung blieb unverändert.
+
+## v0.2.0-rc.1 extension
+
+See [RC implementation, verification, deployment and acceptance](v0.2.0-rc.1.md) for issues #8, #9 and #10. Existing v0.1.0 booking and security requirements continue to apply. This is a draft test candidate; household acceptance remains pending.

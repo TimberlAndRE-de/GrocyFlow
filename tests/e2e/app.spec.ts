@@ -186,6 +186,16 @@ test('manueller Scan, Einlagerung in Stock-Einheiten, direkter Verbrauch', async
   await page.getByRole('button', { name: 'Barcode verwenden' }).click();
   await expect(page.getByRole('status')).toContainText('Verbrauch gebucht');
   await expect(page.getByRole('dialog')).toHaveCount(0);
+  await expect(
+    page.getByRole('button', { name: 'Bestand aktualisieren' }),
+  ).toBeEnabled();
+  const actual = (
+    await (await page.request.get('/api/stock')).json()
+  ).batches.find((b: { product_id: string }) => b.product_id === '1');
+  await page.getByRole('tab', { name: 'Fälligkeit', exact: true }).click();
+  await expect(
+    page.locator('article').filter({ hasText: 'Mehl' }),
+  ).toContainText(Number(actual.amount).toLocaleString('de-DE') + ' Gramm');
 });
 test('unbekannter Barcode öffnet manuelle Produktanlage', async ({ page }) => {
   await login(page);
@@ -196,4 +206,137 @@ test('unbekannter Barcode öffnet manuelle Produktanlage', async ({ page }) => {
     page.getByRole('heading', { name: 'Neues Produkt', exact: true }),
   ).toBeVisible();
   await expect(page.getByLabel('Produktname')).toBeEditable();
+});
+
+test('sort persistence, accessible tabs, due batches and retained search', async ({
+  page,
+}, info) => {
+  await login(page);
+  await page.getByLabel('Sortierung').selectOption('date-desc');
+  await page.reload();
+  await expect(page.getByLabel('Sortierung')).toHaveValue('date-desc');
+  await page.getByRole('tab', { name: 'Bestand', exact: true }).focus();
+  await page.keyboard.press('ArrowRight');
+  await expect(
+    page.getByRole('tab', { name: 'Fälligkeit', exact: true }),
+  ).toHaveAttribute('aria-selected', 'true');
+  await expect(
+    page.getByRole('heading', { name: 'Salat', exact: true }),
+  ).toBeVisible();
+  await expect(
+    page.locator('article').filter({ hasText: 'Salat' }),
+  ).toContainText('Verbrauchsdatum');
+  await expect(page.locator('article').filter({ hasText: 'Salz' })).toHaveCount(
+    0,
+  );
+  await expect(
+    page.locator('article').filter({ hasText: 'Joghurt' }),
+  ).toContainText('überfällig');
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= innerWidth,
+    ),
+  ).toBe(true);
+  await page.screenshot({
+    path: info.outputPath('due-light.png'),
+    fullPage: true,
+    animations: 'disabled',
+  });
+  await page.getByRole('button', { name: 'Farbschema wechseln' }).click();
+  await page.screenshot({
+    path: info.outputPath('due-dark.png'),
+    fullPage: true,
+    animations: 'disabled',
+  });
+  await page.getByRole('searchbox').fill('Mehl');
+  await expect(page.locator('article')).toHaveCount(1);
+  await page.getByRole('tab', { name: 'Fälligkeit', exact: true }).focus();
+  await page.keyboard.press('ArrowLeft');
+  await expect(page.getByRole('searchbox')).toHaveValue('Mehl');
+  await expect(page.getByLabel('Sortierung')).toHaveValue('date-desc');
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.getByRole('tab', { name: 'Fälligkeit', exact: true }).click();
+  await expect(page.getByRole('tabpanel')).toBeVisible();
+});
+test('touch intent ignores vertical scroll, edges, scanner and dialogs', async ({
+  page,
+}) => {
+  await login(page);
+  const panel = page.locator('.swipe-panel');
+  const gesture = async (x: number, y: number, dx: number, dy: number) => {
+    const target = (await page.getByRole('dialog').count())
+      ? page.getByRole('dialog')
+      : panel;
+    await target.dispatchEvent('pointerdown', {
+      pointerType: 'touch',
+      isPrimary: true,
+      clientX: x,
+      clientY: y,
+    });
+    await target.dispatchEvent('pointermove', {
+      pointerType: 'touch',
+      isPrimary: true,
+      clientX: x + dx,
+      clientY: y + dy,
+    });
+    await target.dispatchEvent('pointerup', {
+      pointerType: 'touch',
+      isPrimary: true,
+      clientX: x + dx,
+      clientY: y + dy,
+    });
+  };
+  await gesture(250, 300, -100, 130);
+  await expect(
+    page.getByRole('tab', { name: 'Bestand', exact: true }),
+  ).toHaveAttribute('aria-selected', 'true');
+  await gesture(5, 300, 120, 0);
+  await expect(
+    page.getByRole('tab', { name: 'Bestand', exact: true }),
+  ).toHaveAttribute('aria-selected', 'true');
+  await gesture(250, 300, -130, 5);
+  await expect(
+    page.getByRole('tab', { name: 'Fälligkeit', exact: true }),
+  ).toHaveAttribute('aria-selected', 'true');
+  await gesture(80, 300, 130, 0);
+  await expect(
+    page.getByRole('tab', { name: 'Bestand', exact: true }),
+  ).toHaveAttribute('aria-selected', 'true');
+  await page.getByRole('button', { name: 'Einlagern', exact: true }).click();
+  await gesture(250, 300, -130, 0);
+  await expect(
+    page.getByRole('tab', { name: 'Bestand', exact: true }),
+  ).toHaveAttribute('aria-selected', 'true');
+  await page.getByLabel('Barcode manuell eingeben').fill('12345678');
+  await page.getByRole('button', { name: 'Barcode verwenden' }).click();
+  await expect(
+    page.getByRole('heading', { name: 'Einlagerung bestätigen' }),
+  ).toBeVisible();
+  await gesture(250, 300, -130, 0);
+  await expect(
+    page.getByRole('tab', { name: 'Bestand', exact: true }),
+  ).toHaveAttribute('aria-selected', 'true');
+});
+
+test('household midnight regroups existing batches without a background job', async ({
+  page,
+}) => {
+  const day = new Intl.DateTimeFormat('sv-SE', {
+    timeZone: 'Europe/Berlin',
+  }).format(new Date());
+  const offset = new Intl.DateTimeFormat('en', {
+    timeZone: 'Europe/Berlin',
+    timeZoneName: 'shortOffset',
+  })
+    .format(new Date())
+    .includes('GMT+2')
+    ? '+02:00'
+    : '+01:00';
+  await page.clock.install({ time: new Date(day + 'T23:59:30' + offset) });
+  await login(page);
+  await page.getByRole('tab', { name: 'Fälligkeit', exact: true }).click();
+  const salat = page.locator('article').filter({ hasText: 'Salat' });
+  await expect(salat).toContainText('Heute fällig');
+  await page.clock.fastForward(61000);
+  await expect(salat).toContainText('Seit 1 Tag überfällig');
 });

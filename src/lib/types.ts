@@ -6,6 +6,7 @@ export interface Product {
   qu_id_purchase: string;
   qu_id_consume: string;
   picture_file_name?: string;
+  due_type?: string | number | null;
 }
 export interface Unit {
   id: string;
@@ -30,9 +31,11 @@ export interface Conversion {
 }
 export interface Entry {
   id: string;
-  amount: number;
+  product_id?: string;
+  amount: number | string;
   best_before_date: string | null;
   location_id: string;
+  due_type?: string | number | null;
 }
 export interface Stock {
   product_id: string;

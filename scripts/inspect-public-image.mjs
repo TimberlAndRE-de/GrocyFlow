@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto';
 import { pathToFileURL } from 'node:url';
 
-export const IMAGE = 'ghcr.io/timberlandre-de/grocyflow:0.1.0-rc.1';
+export const IMAGE = 'ghcr.io/timberlandre-de/grocyflow:0.2.0-rc.1';
 /** @param {string | undefined} expectedDigest @param {typeof fetch} request */
 export async function inspectPublicImage(expectedDigest, request = fetch) {
   const tokenResponse = await request(
@@ -25,7 +25,7 @@ export async function inspectPublicImage(expectedDigest, request = fetch) {
       'application/vnd.oci.image.manifest.v1+json, application/vnd.docker.distribution.manifest.v2+json',
   };
   const response = await request(
-    'https://ghcr.io/v2/timberlandre-de/grocyflow/manifests/0.1.0-rc.1',
+    'https://ghcr.io/v2/timberlandre-de/grocyflow/manifests/0.2.0-rc.1',
     {
       headers,
       credentials: 'omit',

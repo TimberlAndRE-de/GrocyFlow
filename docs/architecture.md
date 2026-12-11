@@ -1,3 +1,7 @@
 # Architecture
 
 SvelteKit server adapter Node, Svelte 5, TypeScript, PWA, Tailwind/shadcn-svelte, Lucide, ZXing. Server-side Grocy API only. Docker AMD64, same compose network as Grocy, internal http://grocy:80, frontend port 3000 mapped to 8102. No own database. Shared household password and signed expiring session cookie; runtime .env contains GROCY_API_KEY, GROCYFLOW_PASSWORD and GROCYFLOW_SESSION_SECRET. Browser accesses narrow authenticated frontend endpoints, never arbitrary Grocy proxy. Product pictures served via authenticated server route. No persistent frontend image directory. Future Grocy user authentication is out of scope. No public deployment until access protection verified.
+
+## v0.2.0-rc.1 extension
+
+See [RC implementation, verification, deployment and acceptance](v0.2.0-rc.1.md) for issues #8, #9 and #10. Existing v0.1.0 booking and security requirements continue to apply. This is a draft test candidate; household acceptance remains pending.

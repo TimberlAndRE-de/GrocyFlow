@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 const state = vi.hoisted(() => ({
   env: {
+    GROCYFLOW_TIMEZONE: '',
     GROCY_URL: 'http://grocy:80',
     GROCY_API_KEY: 'key',
     GROCYFLOW_PASSWORD: 'pw',
@@ -11,6 +12,7 @@ vi.mock('$app/env/private', () => state.env);
 import { config } from '../src/lib/server/config';
 beforeEach(() =>
   Object.assign(state.env, {
+    GROCYFLOW_TIMEZONE: '',
     GROCY_URL: 'http://grocy:80',
     GROCY_API_KEY: 'key',
     GROCYFLOW_PASSWORD: 'pw',
@@ -40,4 +42,12 @@ describe('Laufzeitkonfiguration', () => {
     state.env.GROCY_URL = url;
     expect(() => config()).toThrow();
   });
+});
+
+it('defaults household zone and rejects invalid IANA names', () => {
+  expect(config().timezone).toBe('Europe/Berlin');
+  state.env.GROCYFLOW_TIMEZONE = 'invalid/private';
+  expect(() => config()).toThrow();
+  state.env.GROCYFLOW_TIMEZONE = 'America/New_York';
+  expect(config().timezone).toBe('America/New_York');
 });

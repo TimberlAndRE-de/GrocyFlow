@@ -7,4 +7,6 @@ export const variables = defineEnvVars({
   GROCY_API_KEY: optional,
   GROCYFLOW_PASSWORD: optional,
   GROCYFLOW_SESSION_SECRET: optional,
+  LOG_LEVEL: optional,
+  GROCYFLOW_TIMEZONE: optional,
 });

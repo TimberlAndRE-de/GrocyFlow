@@ -52,3 +52,7 @@ Die Anwendungsabnahme ist noch nicht ausgeführt. Netzwerkvoraussetzungen wurden
 - [ ] CI-Ergebnisse einschließlich CodeQL und Trivy prüfen. Zusätzliche menschliche PR-Prüfung durchführen.
 - [ ] Alle eigenen Testbestände, Transaktionen / Testprodukte kontrolliert bereinigen; Ergebnisse und Abweichungen dokumentieren.
 - [ ] Separate Produktionsfreigabe einholen. Das ausdrücklich beauftragte RC-Testimage ist kein offizieller Release. Dieser Draft-PR schließt keine Issues und wird nicht automatisch gemergt.
+
+## v0.2.0-rc.1 extension
+
+See [RC implementation, verification, deployment and acceptance](v0.2.0-rc.1.md) for issues #8, #9 and #10. Existing v0.1.0 booking and security requirements continue to apply. This is a draft test candidate; household acceptance remains pending.

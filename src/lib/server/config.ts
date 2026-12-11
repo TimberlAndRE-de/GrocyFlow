@@ -15,6 +15,12 @@ export function config() {
   )
     throw new Error('Serverkonfiguration unvollständig.');
   const url = new URL(GROCY_URL);
+  const timezone = env.GROCYFLOW_TIMEZONE || 'Europe/Berlin';
+  try {
+    new Intl.DateTimeFormat('de-DE', { timeZone: timezone }).format();
+  } catch {
+    throw new Error('Ungültige Haushaltszeitzone.');
+  }
   if (
     !['http:', 'https:'].includes(url.protocol) ||
     url.username ||
@@ -28,5 +34,6 @@ export function config() {
     key: GROCY_API_KEY,
     password: GROCYFLOW_PASSWORD,
     secret: GROCYFLOW_SESSION_SECRET,
+    timezone,
   };
 }

@@ -3,12 +3,28 @@ import { spawn } from 'node:child_process';
 const product = {
   id: '1',
   name: 'Mehl',
+  due_type: '1',
   location_id: '1',
   qu_id_stock: '2',
   qu_id_purchase: '1',
   qu_id_consume: '1',
 };
 let amount = 999;
+const extra = [
+  ['2', 'Joghurt', -1, '1'],
+  ['3', 'Salat', 0, '2'],
+  ['4', 'Haferdrink', 3, '1'],
+  ['5', 'Linsen', 35, '1'],
+  ['6', 'Salz', null, '1'],
+].map(([id, name, days, due_type]) => ({
+  product: { ...product, id, name, due_type },
+  date:
+    days === null
+      ? '2999-12-31'
+      : new Date(Date.now() + Number(days) * 86400000)
+          .toISOString()
+          .slice(0, 10),
+}));
 const mock = createServer(async (req, res) => {
   if (req.headers['grocy-api-key'] !== 'integration-key') {
     res.writeHead(401).end();
@@ -22,8 +38,38 @@ const mock = createServer(async (req, res) => {
   if (path === '/api/stock')
     result =
       amount > 0
-        ? [{ product_id: '1', amount, best_before_date: '2026-12-20', product }]
+        ? [
+            {
+              product_id: '1',
+              amount,
+              best_before_date: '2026-12-20',
+              product,
+            },
+            ...extra.map((e) => ({
+              product_id: e.product.id,
+              amount: 2,
+              best_before_date: e.date,
+              product: e.product,
+            })),
+          ]
         : [];
+  else if (path.startsWith('/api/objects/stock?'))
+    result = [
+      {
+        id: '1',
+        product_id: '1',
+        amount,
+        best_before_date: '2026-12-20',
+        location_id: '1',
+      },
+      ...extra.map((e) => ({
+        id: e.product.id,
+        product_id: e.product.id,
+        amount: '2',
+        best_before_date: e.date,
+        location_id: '1',
+      })),
+    ];
   else if (path === '/api/objects/quantity_units')
     result = [
       { id: '1', name: 'Packung' },

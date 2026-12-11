@@ -1,4 +1,4 @@
-# GrocyFlow 0.1.0
+# GrocyFlow 0.2.0-rc.1
 
 Mobile Oberfläche für Grocy: Bestand ansehen, per Barcode einlagern und direkt verbrauchen. Deutsche Oberfläche mit hellem und dunklem Farbschema; installierbare PWA für Android, iOS und Desktop. Grocy ist die einzige persistente Datenquelle.
 
@@ -62,3 +62,7 @@ GitHub Actions prüfen Typen, Lint, Unit-/API- und Browser-Tests, Build, Compose
 Die [Dockhand-Compose-Datei](compose.timberhome.yaml) verwendet das veröffentlichte RC-Image ohne lokalen Build, das externe Netzwerk `grocy_default`, `127.0.0.1:8102:3000`, die feste Origin `https://grocyflow.timberserver.synology.me` und `restart: 'no'`. Auch die Entwicklungs-Compose-Datei startet Container nach einem Neustart nicht automatisch.
 
 [Anleitung, bestätigte Netzwerkprüfungen, lokale .env und GHCR-Sichtbarkeit](docs/timberhome-deployment.md). Die Veröffentlichung des Testimages ist keine Installation auf TIMBERHOME und keine Produktionsfreigabe.
+
+## v0.2.0-rc.1
+
+Issues #8-#10 add sanitized structured timings, persistent stock sorting and a batch-based due date tab with mobile swipe navigation. See [implementation, deployment and acceptance](docs/v0.2.0-rc.1.md). The original RC1 deployment remains available; this RC never deploys itself to TIMBERHOME.

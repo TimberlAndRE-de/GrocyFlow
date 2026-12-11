@@ -1,6 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { RequestEvent } from '@sveltejs/kit';
 vi.mock('$app/env/private', () => ({
+  LOG_LEVEL: 'error',
+  GROCYFLOW_TIMEZONE: 'Europe/Berlin',
   GROCY_URL: 'http://grocy:80',
   GROCY_API_KEY: 'key',
   GROCYFLOW_PASSWORD: 'pw',

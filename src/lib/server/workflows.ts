@@ -1,3 +1,4 @@
+import { step, upstream, operationFailed } from './logging';
 import { grocy, unknownBarcode } from './grocy';
 import { barcodeAmount, expiry, positive, stockAmount } from '#lib/domain.js';
 import type {
@@ -26,6 +27,9 @@ export function barcode(value: unknown): string {
   return value;
 }
 export async function masterData() {
+  return step('master.data', () => masterDataRead());
+}
+async function masterDataRead() {
   const [units, locations] = await Promise.all([
     grocy<Unit[]>('objects/quantity_units'),
     grocy<Location[]>('objects/locations'),
@@ -33,18 +37,55 @@ export async function masterData() {
   return { units, locations };
 }
 export async function inventory() {
-  const [stock, master] = await Promise.all([
+  return step('stock.refresh', inventoryRead);
+}
+async function inventoryRead() {
+  const [stock, master, batches] = await Promise.all([
     grocy<Stock[]>('stock'),
     masterData(),
+    step('batch.load', () =>
+      grocy<Entry[]>('objects/stock?query%5B%5D=amount%3E0'),
+    )
+      .then((entries) => {
+        if (!Array.isArray(entries))
+          throw new Error('Ungültige Chargenantwort.');
+        return {
+          batches: entries
+            .filter(
+              (b) => Number.isFinite(Number(b.amount)) && Number(b.amount) > 0,
+            )
+            .map((b) => ({
+              id: String(b.id),
+              product_id: String(b.product_id),
+              amount: Number(b.amount),
+              best_before_date: b.best_before_date,
+              location_id: String(b.location_id),
+              ...(b.due_type != null ? { due_type: b.due_type } : {}),
+            })),
+          batchError: '',
+        };
+      })
+      .catch(() => {
+        operationFailed();
+        return {
+          batches: [],
+          batchError:
+            'Chargen konnten nicht geladen werden. Datumsansicht und Datumssortierung sind nicht verfügbar. Bitte aktualisieren.',
+        };
+      }),
   ]);
   return {
     stock: stock.sort((a, b) =>
       a.product.name.localeCompare(b.product.name, 'de'),
     ),
     ...master,
+    ...batches,
   };
 }
 export async function resolveBarcode(code: string) {
+  return step('barcode.resolve', () => resolveBarcodeRead(code));
+}
+async function resolveBarcodeRead(code: string) {
   const details = await grocy<Details>(
     `stock/products/by-barcode/${segment(code)}`,
   );
@@ -66,6 +107,9 @@ export async function resolveBarcode(code: string) {
   };
 }
 export async function lookup(code: string) {
+  return step('barcode.lookup', () => lookupRead(code));
+}
+async function lookupRead(code: string) {
   try {
     return { known: true as const, ...(await resolveBarcode(code)) };
   } catch (error) {
@@ -82,15 +126,22 @@ export async function lookup(code: string) {
   }
   if (!suggestion.name && /^\d{8,14}$/.test(code)) {
     try {
-      const response = await fetch(
-        `https://world.openfoodfacts.org/api/v2/product/${code}.json?fields=product_name_de,product_name,image_front_url`,
-        {
-          headers: { 'User-Agent': 'GrocyFlow/0.1.0' },
-          redirect: 'error',
-          signal: AbortSignal.timeout(8000),
+      const data = await upstream(
+        'open_food_facts',
+        '/external/open-food-facts/product/:barcode',
+        'GET',
+        async (request) => {
+          const response = await request(
+            `https://world.openfoodfacts.org/api/v2/product/${code}.json?fields=product_name_de,product_name,image_front_url`,
+            {
+              headers: { 'User-Agent': 'GrocyFlow/0.2.0-rc.1' },
+              redirect: 'error',
+              signal: AbortSignal.timeout(8000),
+            },
+          );
+          return response.json();
         },
       );
-      const data = await response.json();
       if (data.status === 1)
         suggestion = {
           name: data.product.product_name_de || data.product.product_name,
@@ -124,45 +175,61 @@ export function allowedImage(value: unknown): value is string {
 }
 export async function importImage(productId: string, url: string) {
   if (!allowedImage(url)) throw new Error('Bildquelle nicht erlaubt.');
-  const response = await fetch(url, {
-    redirect: 'error',
-    signal: AbortSignal.timeout(10000),
-  });
-  if (
-    !response.ok ||
-    !response.headers.get('content-type')?.startsWith('image/jpeg')
-  )
-    throw new Error('Produktbild nicht verfügbar.');
-  const reader = response.body?.getReader();
-  if (!reader) throw new Error('Leeres Produktbild.');
-  const chunks: Uint8Array[] = [];
-  let size = 0;
-  try {
-    while (true) {
-      const result = await reader.read();
-      if (result.done) break;
-      size += result.value.length;
-      if (size > 5 * 1024 * 1024) throw new Error('Bild zu groß.');
-      chunks.push(result.value);
-    }
-  } finally {
-    await reader.cancel();
-  }
-  const bytes = Buffer.concat(chunks);
+  const bytes = await step('image.download', () =>
+    upstream(
+      'open_food_facts',
+      '/external/open-food-facts/image',
+      'GET',
+      async (request) => {
+        const response = await request(url, {
+          redirect: 'error',
+          signal: AbortSignal.timeout(10000),
+        });
+        if (
+          !response.ok ||
+          !response.headers.get('content-type')?.startsWith('image/jpeg')
+        )
+          throw new Error('Produktbild nicht verfügbar.');
+        const reader = response.body?.getReader();
+        if (!reader) throw new Error('Leeres Produktbild.');
+        const chunks: Uint8Array[] = [];
+        let size = 0;
+        try {
+          while (true) {
+            const result = await reader.read();
+            if (result.done) break;
+            size += result.value.length;
+            if (size > 5 * 1024 * 1024) throw new Error('Bild zu groß.');
+            chunks.push(result.value);
+          }
+        } finally {
+          await reader.cancel();
+        }
+        return Buffer.concat(chunks);
+      },
+    ),
+  );
   if (bytes[0] !== 255 || bytes[1] !== 216 || bytes[2] !== 255)
     throw new Error('Ungültiges JPEG.');
   const filename = `grocyflow-${productId}.jpg`;
-  await grocy(
-    `files/productpictures/${segment(Buffer.from(filename).toString('base64'))}`,
-    'PUT',
-    bytes,
-    true,
+  await step('image.upload', () =>
+    grocy(
+      `files/productpictures/${segment(Buffer.from(filename).toString('base64'))}`,
+      'PUT',
+      bytes,
+      true,
+    ),
   );
-  await grocy(`objects/products/${productId}`, 'PUT', {
-    picture_file_name: filename,
-  });
+  await step('image.assign', () =>
+    grocy(`objects/products/${productId}`, 'PUT', {
+      picture_file_name: filename,
+    }),
+  );
 }
 export async function consume(code: string) {
+  return step('stock.consume', () => consumeRead(code));
+}
+async function consumeRead(code: string) {
   const resolved = await resolveBarcode(code);
   if (Number(resolved.details.stock_amount) < resolved.stockAmount)
     throw new Error('Nicht genügend Bestand für diese Barcode-Menge.');
@@ -177,6 +244,9 @@ export async function consume(code: string) {
   };
 }
 export async function add(input: Record<string, unknown>) {
+  return step('stock.add', () => addRead(input));
+}
+async function addRead(input: Record<string, unknown>) {
   const productId = id(input.productId);
   const [details, conversions, master] = await Promise.all([
     grocy<Details>(`stock/products/${productId}`),
@@ -224,7 +294,7 @@ export async function createProduct(input: Record<string, unknown>) {
     );
   pendingCreations.add(code);
   try {
-    return await createProductSteps(input);
+    return await step('product.create', () => createProductSteps(input));
   } catch (e) {
     if (e instanceof PartialCreationError) failedCreations.set(code, e);
     throw e;
@@ -295,12 +365,14 @@ async function createProductSteps(input: Record<string, unknown>) {
         throw new Error('Umrechnung nicht bestätigt.');
     }
     stage = 'Barcode';
-    await grocy('objects/product_barcodes', 'POST', {
-      product_id: productId,
-      barcode: code,
-      qu_id: purchase,
-      amount: 1,
-    });
+    await step('barcode.create', () =>
+      grocy('objects/product_barcodes', 'POST', {
+        product_id: productId,
+        barcode: code,
+        qu_id: purchase,
+        amount: 1,
+      }),
+    );
   } catch {
     throw new PartialCreationError(productId, stage);
   }
@@ -319,5 +391,7 @@ async function createProductSteps(input: Record<string, unknown>) {
   };
 }
 export async function entries(productId: string) {
-  return grocy<Entry[]>(`stock/products/${id(productId)}/entries`);
+  return step('batch.load', () =>
+    grocy<Entry[]>(`stock/products/${id(productId)}/entries`),
+  );
 }

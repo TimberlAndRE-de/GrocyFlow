@@ -1,5 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 vi.mock('$app/env/private', () => ({
+  LOG_LEVEL: 'error',
+  GROCYFLOW_TIMEZONE: 'Europe/Berlin',
   GROCY_URL: 'http://grocy:80',
   GROCY_API_KEY: 'private-key',
   GROCYFLOW_PASSWORD: 'password',
@@ -320,5 +322,58 @@ describe('SSRF', () => {
     expect(new Headers(fetches[0].init.headers).has('GROCY-API-KEY')).toBe(
       false,
     );
+  });
+});
+
+describe('bulk inventory', () => {
+  it('loads all positive batches in one supported request, independent of product count', async () => {
+    const { inventory } = await import('../src/lib/server/workflows');
+    handler = (path) =>
+      path === 'stock'
+        ? Array.from({ length: 200 }, (_, i) => ({
+            product_id: String(i),
+            amount: 1,
+            product: { ...details.product, id: String(i) },
+          }))
+        : path.startsWith('objects/stock?')
+          ? [
+              {
+                id: '1',
+                product_id: '1',
+                amount: '2.5',
+                location_id: '1',
+                best_before_date: '2999-12-31',
+              },
+              {
+                id: '2',
+                product_id: '1',
+                amount: '0',
+                location_id: '1',
+                best_before_date: null,
+              },
+            ]
+          : [];
+    const result = await inventory();
+    expect(calls).toHaveLength(4);
+    expect(
+      calls.filter((c) => c.path.startsWith('objects/stock?')),
+    ).toHaveLength(1);
+    expect(result.batches).toHaveLength(1);
+    expect(result.batches[0].amount).toBe(2.5);
+    expect(calls.some((c) => c.path.endsWith('/entries'))).toBe(false);
+  });
+  it('keeps stock usable but reports unavailable batches without N+1 fallback', async () => {
+    const { inventory } = await import('../src/lib/server/workflows');
+    handler = (path) =>
+      path === 'stock'
+        ? [{ product_id: '1', amount: 1, product: details.product }]
+        : path.startsWith('objects/stock?')
+          ? new Response('{}', { status: 500 })
+          : [];
+    const result = await inventory();
+    expect(result.stock).toHaveLength(1);
+    expect(result.batches).toEqual([]);
+    expect(result.batchError).toContain('Chargen');
+    expect(calls).toHaveLength(4);
   });
 });

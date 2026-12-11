@@ -25,6 +25,7 @@ jobs:
         run: |
           docker compose --env-file .env.example -f compose.yaml config --no-env-resolution --quiet
           docker compose --env-file .env.example -f compose.timberhome.yaml config --no-env-resolution --quiet
+          docker compose --env-file .env.example -f compose.v0.2.0-rc.1.yaml config --no-env-resolution --quiet
       - run: npx playwright install --with-deps chromium
       - run: npm run test:e2e
       - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
