@@ -35,6 +35,7 @@ Grocy allein speichert Produkte, Barcodes, Umrechnungen, Bestände und Bilder. F
 - CSP, Clickjacking-Schutz, `nosniff`, Kamerabeschränkung, HSTS und `Cache-Control: no-store`. `Referrer-Policy: same-origin` erhält den Origin bei eigenen Formularen; `no-referrer` hatte im echten Browser den Origin auf `null` gesetzt und wurde nach Browserbefund korrigiert.
 - Service Worker speichert nur fünf öffentliche Ressourcen. Private HTML-Seiten, APIs, Produktbilder und Schreibanfragen werden nicht gecacht. Keine Offline-Warteschlange.
 - Compose bindet 8102 an Loopback, setzt feste externe HTTPS-Origin und startet ohne Root-Rechte, schreibgeschützt und ohne Capabilities. Der Login-Schutz bleibt unabhängig vom Reverse-Proxy aktiv.
+- Image-Scan: 22 HIGH-Befunde im vom Basisimage mitgelieferten npm-/tar-Werkzeug behoben, indem unnötige Paketmanager aus dem Laufzeitimage entfernt werden. Trivy 0.77.0 meldet danach keine behebbaren HIGH-/CRITICAL-Befunde. Keine CVE-Ausnahmeliste; Start ohne npm/Yarn erneut geprüft. Der Build übernimmt nur Quellcode, statische Assets und benötigte Konfiguration.
 
 ## Verbleibende Abnahme
 

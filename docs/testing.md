@@ -17,6 +17,8 @@ Stand: 11.12.2026. Ausgeführt auf Windows/AMD64, Node.js 24.14.0, Docker Deskto
 
 Container-Laufzeitprüfung erfolgreich: `linux/amd64`, Benutzer `node`, schreibgeschützt / ohne Capabilities; Login, Cookie-Flags, unautorisierte APIs/Bilder und CSRF geprüft. `docker compose --env-file .env.example config --no-env-resolution --quiet` validiert die Compose-Konfiguration. Kein TIMBERHOME-Deployment.
 
+Trivy 0.77.0 scannt das finale lokale Image mit `--scanners vuln --severity HIGH,CRITICAL --ignore-unfixed --exit-code 1`: erfolgreich, **0 behebbare HIGH-/CRITICAL-Befunde**. Der erste Image-Scan hatte 22 HIGH-Befunde ausschließlich in `usr/local/lib/node_modules/npm/node_modules/tar` (7.5.22) gefunden. npm/npx und Yarn werden deshalb aus dem Laufzeitimage entfernt; sie sind zum Starten mit Node nicht erforderlich. Erneuter Image-Build und Laufzeitprüfung ohne Paketmanager erfolgreich. Keine Befunde wurden unterdrückt. Trivy meldet zusätzlich, dass Alpine 3.25 noch nicht in seiner EOL-Liste steht; der erfolgreiche Scan ist kein allgemeiner Sicherheitsnachweis.
+
 ## Abdeckung
 
 `domain.test.ts`: Barcode- und Einkaufsmengen, direkte globale / produktspezifische Faktoren, Vorrangregeln, fehlende / widersprüchliche Umrechnungen, keine beliebigen Graphen, keine fremden Produktfaktoren, Null-/Negativ-/NaN-/Overflow-Werte, MHD-Sentinel, sechsstellige Eingaben, Schaltjahre und unmögliche Daten.
