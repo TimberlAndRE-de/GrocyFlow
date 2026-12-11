@@ -1,0 +1,2 @@
+# Security release gate
+Access protection is undecided; do not expose API-key-backed frontend publicly. Require authentication on all pages, endpoints and image routes; CSRF/origin protection on mutations, validate input, restrict external image downloads against SSRF, avoid logging secrets, no arbitrary proxy paths, no automatic write retries. Test unauthorized access and direct port bypass. HTTPS required for mobile camera. Do not cache private stock or images in service worker. Review dependencies and container before release.
