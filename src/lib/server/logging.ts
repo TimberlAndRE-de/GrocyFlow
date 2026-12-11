@@ -259,8 +259,7 @@ export async function upstream<T>(
       status = response.status;
       return response;
     } catch (e) {
-      timeout =
-        e instanceof Error && ['TimeoutError', 'AbortError'].includes(e.name);
+      timeout ||= isTimeout(e);
       throw e;
     }
   };
@@ -269,8 +268,7 @@ export async function upstream<T>(
     success = status !== undefined && status < 400;
     return result;
   } catch (e) {
-    timeout =
-      e instanceof Error && ['TimeoutError', 'AbortError'].includes(e.name);
+    timeout ||= isTimeout(e);
     throw e;
   } finally {
     log(success ? 'debug' : 'warn', 'api.request', {
@@ -359,4 +357,12 @@ function safeField(key: string, value: unknown): boolean {
     timing_scope: ['headers', 'body'],
   };
   return typeof value === 'string' && !!allowed[key]?.includes(value);
+}
+
+export function isTimeout(value: unknown): boolean {
+  return (
+    value instanceof Error &&
+    (['TimeoutError', 'AbortError'].includes(value.name) ||
+      ('timedOut' in value && value.timedOut === true))
+  );
 }

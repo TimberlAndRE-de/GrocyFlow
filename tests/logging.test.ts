@@ -1,5 +1,12 @@
 ﻿import { beforeEach, afterEach, it, expect, vi } from 'vitest';
-const settings = vi.hoisted(() => ({ LOG_LEVEL: 'debug' }));
+const settings = vi.hoisted(() => ({
+  LOG_LEVEL: 'debug',
+  GROCY_URL: 'http://grocy:80',
+  GROCY_API_KEY: 'secret-key',
+  GROCYFLOW_PASSWORD: 'secret-password',
+  GROCYFLOW_SESSION_SECRET: 's'.repeat(32),
+  GROCYFLOW_TIMEZONE: 'Europe/Berlin',
+}));
 vi.mock('$app/env/private', () => settings);
 import {
   log,
@@ -110,4 +117,31 @@ it.each([
   'arbitrary/private',
 ])('sanitizes %s', (path) =>
   expect(routeTemplate(path)).not.toMatch(/private|123456|aW1hZ2U/),
+);
+
+it.each(['headers', 'body'])(
+  'preserves timeout classification through Grocy error wrapping (%s)',
+  async (scope) => {
+    const { grocy } = await import('../src/lib/server/grocy');
+    if (scope === 'headers')
+      vi.mocked(fetch).mockRejectedValue(
+        new DOMException('secret-transport-error', 'TimeoutError'),
+      );
+    else {
+      const response = new Response('{}');
+      response.json = () =>
+        Promise.reject(new DOMException('secret-body-error', 'AbortError'));
+      vi.mocked(fetch).mockResolvedValue(response);
+    }
+    await expect(
+      withOperation('stock.add', () =>
+        grocy('stock/products/1/add', 'POST', { private: 'secret-payload' }),
+      ),
+    ).rejects.toMatchObject({ ambiguous: true, timedOut: true });
+    expect(lines.find((l) => l.event === 'api.request')).toMatchObject({
+      outcome: 'failure',
+      error_code: 'timeout',
+    });
+    expect(JSON.stringify(lines)).not.toContain('secret-');
+  },
 );

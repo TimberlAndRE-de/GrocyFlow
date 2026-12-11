@@ -1,10 +1,11 @@
-import { upstream } from './logging';
+import { upstream, isTimeout } from './logging';
 import { config } from './config';
 export class GrocyError extends Error {
   constructor(
     public status: number,
     public detail: string,
     public ambiguous = false,
+    public timedOut = false,
   ) {
     super(
       ambiguous
@@ -41,8 +42,8 @@ export async function grocy<T>(
         signal: AbortSignal.timeout(15000),
         redirect: 'error',
       });
-    } catch {
-      throw new GrocyError(502, '', write);
+    } catch (e) {
+      throw new GrocyError(502, '', write, isTimeout(e));
     }
     if (!response.ok) {
       let detail = '';
@@ -60,8 +61,8 @@ export async function grocy<T>(
     if (response.status === 204) return undefined as T;
     try {
       return (await response.json()) as T;
-    } catch {
-      throw new GrocyError(502, '', write);
+    } catch (e) {
+      throw new GrocyError(502, '', write, isTimeout(e));
     }
   });
 }
