@@ -18,6 +18,22 @@ TLS/Reverse-Proxy, echte GrocyFlow-Buchungen, Bilder und physische Scanner/PWA-G
 
 ## Veröffentlichung und Herkunft
 
+Veröffentlicht am 11.12.2026 nach erfolgreicher CI und erneutem Kandidaten-Scan:
+
+| Nachweis                    | Wert                                                                                                                   |
+| --------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| Image-Tag                   | `ghcr.io/timberlandre-de/grocyflow:0.1.0-rc.1`                                                                         |
+| Registry-Digest             | `sha256:da546c547dbad8ea6d1305b341420ed7445bd019830d91ea68a1f9092b685c09`                                              |
+| Quell-Commit / OCI-Revision | `3c29b852d615cd151e695dab6d8bf29fa92e3b08`                                                                             |
+| Plattform                   | `linux/amd64`, einzelnes Image-Manifest                                                                                |
+| Quell-CI                    | [CI #8 erfolgreich](https://github.com/TimberlAndRE-de/GrocyFlow/actions/runs/48748369185)                             |
+| Publishing                  | [Manueller Publishing-Lauf #1 erfolgreich](https://github.com/TimberlAndRE-de/GrocyFlow/actions/runs/48748782034)      |
+| Sichtbarkeit                | Öffentlicher, anonymer Manifest-/Konfigurationsabruf in Actions und lokal bestätigt; keine GHCR-Anmeldung erforderlich |
+
+`compose.timberhome.yaml` pinnt den RC-Tag zusätzlich auf diesen Digest. Spätere Änderungen eines Registry-Tags ändern damit nicht das installierte Image. Der Image-Quell-Commit ist der beim Publishing geprüfte PR-Head; die anschließende Dokumentation des Ergebnisses und das Digest-Pinning erfordern keinen Image-Neubau.
+
+Auch ein vollständiger `docker pull` mit separater Docker-Konfiguration ohne GHCR-Zugangsdaten ist lokal erfolgreich durchgelaufen. Der heruntergeladene Digest stimmt überein. Anschließend bestand das veröffentlichte Image den Container-Smoke-Test (Nicht-Root, read-only, Login, Cookie-Flags, geschützte APIs/Bilder, CSRF und Logout). Auf TIMBERHOME wurde dabei nichts gestartet.
+
 - Einziger Image-Tag: `ghcr.io/timberlandre-de/grocyflow:0.1.0-rc.1`.
 - Einzige Plattform: `linux/amd64`.
 - Workflow: `.github/workflows/publish-test-image.yml`, bewusst manuell ausgelöst.

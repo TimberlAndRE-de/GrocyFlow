@@ -1,6 +1,6 @@
 services:
   grocyflow:
-    image: ghcr.io/timberlandre-de/grocyflow:0.1.0-rc.1
+    image: ghcr.io/timberlandre-de/grocyflow:0.1.0-rc.1@sha256:da546c547dbad8ea6d1305b341420ed7445bd019830d91ea68a1f9092b685c09
     platform: linux/amd64
     env_file:
       - .env
