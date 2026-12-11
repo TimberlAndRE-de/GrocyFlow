@@ -238,3 +238,14 @@ describe('Anonyme GHCR-Verifikation', () => {
     );
   });
 });
+
+it('accepts the distinct unpublished-RC retry trigger with the same exact-head CI gate', async () => {
+  const request = successfulSource();
+  expect(
+    await validateSource(
+      { ...env, GITHUB_REF: 'refs/tags/test-image/0.2.0-rc.1-build.2' },
+      request,
+    ),
+  ).toMatchObject({ sha });
+  expect(request).toHaveBeenCalledTimes(3);
+});

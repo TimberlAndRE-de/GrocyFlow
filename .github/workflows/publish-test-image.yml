@@ -4,7 +4,7 @@ on:
   # Explicit manual start for the first RC, while the workflow is still in PR #7.
   # workflow_dispatch itself requires the file to exist on the default branch.
   push:
-    tags: ['test-image/0.2.0-rc.1']
+    tags: ['test-image/0.2.0-rc.1', 'test-image/0.2.0-rc.1-build.2']
 permissions:
   contents: read
 concurrency:

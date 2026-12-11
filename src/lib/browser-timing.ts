@@ -14,6 +14,7 @@ export function browserRequestTiming(
   enabled: boolean,
   outcome: 'success' | 'failure',
 ) {
+  if (outcome === 'failure' && active) active.failed = true;
   if (correlation && /^[a-f0-9-]{36}$/.test(correlation))
     active?.correlations.add(correlation);
   if (!enabled) return;

@@ -396,6 +396,7 @@
       operation = (await api('operation')).operation;
       addOpen = true;
     } catch (e) {
+      browserFailed();
       createOpen = false;
       notice((e as Error).message, true);
     } finally {
