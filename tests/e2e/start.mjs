@@ -10,6 +10,9 @@ const product = {
   qu_id_consume: '1',
 };
 let amount = 999;
+const fixtureDay = new Intl.DateTimeFormat('sv-SE', {
+  timeZone: 'Europe/Berlin',
+}).format(new Date());
 const extra = [
   ['2', 'Joghurt', -1, '1'],
   ['3', 'Salat', 0, '2'],
@@ -21,7 +24,9 @@ const extra = [
   date:
     days === null
       ? '2999-12-31'
-      : new Date(Date.now() + Number(days) * 86400000)
+      : new Date(
+          Date.parse(fixtureDay + 'T00:00:00Z') + Number(days) * 86400000,
+        )
           .toISOString()
           .slice(0, 10),
 }));

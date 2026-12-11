@@ -1,3 +1,4 @@
+import { untilNextDay } from '../../src/lib/stock-view';
 import { expect, test } from '@playwright/test';
 async function login(page: import('@playwright/test').Page) {
   await page.goto('/login');
@@ -321,18 +322,10 @@ test('touch intent ignores vertical scroll, edges, scanner and dialogs', async (
 test('household midnight regroups existing batches without a background job', async ({
   page,
 }) => {
-  const day = new Intl.DateTimeFormat('sv-SE', {
-    timeZone: 'Europe/Berlin',
-  }).format(new Date());
-  const offset = new Intl.DateTimeFormat('en', {
-    timeZone: 'Europe/Berlin',
-    timeZoneName: 'shortOffset',
-  })
-    .format(new Date())
-    .includes('GMT+2')
-    ? '+02:00'
-    : '+01:00';
-  await page.clock.install({ time: new Date(day + 'T23:59:30' + offset) });
+  const now = Date.now();
+  await page.clock.install({
+    time: new Date(now + untilNextDay(now, 'Europe/Berlin') - 30000),
+  });
   await login(page);
   await page.getByRole('tab', { name: 'Fälligkeit', exact: true }).click();
   const salat = page.locator('article').filter({ hasText: 'Salat' });
