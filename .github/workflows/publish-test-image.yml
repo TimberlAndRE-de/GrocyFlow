@@ -55,6 +55,7 @@ jobs:
             org.opencontainers.image.source=https://github.com/TimberlAndRE-de/GrocyFlow
             org.opencontainers.image.revision=${{ github.sha }}
             org.opencontainers.image.version=0.1.0-rc.1
+            org.opencontainers.image.licenses=MIT
       - name: Check platform and runtime
         run: |
           test "$(docker image inspect "$IMAGE" --format '{{.Os}}/{{.Architecture}}')" = linux/amd64
