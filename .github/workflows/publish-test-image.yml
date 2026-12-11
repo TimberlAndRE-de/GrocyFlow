@@ -1,0 +1,143 @@
+name: Publish test image (GHCR)
+on:
+  workflow_dispatch:
+  # Explicit manual start for the first RC, while the workflow is still in PR #7.
+  # workflow_dispatch itself requires the file to exist on the default branch.
+  push:
+    tags: ['test-image/0.1.0-rc.1']
+permissions:
+  contents: read
+concurrency:
+  group: publish-grocyflow-0.1.0-rc.1
+  cancel-in-progress: false
+env:
+  IMAGE: ghcr.io/timberlandre-de/grocyflow:0.1.0-rc.1
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: read
+      actions: read
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: 24
+      - name: Require exact PR head and successful tests, container scan and CodeQL
+        run: node scripts/release-guard.mjs source
+        env:
+          GH_TOKEN: ${{ github.token }}
+  candidate:
+    needs: validate
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: 24
+      - uses: docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f # v3
+      - name: Build AMD64 candidate without pushing
+        uses: docker/build-push-action@10e90e3645eae34f1e60eeb005ba3a3d33f178e8 # v6
+        with:
+          context: .
+          platforms: linux/amd64
+          load: true
+          push: false
+          provenance: false
+          sbom: false
+          tags: ${{ env.IMAGE }}
+          labels: |
+            org.opencontainers.image.source=https://github.com/TimberlAndRE-de/GrocyFlow
+            org.opencontainers.image.revision=${{ github.sha }}
+            org.opencontainers.image.version=0.1.0-rc.1
+      - name: Check platform and runtime
+        run: |
+          test "$(docker image inspect "$IMAGE" --format '{{.Os}}/{{.Architecture}}')" = linux/amd64
+          node scripts/container-smoke.mjs "$IMAGE"
+      - name: Scan the exact candidate
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          image-ref: ${{ env.IMAGE }}
+          version: v0.77.0
+          severity: HIGH,CRITICAL
+          exit-code: '1'
+          ignore-unfixed: true
+      - name: Export the scanned candidate
+        run: |
+          docker image save --output "$RUNNER_TEMP/grocyflow-rc.tar" "$IMAGE"
+          cd "$RUNNER_TEMP"
+          sha256sum grocyflow-rc.tar > grocyflow-rc.tar.sha256
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        with:
+          name: grocyflow-0.1.0-rc.1-amd64
+          path: |
+            ${{ runner.temp }}/grocyflow-rc.tar
+            ${{ runner.temp }}/grocyflow-rc.tar.sha256
+          compression-level: 0
+          retention-days: 1
+          if-no-files-found: error
+  publish:
+    needs: [validate, candidate]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: 24
+      - uses: actions/download-artifact@018cc2cf5baa6db3ef3c5f8a56943fffe632ef53 # v6
+        with:
+          name: grocyflow-0.1.0-rc.1-amd64
+          path: ${{ runner.temp }}/candidate
+      - name: Verify and load the scanned image, without rebuilding
+        working-directory: ${{ runner.temp }}/candidate
+        run: |
+          sha256sum --check grocyflow-rc.tar.sha256
+          docker image load --input grocyflow-rc.tar
+      - name: Refuse to overwrite the RC tag
+        run: node scripts/release-guard.mjs tag-unused
+        env:
+          GH_TOKEN: ${{ github.token }}
+      - uses: docker/login-action@c94ce9fb468520275223c153574b00df6fe4bcc9 # v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ github.token }}
+      - name: Push only the requested RC image
+        id: push
+        run: |
+          docker image push "$IMAGE"
+          ref=$(docker image inspect "$IMAGE" --format '{{index .RepoDigests 0}}')
+          digest="${ref##*@}"
+          [[ "$digest" =~ ^sha256:[a-f0-9]{64}$ ]]
+          echo "digest=$digest" >> "$GITHUB_OUTPUT"
+      - name: Verify anonymous pull access and AMD64 manifest
+        id: anonymous
+        continue-on-error: true
+        run: node scripts/inspect-public-image.mjs
+        env:
+          EXPECTED_DIGEST: ${{ steps.push.outputs.digest }}
+      - name: Record published digest and visibility result
+        if: ${{ always() && steps.push.outcome == 'success' }}
+        env:
+          DIGEST: ${{ steps.push.outputs.digest }}
+          PUBLIC_RESULT: ${{ steps.anonymous.outcome }}
+        run: |
+          {
+            echo '## GrocyFlow test image'
+            echo "Image: \`$IMAGE\`"
+            echo "Digest: \`$DIGEST\`"
+            echo "Source commit: \`$GITHUB_SHA\`"
+            echo "Anonymous pull verification: **$PUBLIC_RESULT**"
+            echo 'If anonymous access failed: GitHub profile → Packages → grocyflow → Package settings → Change visibility → Public, then rerun the anonymous pull check.'
+            echo 'This is a test image only. No latest tag, official release or merge is created.'
+          } >> "$GITHUB_STEP_SUMMARY"

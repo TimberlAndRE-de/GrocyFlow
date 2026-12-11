@@ -1,13 +1,13 @@
 # Manuelle Abnahme auf TIMBERHOME
 
-Noch nicht ausgeführt. Verantwortliche Person, Datum, Geräte-/Browserstände und tatsächliche Ergebnisse beim Durchführen ergänzen. Die ursprünglichen API-Versuche stehen in [api-validation.md](api-validation.md); ihre Testdatenbereinigung wurde dort nicht bestätigt.
+Die Anwendungsabnahme ist noch nicht ausgeführt. Netzwerkvoraussetzungen wurden inzwischen vom Betreiber praktisch bestätigt: Container `Grocy` 4.7.1, Netzwerk `grocy_default`, Erreichbarkeit `http://grocy:80`, erwartete 401 ohne API-Key und freier Port 8102. Siehe [Testinstallation](timberhome-deployment.md). Verantwortliche Person, Datum, Geräte-/Browserstände und tatsächliche Ergebnisse der weiteren Abnahme ergänzen. Die ursprünglichen API-Versuche stehen in [api-validation.md](api-validation.md); ihre Testdatenbereinigung wurde dort nicht bestätigt.
 
 ## Vorbereitung und Zugang
 
 - [ ] Grocy 4.7.1-Daten sichern; isolierte Testprodukte, eigene Testbarcodes, zwei Lagerorte und nachvollziehbare Ausgangsbestände vorbereiten.
 - [ ] Vorhandene API-Testdaten aus früheren Versuchen identifizieren; nichts ungeprüft löschen.
 - [ ] `.env` aus `.env.example` setzen; eigenes Testpasswort und starkes Session-Secret, korrekter Grocy-Schlüssel, externe HTTPS-`ORIGIN` und vorhandenes Grocy-Docker-Netzwerk.
-- [ ] AMD64-Image bauen, Compose-Konfiguration prüfen und Anwendung im Testbetrieb starten. Interne Grocy-Adresse `http://grocy:80` erreichbar; keine neuen Ports für Grocy öffnen.
+- [ ] Veröffentlichtes AMD64-RC-Image ziehen, Digest prüfen, Dockhand-Compose-Konfiguration prüfen und Anwendung ausdrücklich manuell starten. Interne Grocy-Adresse `http://grocy:80` verwenden; keine neuen Ports für Grocy öffnen.
 - [ ] HTTPS-Zertifikat gültig. Port 8102 von einem anderen LAN-Gerät nicht direkt erreichbar. Auch über internen Container-Port ohne Sitzung kein Zugriff auf `/`, `/api/stock`, `/api/lookup`, `/api/entries` oder `/api/pictures/…`.
 - [ ] Login mit falschem und richtigem Passwort; nach fünf Fehlversuchen Sperre prüfen. Shared-Proxy-IP-Verhalten berücksichtigen.
 - [ ] Cookie mit `Secure`, `HttpOnly`, `SameSite=Lax`, Pfad `/`, ohne Domain und 30 Tagen Laufzeit prüfen. Manipulierte / abgelaufene Sitzung abgewiesen.
@@ -51,4 +51,4 @@ Noch nicht ausgeführt. Verantwortliche Person, Datum, Geräte-/Browserstände u
 - [ ] Tastaturfokus im Dialog, Escape, Screenreader-Beschriftungen, ausreichende Kontraste und mindestens 44px Bedienziele prüfen.
 - [ ] CI-Ergebnisse einschließlich CodeQL und Trivy prüfen. Zusätzliche menschliche PR-Prüfung durchführen.
 - [ ] Alle eigenen Testbestände, Transaktionen / Testprodukte kontrolliert bereinigen; Ergebnisse und Abweichungen dokumentieren.
-- [ ] Separate Produktionsfreigabe einholen. Dieser Draft-PR schließt keine Issues, erstellt keinen Release und veröffentlicht kein Image.
+- [ ] Separate Produktionsfreigabe einholen. Das ausdrücklich beauftragte RC-Testimage ist kein offizieller Release. Dieser Draft-PR schließt keine Issues und wird nicht automatisch gemergt.

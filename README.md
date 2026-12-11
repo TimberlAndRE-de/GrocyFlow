@@ -55,4 +55,10 @@ Die Anmeldung verwendet ein gemeinsames Haushaltspasswort, signierte Sitzungen m
 
 SvelteKit 3 / Svelte 5, TypeScript, Tailwind 4, angepasste shadcn-svelte-Komponente, Bits UI, Lucide und ZXing. Das `runed`-Override hält die transitive Bits-UI-Abhängigkeit mit SvelteKit 3 kompatibel. [Lizenzhinweise](THIRD_PARTY_NOTICES.md).
 
-GitHub Actions prüfen Typen, Lint, Unit-/API- und Browser-Tests, Build, npm-Sicherheitsmeldungen, das AMD64-Image mit Trivy und JavaScript/TypeScript mit CodeQL. Es gibt keinen Image-Push, kein `latest`, keinen Release und keinen automatischen Merge.
+GitHub Actions prüfen Typen, Lint, Unit-/API- und Browser-Tests, Build, Compose, Container-Laufzeit, npm-Sicherheitsmeldungen, das AMD64-Image mit Trivy und JavaScript/TypeScript mit CodeQL. Die normale CI veröffentlicht keine Images. Der separate manuelle Workflow `publish-test-image.yml` veröffentlicht ausschließlich `ghcr.io/timberlandre-de/grocyflow:0.1.0-rc.1` nach erfolgreicher PR-CI und erneutem Scan des exakten Images. Kein `latest`, kein offizieller Release und kein automatischer Merge.
+
+## Erste TIMBERHOME-Testinstallation
+
+Die [Dockhand-Compose-Datei](compose.timberhome.yaml) verwendet das veröffentlichte RC-Image ohne lokalen Build, das externe Netzwerk `grocy_default`, `127.0.0.1:8102:3000`, die feste Origin `https://grocyflow.timberserver.synology.me` und `restart: 'no'`. Auch die Entwicklungs-Compose-Datei startet Container nach einem Neustart nicht automatisch.
+
+[Anleitung, bestätigte Netzwerkprüfungen, lokale .env und GHCR-Sichtbarkeit](docs/timberhome-deployment.md). Die Veröffentlichung des Testimages ist keine Installation auf TIMBERHOME und keine Produktionsfreigabe.

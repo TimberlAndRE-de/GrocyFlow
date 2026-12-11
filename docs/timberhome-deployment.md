@@ -1,0 +1,95 @@
+# Erste TIMBERHOME-Testinstallation: 0.1.0-rc.1
+
+Dies bereitet den Testbetrieb vor. GrocyFlow wird hier nicht auf TIMBERHOME gestartet. Keine Produktionsfreigabe, kein Merge, kein offizieller Release v0.1.0 und kein `latest`-Tag.
+
+## Praktisch bestätigte Netzwerkvoraussetzungen
+
+Vom Betreiber auf TIMBERHOME erfolgreich geprüft und am 11.12.2026 für diese Vorbereitung mitgeteilt; keine von Codex erneut durchgeführten Host-Prüfungen:
+
+| Prüfung                     | Bestätigtes Ergebnis         |
+| --------------------------- | ---------------------------- |
+| Bestehender Grocy-Container | `Grocy`, Grocy 4.7.1         |
+| Vorhandenes Docker-Netzwerk | `grocy_default`              |
+| Interne Grocy-Adresse       | `http://grocy:80` erreichbar |
+| Anfrage ohne API-Key        | HTTP 401 wie erwartet        |
+| Host-Port                   | 8102 frei                    |
+
+TLS/Reverse-Proxy, echte GrocyFlow-Buchungen, Bilder und physische Scanner/PWA-Geräte sind dadurch noch nicht abgenommen. Die [vollständige Abnahme](timberhome-acceptance.md) bleibt erforderlich.
+
+## Veröffentlichung und Herkunft
+
+- Einziger Image-Tag: `ghcr.io/timberlandre-de/grocyflow:0.1.0-rc.1`.
+- Einzige Plattform: `linux/amd64`.
+- Workflow: `.github/workflows/publish-test-image.yml`, bewusst manuell ausgelöst.
+- Der Workflow akzeptiert nur den exakten Head des offenen Draft-PR #7 gegen `develop` und verlangt die erfolgreiche neueste PR-CI desselben Commits, einschließlich `test`, `container` und `codeql`.
+- Er baut das Image ohne Push, prüft Plattform und Container-Laufzeit, scannt es mit Trivy und überträgt das geprüfte Image als SHA256-geprüftes Docker-Archiv an den Publishing-Job. Dieser lädt es ohne Neubau und pusht nur den RC-Tag. Vorhandene RC-Tags werden nicht überschrieben; keine automatischen Schreib-Retries.
+- Nur der Publishing-Job erhält `packages: write`. Er nutzt das automatische kurzlebige GitHub-Workflow-Token, keine Grocy-Zugangsdaten, keine lokale `.env` und keinen persönlichen PAT.
+- OCI-Labels dokumentieren Repository, Quell-Commit und RC-Version. Der Workflow protokolliert den veröffentlichten Registry-Digest in seiner Zusammenfassung.
+
+### Manueller Start ohne Merge nach main
+
+GitHub verlangt für `workflow_dispatch`, dass die Workflow-Datei bereits im Default-Branch vorhanden ist. Deshalb gibt es für die erste Veröffentlichung aus PR #7 zusätzlich genau eine manuelle Startmarkierung:
+
+```sh
+# Erst nach vollständig erfolgreicher PR-CI für genau diesen Commit:
+git tag test-image/0.1.0-rc.1 <geprüfter-PR-Head-Commit>
+git push origin refs/tags/test-image/0.1.0-rc.1
+```
+
+Diese Git-Markierung startet den Workflow; sie ist weder ein offizieller Versions-Tag `v0.1.0` noch ein GitHub Release. Keine Änderung des Default-Branchs erforderlich. Sobald der Workflow später regulär im Default-Branch verfügbar ist, kann alternativ „Actions → Publish test image (GHCR) → Run workflow“ mit dem geprüften PR-Branch verwendet werden. Die Schutzprüfungen gelten für beide Wege. Nach erfolgreicher Veröffentlichung den gleichen RC nicht neu bauen/überschreiben, sondern für Änderungen eine neue RC-Version vorbereiten.
+
+Quellen: [GitHub: manueller Workflow-Start](https://docs.github.com/en/actions/how-tos/manage-workflow-runs/manually-run-a-workflow), [GHCR-Zugriff und Sichtbarkeit](https://docs.github.com/en/packages/learn-github-packages/configuring-a-packages-access-control-and-visibility).
+
+## GHCR-Sichtbarkeit und anonymer Abruf
+
+Ein öffentliches GitHub-Repository garantiert nicht automatisch eine öffentliche GHCR-Paketsichtbarkeit. Die anonyme Prüfung verwendet ausschließlich ein anonym ausgestelltes Registry-Token, keine Docker-Anmeldung und kein GitHub-Benutzer-Token. Sie prüft Manifest-Digest und Plattform.
+
+Falls das neue Paket zunächst privat ist, muss der Repository-/Paketbesitzer einmalig in GitHub **Profil → Packages → grocyflow → Package settings → Change visibility → Public** wählen und die Änderung bestätigen. Bei getrennten Paketberechtigungen außerdem den Repository-Zugriff für `TimberlAndRE-de/GrocyFlow` prüfen. Danach ohne erneutes Publishing testen:
+
+```sh
+node scripts/inspect-public-image.mjs
+```
+
+Alternativ auf einem Rechner ohne GHCR-Anmeldung oder mit leerer Docker-Konfiguration `docker pull ghcr.io/timberlandre-de/grocyflow:0.1.0-rc.1` ausführen. Die bestehende persönliche Docker-Anmeldung nicht mit `docker logout` verändern. Der Workflow meldet einen fehlgeschlagenen anonymen Test ausdrücklich in seiner Zusammenfassung; ein erfolgreicher Push allein bestätigt keine öffentliche Lesbarkeit.
+
+## Dockhand und lokale .env
+
+In Dockhand einen neuen Stack für GrocyFlow anlegen und den vollständigen Inhalt von [`compose.timberhome.yaml`](../compose.timberhome.yaml) verwenden. Kein lokaler Build und keine Grocy-Neuanlage nötig. Die Datei erwartet eine lokale `.env` im selben Stack-Verzeichnis, aus Sicht des Docker-Compose-Prozesses. Bei einem entfernten Dockhand-Agenten muss die Datei dort lokal verfügbar sein. Keine Zugangsdaten ins Git-Repository, in die Compose-Datei oder in GitHub-Actions-Secrets eintragen; auch keine Übernahme in Dockhands separate Secret-Datenbank für diesen Aufbau.
+
+Die drei erforderlichen Zugangswerte ausschließlich in dieser lokalen `.env` hinterlegen:
+
+```dotenv
+GROCY_API_KEY=<bestehender-Grocy-API-Key>
+GROCYFLOW_PASSWORD=<gemeinsames-starkes-Zugangspasswort>
+GROCYFLOW_SESSION_SECRET=<zufälliges-Secret-mit-mindestens-32-Zeichen>
+```
+
+Ein Secret lässt sich lokal beispielsweise mit `openssl rand -hex 48` erzeugen. `.env` nur für den ausführenden lokalen Benutzer lesbar machen. Keine Ausgabe von `docker compose config` mit produktiven Zugangswerten protokollieren; zur Prüfung `--quiet` verwenden.
+
+Die folgenden Nicht-Geheimnisse sind in der TIMBERHOME-Compose-Datei fest gesetzt und müssen dort nicht aus `.env` interpoliert werden:
+
+```dotenv
+GROCY_URL=http://grocy:80
+ORIGIN=https://grocyflow.timberserver.synology.me
+```
+
+Bei Wiederverwendung von `.env.example` können diese Werte und `GROCY_DOCKER_NETWORK=grocy_default` zusätzlich in `.env` stehen; im Dockhand-Deployment haben die festen Compose-Werte Vorrang.
+
+Stack zunächst speichern und Image ziehen. Container nur durch eine bewusste Start-/Deploy-Aktion starten. `restart: 'no'` bedeutet kein automatischer Wiederanlauf nach Fehlern oder Host-Neustart. Zusätzliche Dockhand-Autostart-/Update-Automatik für diesen Stack nicht aktivieren. Nur eine Replik betreiben.
+
+Entsprechende manuelle CLI-Schritte im Stack-Verzeichnis:
+
+```sh
+docker compose -f compose.timberhome.yaml config --quiet
+docker compose -f compose.timberhome.yaml pull
+# Erst beim bewusst gewählten Testbeginn:
+docker compose -f compose.timberhome.yaml up -d --no-build
+# Testbetrieb beenden:
+docker compose -f compose.timberhome.yaml stop
+```
+
+## Reverse-Proxy und erste Anmeldung
+
+Den HTTPS-Reverse-Proxy für `grocyflow.timberserver.synology.me` auf `http://127.0.0.1:8102` auf TIMBERHOME richten. Gültiges Zertifikat verwenden. Der Port bleibt nur an Loopback gebunden. Falls der Reverse-Proxy selbst in einem anderen Container läuft, ist dessen `127.0.0.1` nicht der TIMBERHOME-Host; die hier vorgegebene Host-Anbindung muss dazu passend hergestellt werden, ohne den Port ungeschützt ins LAN zu öffnen.
+
+Erst nach Prüfung des Proxy-Ziels `https://grocyflow.timberserver.synology.me` öffnen und mit dem lokalen Haushaltspasswort anmelden. `Secure`-Cookies nicht abschwächen. Erst isolierte Testprodukte verwenden; bei unklaren Buchungsantworten vor einem weiteren Scan in Grocy nachsehen. Keine automatischen Wiederholungen und keine automatische Bereinigung bestehender Grocy-Daten.

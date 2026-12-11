@@ -15,7 +15,7 @@ services:
       - /tmp:size=16m,mode=1777
     cap_drop: [ALL]
     security_opt: [no-new-privileges:true]
-    restart: unless-stopped
+    restart: 'no'
 networks:
   grocy:
     external: true

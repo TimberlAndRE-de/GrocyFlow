@@ -42,3 +42,11 @@ Die Browserprüfung fand einen echten Fehler: `Referrer-Policy: no-referrer` fü
 - GitHub-gehostete CodeQL-/Trivy-Jobs sind separat an den Actions-Ergebnissen des PR zu bewerten; eine Workflow-Datei alleine ist kein erfolgreicher Scan.
 
 Die Gründe sind fehlender Zugriff auf TIMBERHOME-Konfiguration / Testumgebung und physische Geräte; es wurden keine Produktions-Secrets gesucht oder produktiven Buchungen ausprobiert. Vollständige [Abnahme-Checkliste](timberhome-acceptance.md).
+
+## Vorbereitung des ersten RC-Testimages
+
+Erneut geprüft am 11.12.2026: 103 Tests in sechs Dateien, darunter 21 zusätzliche Prüfungen für Publishing und anonymen Registry-Zugriff. Die neuen Tests verhindern Veröffentlichung aus main/develop/fremden Quellen, abweichenden PR-Heads oder ohne erfolgreiche Tests/Container/CodeQL; sie schützen vor Überschreiben des RC-Tags, berücksichtigen paginierte GHCR-Versionen und stoppen bei unklaren Berechtigungen. Die anonyme Prüfung erkennt private Pakete, falsche Digests, ARM-Images und Mehrplattform-Manifeste.
+
+Beide Compose-Dateien wurden ohne produktive `.env` mit Docker Compose validiert. `compose.timberhome.yaml` enthält keinen Build, ausschließlich linux/amd64, die feste TIMBERHOME-Origin, das externe Netzwerk `grocy_default`, Loopback-Port 8102 und `restart: 'no'`. Die Netzwerkvoraussetzungen wurden vom Betreiber auf TIMBERHOME bestätigt, nicht durch diese lokalen Tests. Siehe [Testinstallation](timberhome-deployment.md).
+
+Der Publishing-Workflow verlangt die erfolgreiche neueste PR-CI für genau seinen Quell-Commit. Anschließend werden das konkrete RC-Image erneut auf Plattform und Laufzeit geprüft und mit Trivy gescannt; nur das geprüfte Archiv wird ohne Neubau veröffentlicht. Das automatische GitHub-Token hat Schreibzugriff auf Packages ausschließlich im Publishing-Job. Kein offizieller Release und kein latest-Tag.

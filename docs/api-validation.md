@@ -20,4 +20,4 @@ Created gram unit and product with purchase/consume pack, stock gram. Grocy crea
 
 ## Open
 
-Test cleanup not confirmed. Authentication of frontend, internal Docker networking, real mobile scanner, arbitrary conversions, failure recovery and end-to-end application tests remain open.
+Test cleanup not confirmed. Authentication of frontend on TIMBERHOME, real mobile scanner, arbitrary conversions and failure recovery remain open. Subsequent operator-confirmed network checks: existing Grocy 4.7.1 container `Grocy`, external network `grocy_default`, internal `http://grocy:80` reachable, expected 401 without API key, host port 8102 free. See [TIMBERHOME deployment](timberhome-deployment.md). Automated application tests are recorded separately in [testing.md](testing.md).
