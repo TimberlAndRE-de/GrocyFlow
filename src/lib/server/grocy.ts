@@ -1,0 +1,88 @@
+import { config } from './config';
+export class GrocyError extends Error {
+  constructor(
+    public status: number,
+    public detail: string,
+    public ambiguous = false,
+  ) {
+    super(
+      ambiguous
+        ? 'Buchungsergebnis unklar. Bestand in Grocy prüfen; nicht erneut buchen.'
+        : 'Grocy-Anfrage fehlgeschlagen.',
+    );
+  }
+}
+export async function grocy<T>(
+  path: string,
+  method = 'GET',
+  body?: unknown,
+  raw = false,
+): Promise<T> {
+  const c = config();
+  const write = method !== 'GET';
+  let response: Response;
+  try {
+    response = await fetch(`${c.url}/api/${path}`, {
+      method,
+      headers: {
+        'GROCY-API-KEY': c.key,
+        ...(body !== undefined
+          ? { 'Content-Type': raw ? 'image/jpeg' : 'application/json' }
+          : {}),
+      },
+      body:
+        body === undefined
+          ? undefined
+          : raw
+            ? (body as Uint8Array<ArrayBuffer>)
+            : JSON.stringify(body),
+      signal: AbortSignal.timeout(15000),
+      redirect: 'error',
+    });
+  } catch {
+    throw new GrocyError(502, '', write);
+  }
+  if (!response.ok) {
+    let detail = '';
+    try {
+      detail = (await response.text()).slice(0, 2000);
+    } catch {
+      /* Status still proves rejection; keep errors free of upstream secrets. */
+    }
+    throw new GrocyError(
+      response.status,
+      detail,
+      write && response.status >= 500,
+    );
+  }
+  if (response.status === 204) return undefined as T;
+  try {
+    return (await response.json()) as T;
+  } catch {
+    throw new GrocyError(502, '', write);
+  }
+}
+export function unknownBarcode(error: unknown) {
+  if (!(error instanceof GrocyError) || error.status !== 400) return false;
+  try {
+    const data = JSON.parse(error.detail);
+    return (
+      typeof data.error_message === 'string' &&
+      /^No product with barcode .+ found\.?$/.test(data.error_message)
+    );
+  } catch {
+    return false;
+  }
+}
+export async function picture(filename: string): Promise<Response> {
+  const c = config();
+  const encoded = Buffer.from(filename).toString('base64');
+  return fetch(
+    `${c.url}/api/files/productpictures/${encodeURIComponent(encoded)}`,
+    {
+      headers: { 'GROCY-API-KEY': c.key },
+      redirect: 'error',
+      signal: AbortSignal.timeout(10000),
+    },
+  );
+}

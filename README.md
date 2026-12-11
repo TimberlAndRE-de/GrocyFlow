@@ -1,2 +1,58 @@
-# GrocyFlow
-A lightweight, mobile-first frontend for Grocy. Scan, store and consume.
+# GrocyFlow 0.1.0
+
+Mobile Oberfläche für Grocy: Bestand ansehen, per Barcode einlagern und direkt verbrauchen. Deutsche Oberfläche mit hellem und dunklem Farbschema; installierbare PWA für Android, iOS und Desktop. Grocy ist die einzige persistente Datenquelle.
+
+## Entwicklung
+
+Node.js 24 LTS und npm verwenden:
+
+```sh
+npm ci
+cp .env.example .env
+# .env mit Grocy-Adresse, API-Schlüssel, Zugangspasswort und Session-Secret ausfüllen
+npm run dev -- --host 127.0.0.1
+```
+
+Für die Anmeldung und Kamera einen lokalen HTTPS-Reverse-Proxy einsetzen. `Secure`-Cookies werden auch in der Entwicklung nicht abgeschwächt. Die Browser-Testumgebung nutzt ausschließlich Loopback und Testdaten; Chromium unterstützt sichere Cookies auf `localhost`.
+
+```sh
+npm run check
+npm run lint
+npm test
+npm run build
+npx playwright install chromium
+npm run test:e2e
+```
+
+Die Tests benötigen keine echte Grocy-Instanz und verändern TIMBERHOME nicht. Sie starten für die Browserprüfung einen eigenen API-Testserver auf Loopback-Port 4174 und die gebaute Anwendung auf 4173. [Testbericht und Grenzen](docs/testing.md), [Review](docs/implementation-review.md), [TIMBERHOME-Abnahme](docs/timberhome-acceptance.md).
+
+## Docker Compose
+
+1. `.env.example` nach `.env` kopieren. `GROCY_URL=http://grocy:80` bezeichnet den internen Grocy-Dienst; bei anderem Dienstnamen anpassen.
+2. `GROCY_API_KEY`, `GROCYFLOW_PASSWORD` und ein zufälliges `GROCYFLOW_SESSION_SECRET` mit mindestens 32 Zeichen setzen. Beispiel zur lokalen Erzeugung: `node -e "console.log(require('node:crypto').randomBytes(48).toString('base64url'))"`.
+3. `ORIGIN` auf die exakte externe HTTPS-Adresse ohne Pfad und `GROCY_DOCKER_NETWORK` auf das vorhandene Grocy-Netzwerk setzen.
+4. `docker compose build` und `docker compose up -d` ausführen. Der Build zielt auf AMD64. Der Host-Port ist ausschließlich `127.0.0.1:8102`; ein HTTPS-Reverse-Proxy auf demselben Host leitet dorthin weiter.
+
+Ein Reverse-Proxy im Container kann stattdessen über ein bewusst konfiguriertes gemeinsames Netzwerk den internen Port 3000 erreichen. Host-Port nicht öffentlich freigeben. Die Anwendung verlangt auch bei direktem Zugriff ein Passwort. Keine ungeprüften Forwarded-Header konfigurieren. Standardmäßig zählt der Login-Schutz anhand der direkten Gegenstelle; hinter einem Proxy teilen sich Geräte damit ein Fehlversuchsfenster.
+
+Der Container läuft als `node`, mit schreibgeschütztem Dateisystem und ohne zusätzliche Linux-Capabilities. Grocy muss die erforderlichen Produkt-, Barcode-, Umrechnungs-, Datei- und Bestandsrechte erlauben. Keine Datenbank und kein Volume für Anwendungsdaten erforderlich. Nur **einen Node-Prozess / eine Replik** betreiben: Anmeldebegrenzung, Vorgangskennungen und Teilfehlersperren liegen ausschließlich im Arbeitsspeicher. Unklare Schreibvorgänge werden nie automatisch wiederholt.
+
+## Bedienung
+
+- Bestand: alphabetische Suche, Bilder aus Grocy, Mengen und MHD; Produkt aufklappen für Chargen und Lagerorte.
+- Grünes Plus: Barcode scannen oder eingeben. Bekanntes Produkt öffnet den Einlagerungsdialog; unbekanntes Produkt bietet Vorschläge aus Grocy / Open Food Facts und manuelle Anlage. Produktanlage und Einlagerung sind getrennte bestätigte Schritte.
+- Rotes Minus oberhalb des Plus: genau eine Barcode-Menge sofort verbrauchen. Scanner und Kamera stoppen vor der Buchung. Grocy übernimmt FEFO über Lagerorte hinweg.
+- MHD leer lassen für „Ohne MHD“, oder `TTMMJJ` / `JJJJ-MM-TT` eingeben. Ohne MHD wird ausdrücklich `2999-12-31` gebucht.
+- Umrechnung ausschließlich anhand exakter Barcode-Einheit und -Menge sowie direkter Grocy-Faktoren. Fehlende / widersprüchliche Umrechnungen müssen in Grocy geklärt werden.
+
+Android/Chrome: Browsermenü → App installieren. iOS/Safari: Teilen → Zum Home-Bildschirm. Desktop: Installationsoption des Browsers. HTTPS und Kamerafreigabe sind erforderlich. Offline erscheint eine Hinweisseite; Bestände und Buchungen werden nicht offline gespeichert oder vorgemerkt.
+
+## Fehler und Sicherheit
+
+Bei unklarem Buchungsergebnis zuerst den Bestand und das Grocy-Transaktionsprotokoll prüfen. Nicht erneut buchen. Teilfehler der Produktanlage nennen Schritt und bekannte Produkt-ID; in Grocy vervollständigen. Es gibt keinen automatischen Rollback. Bildfehler lassen Produkt und Barcode bestehen. Details und Neustartverhalten stehen im [Review](docs/implementation-review.md).
+
+Die Anmeldung verwendet ein gemeinsames Haushaltspasswort, signierte Sitzungen mit 30 Tagen Laufzeit und `Secure`, `HttpOnly`, `SameSite=Lax`. Alle privaten Seiten, API- und Bildzugriffe verlangen eine gültige Sitzung. Grocy-Schlüssel, Bilderabruf und Produktsuche bleiben serverseitig. Externe Bilder sind auf JPEGs von `https://images.openfoodfacts.org` begrenzt; Weiterleitungen sind gesperrt.
+
+SvelteKit 3 / Svelte 5, TypeScript, Tailwind 4, angepasste shadcn-svelte-Komponente, Bits UI, Lucide und ZXing. Das `runed`-Override hält die transitive Bits-UI-Abhängigkeit mit SvelteKit 3 kompatibel. [Lizenzhinweise](THIRD_PARTY_NOTICES.md).
+
+GitHub Actions prüfen Typen, Lint, Unit-/API- und Browser-Tests, Build, npm-Sicherheitsmeldungen, das AMD64-Image mit Trivy und JavaScript/TypeScript mit CodeQL. Es gibt keinen Image-Push, kein `latest`, keinen Release und keinen automatischen Merge.

@@ -1,17 +1,23 @@
 # API validation
+
 Manual tests on Grocy 4.7.1, 2026-12-11. API key header GROCY-API-KEY: unauthenticated requests 401, authenticated system/info and stock 200. Same-origin Grocy session reads also work; not selected architecture.
 
 ## Reads
+
 GET /api/stock returns positive stock; zero-stock Nutella disappeared. GET /api/objects/quantity_units, locations, product_barcodes; GET /api/stock/products/{id}/entries; GET /api/stock/products/{id}; GET /api/stock/products/by-barcode/{barcode}. Unknown barcode returned 400 with No product with barcode ... found; do not classify all 400s as unknown.
 
 ## Product creation
+
 GET /api/stock/barcodes/external-lookup/{barcode} returned name, location_id, qu_id_purchase, qu_id_stock, __barcode, __image_url, __qu_factor_purchase_to_stock for Nutella. POST /api/objects/products with name, location_id, qu_id_purchase, qu_id_stock, qu_id_consume, qu_id_price returned created_object_id string. POST /api/objects/product_barcodes with product_id, barcode, qu_id, amount returned ID. PUT /api/files/productpictures/{base64 filename} raw JPEG returned 204; PUT /api/objects/products/{id} picture_file_name returned 204; GET file returned identical SHA256. Visual verification not reported.
 
 ## Stock
+
 POST /api/stock/products/{id}/add or /api/stock/products/by-barcode/{barcode}/add with amount, best_before_date, location_id returned 200. Omitted date produced today's date; explicit 2999-12-31 worked as no-date sentinel. Identical batches merged. POST /api/stock/products/by-barcode/{barcode}/consume with amount and transaction_type consume returned 200; earliest dated batches consumed across locations; shared transaction ID. Excess and zero stock returned 400 without stock changes. No blind retries: accidental duplicate add demonstrated non-idempotency.
 
 ## Units
+
 Created gram unit and product with purchase/consume pack, stock gram. Grocy created reciprocal conversions; PUT /api/objects/quantity_unit_conversions/1 factor 500 automatically set reciprocal .002. Barcode amount 1, qu_id pack. Details returned qu_conversion_factor_purchase_to_stock 500. Barcode add amount 2 booked 2g, not 1000g. Added 998g, consumed amount 1 leaving 999g, consumed 500 leaving 499g; another 500 rejected. API expects stock units in tested payloads. Resolve exact barcode unit and amount; do not blindly use purchase factor for other units. Arbitrary unit graphs and missing factors remain untested.
 
 ## Open
+
 Test cleanup not confirmed. Authentication of frontend, internal Docker networking, real mobile scanner, arbitrary conversions, failure recovery and end-to-end application tests remain open.

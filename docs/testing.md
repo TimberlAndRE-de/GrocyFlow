@@ -1,0 +1,42 @@
+# Automatisierte Tests und lokale Ergebnisse
+
+Stand: 11.12.2026. Ausgeführt auf Windows/AMD64, Node.js 24.14.0, Docker Desktop mit Linux/AMD64-Daemon. Alle API-Vertragstests verwenden die dokumentierten Grocy-4.7.1-Erkenntnisse; es erfolgten keine Schreibzugriffe auf TIMBERHOME.
+
+## Prüfbefehle
+
+| Befehl                                                          | Ergebnis                                                                   |
+| --------------------------------------------------------------- | -------------------------------------------------------------------------- |
+| `npm ci` / Paketinstallation mit Lockfile                       | Erfolgreich; Laufzeit-Secrets nicht für den Build erforderlich             |
+| `npm run check`                                                 | 0 Fehler, 0 Warnungen                                                      |
+| `npm run lint`                                                  | ESLint und Prettier erfolgreich                                            |
+| `npm test`                                                      | 82 Tests in fünf Dateien erfolgreich                                       |
+| `npm run build`                                                 | SSR-, Client-, Service-Worker- und Node-Adapter-Build erfolgreich          |
+| `npm run test:e2e`                                              | 12 Chromium-Browserprüfungen: Desktop und iPhone-13-Viewport; erfolgreich  |
+| `npm audit`                                                     | Keine bekannten Schwachstellen bei der lokalen Prüfung nach Aktualisierung |
+| `docker build --platform linux/amd64 -t grocyflow:validation .` | Lokaler AMD64-Build erfolgreich, kein Image veröffentlicht                 |
+
+Container-Laufzeitprüfung erfolgreich: `linux/amd64`, Benutzer `node`, schreibgeschützt / ohne Capabilities; Login, Cookie-Flags, unautorisierte APIs/Bilder und CSRF geprüft. `docker compose --env-file .env.example config --no-env-resolution --quiet` validiert die Compose-Konfiguration. Kein TIMBERHOME-Deployment.
+
+## Abdeckung
+
+`domain.test.ts`: Barcode- und Einkaufsmengen, direkte globale / produktspezifische Faktoren, Vorrangregeln, fehlende / widersprüchliche Umrechnungen, keine beliebigen Graphen, keine fremden Produktfaktoren, Null-/Negativ-/NaN-/Overflow-Werte, MHD-Sentinel, sechsstellige Eingaben, Schaltjahre und unmögliche Daten.
+
+`workflows.test.ts`: exakte Bestandseinheiten in Add/Consume, FEFO ohne Chargenvorgabe, ausreichender Bestand, Grocy-Key nur im Server-Header, keine Schreibwiederholungen, genaue Unknown-Barcode-Klassifizierung, Lookup-Ausfall, Anlage-Reihenfolge, bekannte IDs bei Teilfehlern, Faktor-Rücklesung, parallele Anlage, Bildfehler ohne Produktverlust, feste Bildquellen, Redirect-Verbot, JPEG-Prüfung und binärer Upload mit anschließender Dateiverknüpfung.
+
+`security.test.ts`, `access.test.ts`, `config.test.ts`: signierte / manipulierte / abgelaufene / widerrufene Cookies, 30-Tage-Laufzeit, Passwortvergleich, Rate-Limit, einmalige sitzungsgebundene Vorgänge, unautorisierte Seiten / APIs / Bilder, gleiche / fremde / fehlende Origins, Sicherheitsheader und Fail-closed-Konfiguration.
+
+`tests/e2e`: echte gebaute Anwendung und eigener Grocy-API-Testserver, keine umgangene Anmeldung. Login, Secure-/HttpOnly-/SameSite-Cookie, Logout inklusive Replay des widerrufenen Cookies, Origin-Schutz, gleiche Vorgangskennung zweimal, keine freie Proxy-Route, Such-/Leermeldung, Chargen, Farbschema, kein horizontaler Overflow, Einlagerung und direkter Verbrauch über manuelle Barcode-Eingabe, unbekannte Produkte, aktive Service-Worker-Caches und echte Offline-Navigation. Der mobile Browser ist Chromium mit mobiler Emulation, kein echtes Safari/iOS.
+
+Die Browserprüfung fand einen echten Fehler: `Referrer-Policy: no-referrer` führte zu Formular-Origin `null` und blockiertem Login. `same-origin` behebt das, ohne fremde Origins zuzulassen. Sicherheitslücken älterer Framework-/Test-Abhängigkeiten wurden durch aktuelle Versionen und das kompatible `runed`-Override beseitigt.
+
+## Nicht lokal bestätigte Integration
+
+- Reale Grocy-4.7.1-Integration der fertigen Anwendung auf TIMBERHOME; tatsächliche Datensatzformen, Berechtigungen, automatische Umrechnungserzeugung und echte FEFO-Transaktionen.
+- Physischer Android-/iPhone-Scanner, Kamerafreigaben, Lichtverhältnisse, wiederholte Barcode-Erkennung und Kamera-Lifecycle im Standalone-Modus.
+- Native PWA-Installation auf Android, iOS und Desktop; Chromium-Emulation bestätigt keine native Installation oder Safari-Unterstützung.
+- Tatsächlicher Reverse-Proxy, TLS, LAN-Portschutz und gemeinsames TIMBERHOME-Docker-Netzwerk.
+- Visuelle Bilder in der echten Grocy-Installation und echter Open-Food-Facts-Lookup. Automatisierte Tests verwenden deterministische Testdaten.
+- Kontrollierter Netzwerkabbruch nach echtem Grocy-Commit sowie manuelle Wiederherstellung aller Teilzustände und Bereinigung vorhandener API-Testdaten.
+- GitHub-gehostete CodeQL-/Trivy-Jobs sind separat an den Actions-Ergebnissen des PR zu bewerten; eine Workflow-Datei alleine ist kein erfolgreicher Scan.
+
+Die Gründe sind fehlender Zugriff auf TIMBERHOME-Konfiguration / Testumgebung und physische Geräte; es wurden keine Produktions-Secrets gesucht oder produktiven Buchungen ausprobiert. Vollständige [Abnahme-Checkliste](timberhome-acceptance.md).
