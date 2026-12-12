@@ -38,12 +38,25 @@
   import { realExpiry } from '#lib/domain.js';
   import type { Details, Suggestion } from '#lib/types.js';
   let { data } = $props();
+  let shoppingView = $derived(data.shopping);
+  let shoppingSyncFailed = $state(false);
+  let checkboxDesired = $state<Record<string, boolean>>({});
+  let checkboxWorking = false;
+  const shoppingItems = $derived(
+    shoppingView.items.map((i) =>
+      Object.hasOwn(checkboxDesired, i.id)
+        ? { ...i, done: checkboxDesired[i.id] }
+        : i,
+    ),
+  );
   let search = $state('');
   let message = $state('');
   let failed = $state(false);
   let busy = $state(false);
   const writeBlocked = $derived(
-    !!data.shoppingError || data.shopping.pending.length > 0,
+    shoppingSyncFailed ||
+      !!data.shoppingError ||
+      shoppingView.pending.length > 0,
   );
   let mode = $state<'add' | 'consume'>('add');
   let scanner = $state(false);
@@ -105,7 +118,7 @@
     planSelection === '__new'
       ? newTypeUnit
       : String(
-          data.shopping.types.find((t) => String(t.id) === planSelection)
+          shoppingView.types.find((t) => String(t.id) === planSelection)
             ?.qu_id_stock || '',
         ),
   );
@@ -368,10 +381,25 @@
     message = text;
     failed = error;
   }
-  async function refresh() {
-    await browserOperation('stock.refresh', data.logLevel === 'debug', () =>
-      refreshAll(),
-    );
+  async function refresh(snapshot?: typeof data.shopping) {
+    try {
+      await browserOperation(
+        'stock.refresh',
+        data.logLevel === 'debug',
+        async () => {
+          if (snapshot)
+            data = { ...data, ...(await api('stock')), shopping: snapshot };
+          else await refreshAll();
+        },
+      );
+    } catch {
+      shoppingSyncFailed = true;
+      notice(
+        (message ? message + ' ' : '') +
+          'Abgleich fehlgeschlagen. Nicht erneut buchen; Seite neu laden.',
+        true,
+      );
+    }
   }
   async function start(next: 'add' | 'consume', context = '') {
     if (busy || writeBlocked) return;
@@ -397,7 +425,7 @@
       if (mode === 'consume') {
         const result = await api('consume', { barcode: code, operation });
         notice(result.message);
-        await refresh();
+        await refresh(result.shopping);
       } else {
         const result = await api(`lookup?barcode=${encodeURIComponent(code)}`);
         if (result.known) {
@@ -408,10 +436,7 @@
           parentId = String(
             result.details.product.parent_product_id ||
               contextType ||
-              typeSuggestion(
-                result.details.product.name,
-                data.shopping.types,
-              ) ||
+              typeSuggestion(result.details.product.name, shoppingView.types) ||
               '',
           );
 
@@ -455,6 +480,7 @@
   }
   async function bookRead() {
     if (busy || !product) return;
+    let updatedShopping: typeof data.shopping | undefined;
     busy = true;
     try {
       if (planning || planError)
@@ -476,13 +502,17 @@
         expiry: date,
       });
       addOpen = false;
+      updatedShopping = result.shopping;
       notice(result.message);
     } catch (e) {
       browserFailed();
       notice((e as Error).message, true);
     } finally {
-      await refresh();
-      busy = false;
+      try {
+        await refresh(updatedShopping);
+      } finally {
+        busy = false;
+      }
     }
   }
   async function create() {
@@ -522,7 +552,7 @@
       parentId = String(
         known.details.product.parent_product_id ||
           contextType ||
-          typeSuggestion(known.details.product.name, data.shopping.types) ||
+          typeSuggestion(known.details.product.name, shoppingView.types) ||
           '',
       );
 
@@ -542,10 +572,12 @@
   }
   async function change(path: string, input: Record<string, unknown>) {
     if (busy || writeBlocked) return;
+    let updatedShopping: typeof data.shopping | undefined;
     busy = true;
     try {
       const token = (await api('operation')).operation;
       const result = await api(path, { ...input, operation: token });
+      updatedShopping = result.shopping;
       notice(result.message || 'Gespeichert.');
       return result;
     } catch (e) {
@@ -553,14 +585,107 @@
       notice((e as Error).message, true);
     } finally {
       try {
-        await refresh();
+        if (path === 'shopping') shoppingView = await api('shopping');
+        else await refresh(updatedShopping);
+      } catch {
+        shoppingSyncFailed = true;
+        notice('Abgleich fehlgeschlagen. Bitte neu laden.', true);
       } finally {
         busy = false;
       }
     }
   }
   async function shoppingChange(input: Record<string, unknown>) {
-    await change('shopping', input);
+    if (input.action !== 'check') {
+      return Boolean(await change('shopping', input));
+    }
+    if (writeBlocked || (busy && !checkboxWorking)) return;
+    checkboxDesired = {
+      ...checkboxDesired,
+      [String(input.id)]: input.done === true,
+    };
+    if (checkboxWorking) return;
+    checkboxWorking = true;
+    busy = true;
+    try {
+      while (Object.keys(checkboxDesired).length) {
+        const id = Object.keys(checkboxDesired)[0];
+        const wanted = checkboxDesired[id];
+        const item = shoppingView.items.find((i) => i.id === id);
+        if (!item) throw Error('Einkaufszeile fehlt. Bitte neu laden.');
+        const token = (await api('operation')).operation;
+        const result = await api('shopping', {
+          action: 'check',
+          id,
+          revision: item.revision,
+          done: wanted,
+          listRevision: shoppingView.revision,
+          operation: token,
+        });
+        if (
+          !result.checked ||
+          (result.checked.id !== id && result.checked.previousId !== id) ||
+          result.checked.done !== wanted
+        )
+          throw Error('Speicherung nicht bestätigt. Bitte abgleichen.');
+        if (
+          result.checked.id !== id &&
+          shoppingView.items.some((i) => i.id === result.checked.id)
+        )
+          throw Error(
+            'Einkaufsliste wurde geändert. Gespeicherte Zeile bitte abgleichen.',
+          );
+        const transferFocus =
+          result.checked.id !== id &&
+          document.activeElement?.getAttribute('data-shopping-id') === id;
+        shoppingView = {
+          ...shoppingView,
+          items: shoppingView.items.map((i) =>
+            i.id === id
+              ? {
+                  ...i,
+                  id: result.checked.id,
+                  done: wanted,
+                  revision: result.checked.revision,
+                }
+              : i,
+          ),
+        };
+        if (checkboxDesired[id] === wanted) {
+          const rest = { ...checkboxDesired };
+          delete rest[id];
+          checkboxDesired = rest;
+        } else if (result.checked.id !== id) {
+          const rest = { ...checkboxDesired };
+          const latest = rest[id];
+          delete rest[id];
+          rest[result.checked.id] = latest;
+          checkboxDesired = rest;
+        }
+        if (transferFocus)
+          void tick().then(() => {
+            if (document.activeElement === document.body)
+              document
+                .querySelector<HTMLInputElement>(
+                  '[data-shopping-id="' + CSS.escape(result.checked.id) + '"]',
+                )
+                ?.focus();
+          });
+      }
+      notice('Gespeichert.');
+    } catch (e) {
+      checkboxDesired = {};
+      browserFailed();
+      notice((e as Error).message, true);
+      try {
+        shoppingView = await api('shopping');
+      } catch {
+        shoppingSyncFailed = true;
+      }
+    } finally {
+      checkboxWorking = false;
+      busy = false;
+    }
   }
   function openTypes(
     product: import('#lib/v03.js').TypedProduct | null = null,
@@ -574,12 +699,12 @@
     manageType = String(
       product
         ? product.parent_product_id ||
-            typeSuggestion(product.name, data.shopping.types) ||
+            typeSuggestion(product.name, shoppingView.types) ||
             ''
-        : data.shopping.types[0]?.id || '',
+        : shoppingView.types[0]?.id || '',
     );
     editMinimum = Number(
-      data.shopping.types.find((t) => String(t.id) === manageType)
+      shoppingView.types.find((t) => String(t.id) === manageType)
         ?.min_stock_amount || 0,
     );
     newTypeMinimum = 0;
@@ -621,7 +746,7 @@
       });
       if (result) typeOpen = false;
     } else {
-      const selected = data.shopping.types.find(
+      const selected = shoppingView.types.find(
         (t) => String(t.id) === manageType,
       );
       if (
@@ -692,7 +817,7 @@
       <h1 class="text-3xl font-bold tracking-tight">Alles im Blick.</h1>
     </div>
     <button
-      onclick={refresh}
+      onclick={() => refresh()}
       disabled={busy}
       class="icon-button"
       aria-label="Bestand aktualisieren"><RefreshCw size={21} /></button
@@ -776,14 +901,14 @@
             {#if data.shoppingError}<p class="notice error" role="alert">
                 {data.shoppingError}
               </p>{:else}
-              {#if data.shopping.pending.length}<p
+              {#if shoppingView.pending.length}<p
                   class="notice error"
                   role="alert"
                 >
                   Offener Vorgang: Änderungen sind gesperrt. Wartung
                   erforderlich. Nicht erneut buchen.
                 </p>{/if}
-              {#if data.shopping.invalid.length}<p
+              {#if shoppingView.invalid.length}<p
                   class="notice error"
                   role="alert"
                 >
@@ -791,10 +916,12 @@
                   Mindestbedarf wird nicht angezeigt.
                 </p>{/if}
               <ShoppingView
-                items={data.shopping.items}
-                types={data.shopping.types}
+                items={shoppingItems}
+                pending={checkboxDesired}
+                blocked={writeBlocked}
+                types={shoppingView.types}
                 units={data.units}
-                revision={data.shopping.revision}
+                revision={shoppingView.revision}
                 {busy}
                 {search}
                 onchange={shoppingChange}
@@ -1008,7 +1135,7 @@
   >
   <Button
     class="min-h-14 min-w-0 flex-1 rounded-2xl px-2 text-xs shadow-lg min-[360px]:px-3 min-[360px]:text-sm sm:text-base"
-    disabled={busy}
+    disabled={busy || writeBlocked}
     onclick={() => start('add')}><Plus size={24} />Einlagern</Button
   >
 </div>
@@ -1039,14 +1166,14 @@
       {unitName(String(product?.product.qu_id_stock || ''))}
     </p>
     {#if product?.product.parent_product_id}<p class="text-sm">
-        Produkttyp: {data.shopping.types.find(
+        Produkttyp: {shoppingView.types.find(
           (t) => String(t.id) === String(product?.product.parent_product_id),
         )?.name || 'Zuordnung prüfen'}
       </p>
     {:else}<label
         >Produkttyp<select bind:value={parentId}
           ><option value="">Nicht zugeordnet</option
-          >{#each data.shopping.types as t (t.id)}<option value={String(t.id)}
+          >{#each shoppingView.types as t (t.id)}<option value={String(t.id)}
               >{t.name}</option
             >{/each}<option value="__new">Neuen Produkttyp anlegen</option
           ></select
@@ -1188,7 +1315,7 @@
     }}
   >
     {#if shoppingTarget && typeTarget?.parent_product_id}<p>
-        Produkttyp: {data.shopping.types.find(
+        Produkttyp: {shoppingView.types.find(
           (t) => String(t.id) === String(typeTarget?.parent_product_id),
         )?.name}
       </p>{:else}
@@ -1197,12 +1324,12 @@
           bind:value={manageType}
           onchange={() => {
             editMinimum = Number(
-              data.shopping.types.find((t) => String(t.id) === manageType)
+              shoppingView.types.find((t) => String(t.id) === manageType)
                 ?.min_stock_amount || 0,
             );
           }}
           ><option value="">Nicht zugeordnet</option
-          >{#each data.shopping.types as t (t.id)}<option value={String(t.id)}
+          >{#each shoppingView.types as t (t.id)}<option value={String(t.id)}
               >{t.name}</option
             >{/each}{#if typeTarget}<option value="__new"
               >Neuen Produkttyp anlegen</option
@@ -1260,7 +1387,7 @@
     {:else if manageType}<label
         >Mindestbestand in {unitName(
           String(
-            data.shopping.types.find((t) => String(t.id) === manageType)
+            shoppingView.types.find((t) => String(t.id) === manageType)
               ?.qu_id_stock || '',
           ),
         )}<input

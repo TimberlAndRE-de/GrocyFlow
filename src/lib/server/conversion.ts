@@ -38,7 +38,7 @@ export async function off(code: string): Promise<Evidence> {
         const r = await request(
           `https://world.openfoodfacts.org/api/v2/product/${code}.json?fields=product_name_de,product_name,quantity,product_quantity,product_quantity_unit`,
           {
-            headers: { 'User-Agent': 'GrocyFlow/0.3.0-rc.2' },
+            headers: { 'User-Agent': 'GrocyFlow/0.3.0-rc.3' },
             redirect: 'error',
             signal: AbortSignal.timeout(8000),
           },

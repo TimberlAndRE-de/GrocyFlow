@@ -7,6 +7,7 @@ export class GrocyError extends Error {
     public detail: string,
     public ambiguous = false,
     public timedOut = false,
+    public failureKind?: 'transport' | 'http' | 'body',
   ) {
     super(
       ambiguous
@@ -54,7 +55,7 @@ export async function rawGrocy<T>(
           redirect: 'error',
         });
       } catch (e) {
-        throw new GrocyError(502, '', write, isTimeout(e));
+        throw new GrocyError(502, '', write, isTimeout(e), 'transport');
       }
       if (!response.ok) {
         let detail = '';
@@ -67,13 +68,15 @@ export async function rawGrocy<T>(
           response.status,
           detail,
           write && response.status >= 500,
+          false,
+          'http',
         );
       }
       if (response.status === 204) return undefined as T;
       try {
         return (await response.json()) as T;
       } catch (e) {
-        throw new GrocyError(502, '', write, isTimeout(e));
+        throw new GrocyError(502, '', write, isTimeout(e), 'body');
       }
     });
   return purpose === 'journal' ? step('journal.append', execute) : execute();

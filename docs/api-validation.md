@@ -33,3 +33,7 @@ Additional API behavior was checked against a clean local Grocy **4.7.1** contai
 ## RC2 API validation
 
 [RC2 verification](v0.3.0-rc.2.md) records real isolated Grocy 4.7.1 tests of the exact EAN4311501166369 zero-stock scenario, product-specific count conversion and optional237ml volume mapping. Exact consumption uses `stock_entry_id=stock_id` plus explicit location, validated with different dates/locations and transferred lots sharing a token. Numeric stock row ID is only the frontend selection/revision key. No FEFO fallback. Receipt token/location/date and other-row readback are checked. Synthetic read faults exercise ambiguity/null/default/nonfinite targets; these are explicitly distinguished from actual native responses. Product-label images were read as test evidence, not uploaded, committed or used for OCR. No TIMBERHOME write or additional Grocy patch.
+
+## v0.3.0-rc.3 reliability update
+
+See [RC3 architecture, precision incident, compact durable protocol, signed row migration, verification, limitations and operator acceptance](v0.3.0-rc.3.md). Earlier release reports and exclusive-writer blocker evidence remain historical records. RC3 keeps the existing secrets/configuration and sole-writer contract; migration of owned shopping metadata is forward-only, so image-only RC2 rollback is unsupported.

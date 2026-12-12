@@ -6,6 +6,7 @@ export default ts.config(
   {
     ignores: [
       '.svelte-kit/**',
+      '.cache/**',
       'build/**',
       'node_modules/**',
       'playwright-report/**',

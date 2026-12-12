@@ -1,0 +1,1218 @@
+{
+  "grocy": "4.7.1",
+  "actual_initial": {
+    "products": 120,
+    "batches": 100,
+    "shopping_rows": 50
+  },
+  "fixture": {
+    "products": 120,
+    "batches": 100,
+    "managed_shopping_rows": 40,
+    "native_rows": 10
+  },
+  "fast_samples": 10,
+  "slow_samples": 5,
+  "results": [
+    {
+      "label": "rc2-matched",
+      "mode": "native",
+      "operation": "check",
+      "elapsed_ms": 487.16159999999945,
+      "reads": 9,
+      "writes": 8,
+      "journal_writes": 6,
+      "journal_bytes": 3589
+    },
+    {
+      "label": "rc2-matched",
+      "mode": "native",
+      "operation": "uncheck",
+      "elapsed_ms": 629.7026000000042,
+      "reads": 9,
+      "writes": 8,
+      "journal_writes": 6,
+      "journal_bytes": 3589
+    },
+    {
+      "label": "rc2-matched",
+      "mode": "native",
+      "operation": "manual-entry-create",
+      "elapsed_ms": 1125.5497000000032,
+      "reads": 10,
+      "writes": 9,
+      "journal_writes": 7,
+      "journal_bytes": 4906
+    },
+    {
+      "label": "rc2-matched",
+      "mode": "native",
+      "operation": "known-purchase",
+      "elapsed_ms": 1215.5629000000044,
+      "reads": 19,
+      "writes": 15,
+      "journal_writes": 11,
+      "journal_bytes": 7834
+    },
+    {
+      "label": "rc2-matched",
+      "mode": "native",
+      "operation": "purchase-new-parent",
+      "elapsed_ms": 1302.4291000000012,
+      "reads": 27,
+      "writes": 15,
+      "journal_writes": 11,
+      "journal_bytes": 6706
+    },
+    {
+      "label": "rc2-matched",
+      "mode": "native",
+      "operation": "unknown-purchase",
+      "elapsed_ms": 1222.9170999999988,
+      "reads": 25,
+      "writes": 14,
+      "journal_writes": 11,
+      "journal_bytes": 6361
+    },
+    {
+      "label": "rc2-matched",
+      "mode": "native",
+      "operation": "barcode-consume",
+      "elapsed_ms": 721.2243000000017,
+      "reads": 17,
+      "writes": 6,
+      "journal_writes": 5,
+      "journal_bytes": 2779
+    },
+    {
+      "label": "rc2-matched",
+      "mode": "native",
+      "operation": "exact-batch-consume",
+      "elapsed_ms": 1480.8689000000013,
+      "reads": 18,
+      "writes": 6,
+      "journal_writes": 5,
+      "journal_bytes": 3255
+    },
+    {
+      "label": "rc2-matched",
+      "mode": "native",
+      "operation": "check",
+      "elapsed_ms": 459.9968999999983,
+      "reads": 9,
+      "writes": 8,
+      "journal_writes": 6,
+      "journal_bytes": 3589
+    },
+    {
+      "label": "rc2-matched",
+      "mode": "native",
+      "operation": "uncheck",
+      "elapsed_ms": 586.7788,
+      "reads": 9,
+      "writes": 8,
+      "journal_writes": 6,
+      "journal_bytes": 3589
+    },
+    {
+      "label": "rc2-matched",
+      "mode": "native",
+      "operation": "manual-entry-create",
+      "elapsed_ms": 467.2901000000056,
+      "reads": 10,
+      "writes": 9,
+      "journal_writes": 7,
+      "journal_bytes": 4910
+    },
+    {
+      "label": "rc2-matched",
+      "mode": "native",
+      "operation": "known-purchase",
+      "elapsed_ms": 1236.1828000000023,
+      "reads": 19,
+      "writes": 15,
+      "journal_writes": 11,
+      "journal_bytes": 7834
+    },
+    {
+      "label": "rc2-matched",
+      "mode": "native",
+      "operation": "purchase-new-parent",
+      "elapsed_ms": 1196.4464000000007,
+      "reads": 27,
+      "writes": 15,
+      "journal_writes": 11,
+      "journal_bytes": 6706
+    },
+    {
+      "label": "rc2-matched",
+      "mode": "native",
+      "operation": "unknown-purchase",
+      "elapsed_ms": 2184.2566000000006,
+      "reads": 25,
+      "writes": 14,
+      "journal_writes": 11,
+      "journal_bytes": 6361
+    },
+    {
+      "label": "rc2-matched",
+      "mode": "native",
+      "operation": "barcode-consume",
+      "elapsed_ms": 548.4017999999996,
+      "reads": 17,
+      "writes": 6,
+      "journal_writes": 5,
+      "journal_bytes": 2777
+    },
+    {
+      "label": "rc2-matched",
+      "mode": "native",
+      "operation": "exact-batch-consume",
+      "elapsed_ms": 516.7491000000009,
+      "reads": 18,
+      "writes": 6,
+      "journal_writes": 5,
+      "journal_bytes": 3254
+    },
+    {
+      "label": "rc2-matched",
+      "mode": "native",
+      "operation": "check",
+      "elapsed_ms": 583.8203999999969,
+      "reads": 9,
+      "writes": 8,
+      "journal_writes": 6,
+      "journal_bytes": 3589
+    },
+    {
+      "label": "rc2-matched",
+      "mode": "native",
+      "operation": "uncheck",
+      "elapsed_ms": 400.32470000000467,
+      "reads": 9,
+      "writes": 8,
+      "journal_writes": 6,
+      "journal_bytes": 3589
+    },
+    {
+      "label": "rc2-matched",
+      "mode": "native",
+      "operation": "manual-entry-create",
+      "elapsed_ms": 887.678700000004,
+      "reads": 10,
+      "writes": 9,
+      "journal_writes": 7,
+      "journal_bytes": 4910
+    },
+    {
+      "label": "rc2-matched",
+      "mode": "native",
+      "operation": "known-purchase",
+      "elapsed_ms": 1672.7771999999968,
+      "reads": 19,
+      "writes": 15,
+      "journal_writes": 11,
+      "journal_bytes": 7834
+    },
+    {
+      "label": "rc2-matched",
+      "mode": "native",
+      "operation": "purchase-new-parent",
+      "elapsed_ms": 1313.501400000001,
+      "reads": 27,
+      "writes": 15,
+      "journal_writes": 11,
+      "journal_bytes": 6706
+    },
+    {
+      "label": "rc2-matched",
+      "mode": "native",
+      "operation": "unknown-purchase",
+      "elapsed_ms": 1228.9632000000056,
+      "reads": 25,
+      "writes": 14,
+      "journal_writes": 11,
+      "journal_bytes": 6361
+    },
+    {
+      "label": "rc2-matched",
+      "mode": "native",
+      "operation": "barcode-consume",
+      "elapsed_ms": 536.2318999999989,
+      "reads": 17,
+      "writes": 6,
+      "journal_writes": 5,
+      "journal_bytes": 2777
+    },
+    {
+      "label": "rc2-matched",
+      "mode": "native",
+      "operation": "exact-batch-consume",
+      "elapsed_ms": 845.5308999999979,
+      "reads": 18,
+      "writes": 6,
+      "journal_writes": 5,
+      "journal_bytes": 3254
+    },
+    {
+      "label": "rc2-matched",
+      "mode": "native",
+      "operation": "check",
+      "elapsed_ms": 468.9412000000011,
+      "reads": 9,
+      "writes": 8,
+      "journal_writes": 6,
+      "journal_bytes": 3589
+    },
+    {
+      "label": "rc2-matched",
+      "mode": "native",
+      "operation": "uncheck",
+      "elapsed_ms": 647.3199999999997,
+      "reads": 9,
+      "writes": 8,
+      "journal_writes": 6,
+      "journal_bytes": 3589
+    },
+    {
+      "label": "rc2-matched",
+      "mode": "native",
+      "operation": "manual-entry-create",
+      "elapsed_ms": 470.1026000000056,
+      "reads": 10,
+      "writes": 9,
+      "journal_writes": 7,
+      "journal_bytes": 4910
+    },
+    {
+      "label": "rc2-matched",
+      "mode": "native",
+      "operation": "known-purchase",
+      "elapsed_ms": 878.347400000006,
+      "reads": 19,
+      "writes": 15,
+      "journal_writes": 11,
+      "journal_bytes": 7834
+    },
+    {
+      "label": "rc2-matched",
+      "mode": "native",
+      "operation": "purchase-new-parent",
+      "elapsed_ms": 1307.1489000000001,
+      "reads": 27,
+      "writes": 15,
+      "journal_writes": 11,
+      "journal_bytes": 6706
+    },
+    {
+      "label": "rc2-matched",
+      "mode": "native",
+      "operation": "unknown-purchase",
+      "elapsed_ms": 1168.179799999998,
+      "reads": 25,
+      "writes": 14,
+      "journal_writes": 11,
+      "journal_bytes": 6361
+    },
+    {
+      "label": "rc2-matched",
+      "mode": "native",
+      "operation": "barcode-consume",
+      "elapsed_ms": 590.9982000000018,
+      "reads": 17,
+      "writes": 6,
+      "journal_writes": 5,
+      "journal_bytes": 2777
+    },
+    {
+      "label": "rc2-matched",
+      "mode": "native",
+      "operation": "exact-batch-consume",
+      "elapsed_ms": 1321.6159000000043,
+      "reads": 18,
+      "writes": 6,
+      "journal_writes": 5,
+      "journal_bytes": 3254
+    },
+    {
+      "label": "rc2-matched",
+      "mode": "native",
+      "operation": "check",
+      "elapsed_ms": 674.3415999999997,
+      "reads": 9,
+      "writes": 8,
+      "journal_writes": 6,
+      "journal_bytes": 3589
+    },
+    {
+      "label": "rc2-matched",
+      "mode": "native",
+      "operation": "uncheck",
+      "elapsed_ms": 503.3475999999937,
+      "reads": 9,
+      "writes": 8,
+      "journal_writes": 6,
+      "journal_bytes": 3589
+    },
+    {
+      "label": "rc2-matched",
+      "mode": "native",
+      "operation": "manual-entry-create",
+      "elapsed_ms": 880.425900000002,
+      "reads": 10,
+      "writes": 9,
+      "journal_writes": 7,
+      "journal_bytes": 4910
+    },
+    {
+      "label": "rc2-matched",
+      "mode": "native",
+      "operation": "known-purchase",
+      "elapsed_ms": 1174.5702999999921,
+      "reads": 19,
+      "writes": 15,
+      "journal_writes": 11,
+      "journal_bytes": 7834
+    },
+    {
+      "label": "rc2-matched",
+      "mode": "native",
+      "operation": "purchase-new-parent",
+      "elapsed_ms": 2058.504799999995,
+      "reads": 27,
+      "writes": 15,
+      "journal_writes": 11,
+      "journal_bytes": 6706
+    },
+    {
+      "label": "rc2-matched",
+      "mode": "native",
+      "operation": "unknown-purchase",
+      "elapsed_ms": 1229.4904999999999,
+      "reads": 25,
+      "writes": 14,
+      "journal_writes": 11,
+      "journal_bytes": 6361
+    },
+    {
+      "label": "rc2-matched",
+      "mode": "native",
+      "operation": "barcode-consume",
+      "elapsed_ms": 711.9202000000078,
+      "reads": 17,
+      "writes": 6,
+      "journal_writes": 5,
+      "journal_bytes": 2777
+    },
+    {
+      "label": "rc2-matched",
+      "mode": "native",
+      "operation": "exact-batch-consume",
+      "elapsed_ms": 516.5211999999883,
+      "reads": 18,
+      "writes": 6,
+      "journal_writes": 5,
+      "journal_bytes": 3254
+    },
+    {
+      "label": "rc2-matched",
+      "mode": "native",
+      "operation": "check",
+      "elapsed_ms": 419.2737999999954,
+      "reads": 9,
+      "writes": 8,
+      "journal_writes": 6,
+      "journal_bytes": 3589
+    },
+    {
+      "label": "rc2-matched",
+      "mode": "native",
+      "operation": "uncheck",
+      "elapsed_ms": 718.0252000000037,
+      "reads": 9,
+      "writes": 8,
+      "journal_writes": 6,
+      "journal_bytes": 3589
+    },
+    {
+      "label": "rc2-matched",
+      "mode": "native",
+      "operation": "manual-entry-create",
+      "elapsed_ms": 450.9799000000057,
+      "reads": 10,
+      "writes": 9,
+      "journal_writes": 7,
+      "journal_bytes": 4910
+    },
+    {
+      "label": "rc2-matched",
+      "mode": "native",
+      "operation": "known-purchase",
+      "elapsed_ms": 1339.1707000000024,
+      "reads": 19,
+      "writes": 15,
+      "journal_writes": 11,
+      "journal_bytes": 7834
+    },
+    {
+      "label": "rc2-matched",
+      "mode": "native",
+      "operation": "purchase-new-parent",
+      "elapsed_ms": 1569.6254999999946,
+      "reads": 27,
+      "writes": 15,
+      "journal_writes": 11,
+      "journal_bytes": 6707
+    },
+    {
+      "label": "rc2-matched",
+      "mode": "native",
+      "operation": "unknown-purchase",
+      "elapsed_ms": 1112.6876000000047,
+      "reads": 25,
+      "writes": 14,
+      "journal_writes": 11,
+      "journal_bytes": 6361
+    },
+    {
+      "label": "rc2-matched",
+      "mode": "native",
+      "operation": "barcode-consume",
+      "elapsed_ms": 984.0339000000095,
+      "reads": 17,
+      "writes": 6,
+      "journal_writes": 5,
+      "journal_bytes": 2777
+    },
+    {
+      "label": "rc2-matched",
+      "mode": "native",
+      "operation": "exact-batch-consume",
+      "elapsed_ms": 584.1897999999928,
+      "reads": 18,
+      "writes": 6,
+      "journal_writes": 5,
+      "journal_bytes": 3254
+    },
+    {
+      "label": "rc2-matched",
+      "mode": "native",
+      "operation": "check",
+      "elapsed_ms": 1125.3380000000034,
+      "reads": 9,
+      "writes": 8,
+      "journal_writes": 6,
+      "journal_bytes": 3589
+    },
+    {
+      "label": "rc2-matched",
+      "mode": "native",
+      "operation": "uncheck",
+      "elapsed_ms": 773.3378000000084,
+      "reads": 9,
+      "writes": 8,
+      "journal_writes": 6,
+      "journal_bytes": 3589
+    },
+    {
+      "label": "rc2-matched",
+      "mode": "native",
+      "operation": "manual-entry-create",
+      "elapsed_ms": 497.27120000000286,
+      "reads": 10,
+      "writes": 9,
+      "journal_writes": 7,
+      "journal_bytes": 4910
+    },
+    {
+      "label": "rc2-matched",
+      "mode": "native",
+      "operation": "known-purchase",
+      "elapsed_ms": 968.3928000000014,
+      "reads": 19,
+      "writes": 15,
+      "journal_writes": 11,
+      "journal_bytes": 7834
+    },
+    {
+      "label": "rc2-matched",
+      "mode": "native",
+      "operation": "purchase-new-parent",
+      "elapsed_ms": 1363.237599999993,
+      "reads": 27,
+      "writes": 15,
+      "journal_writes": 11,
+      "journal_bytes": 6707
+    },
+    {
+      "label": "rc2-matched",
+      "mode": "native",
+      "operation": "unknown-purchase",
+      "elapsed_ms": 1129.625899999999,
+      "reads": 25,
+      "writes": 14,
+      "journal_writes": 11,
+      "journal_bytes": 6361
+    },
+    {
+      "label": "rc2-matched",
+      "mode": "native",
+      "operation": "barcode-consume",
+      "elapsed_ms": 439.4024999999965,
+      "reads": 17,
+      "writes": 6,
+      "journal_writes": 5,
+      "journal_bytes": 2777
+    },
+    {
+      "label": "rc2-matched",
+      "mode": "native",
+      "operation": "exact-batch-consume",
+      "elapsed_ms": 846.4968999999983,
+      "reads": 18,
+      "writes": 6,
+      "journal_writes": 5,
+      "journal_bytes": 3254
+    },
+    {
+      "label": "rc2-matched",
+      "mode": "native",
+      "operation": "check",
+      "elapsed_ms": 342.20590000000084,
+      "reads": 9,
+      "writes": 8,
+      "journal_writes": 6,
+      "journal_bytes": 3589
+    },
+    {
+      "label": "rc2-matched",
+      "mode": "native",
+      "operation": "uncheck",
+      "elapsed_ms": 593.9452000000019,
+      "reads": 9,
+      "writes": 8,
+      "journal_writes": 6,
+      "journal_bytes": 3589
+    },
+    {
+      "label": "rc2-matched",
+      "mode": "native",
+      "operation": "manual-entry-create",
+      "elapsed_ms": 411.73910000000615,
+      "reads": 10,
+      "writes": 9,
+      "journal_writes": 7,
+      "journal_bytes": 4910
+    },
+    {
+      "label": "rc2-matched",
+      "mode": "native",
+      "operation": "known-purchase",
+      "elapsed_ms": 1117.9450999999972,
+      "reads": 19,
+      "writes": 15,
+      "journal_writes": 11,
+      "journal_bytes": 7834
+    },
+    {
+      "label": "rc2-matched",
+      "mode": "native",
+      "operation": "purchase-new-parent",
+      "elapsed_ms": 1217.869200000001,
+      "reads": 27,
+      "writes": 15,
+      "journal_writes": 11,
+      "journal_bytes": 6707
+    },
+    {
+      "label": "rc2-matched",
+      "mode": "native",
+      "operation": "unknown-purchase",
+      "elapsed_ms": 1652.6217999999935,
+      "reads": 25,
+      "writes": 14,
+      "journal_writes": 11,
+      "journal_bytes": 6361
+    },
+    {
+      "label": "rc2-matched",
+      "mode": "native",
+      "operation": "barcode-consume",
+      "elapsed_ms": 615.3989000000001,
+      "reads": 17,
+      "writes": 6,
+      "journal_writes": 5,
+      "journal_bytes": 2777
+    },
+    {
+      "label": "rc2-matched",
+      "mode": "native",
+      "operation": "exact-batch-consume",
+      "elapsed_ms": 743.0399000000034,
+      "reads": 18,
+      "writes": 6,
+      "journal_writes": 5,
+      "journal_bytes": 3254
+    },
+    {
+      "label": "rc2-matched",
+      "mode": "native",
+      "operation": "check",
+      "elapsed_ms": 513.7219999999943,
+      "reads": 9,
+      "writes": 8,
+      "journal_writes": 6,
+      "journal_bytes": 3589
+    },
+    {
+      "label": "rc2-matched",
+      "mode": "native",
+      "operation": "uncheck",
+      "elapsed_ms": 637.219499999992,
+      "reads": 9,
+      "writes": 8,
+      "journal_writes": 6,
+      "journal_bytes": 3589
+    },
+    {
+      "label": "rc2-matched",
+      "mode": "native",
+      "operation": "manual-entry-create",
+      "elapsed_ms": 466.0881999999983,
+      "reads": 10,
+      "writes": 9,
+      "journal_writes": 7,
+      "journal_bytes": 4910
+    },
+    {
+      "label": "rc2-matched",
+      "mode": "native",
+      "operation": "known-purchase",
+      "elapsed_ms": 1034.0415999999968,
+      "reads": 19,
+      "writes": 15,
+      "journal_writes": 11,
+      "journal_bytes": 7834
+    },
+    {
+      "label": "rc2-matched",
+      "mode": "native",
+      "operation": "purchase-new-parent",
+      "elapsed_ms": 1648.266100000008,
+      "reads": 27,
+      "writes": 15,
+      "journal_writes": 11,
+      "journal_bytes": 6707
+    },
+    {
+      "label": "rc2-matched",
+      "mode": "native",
+      "operation": "unknown-purchase",
+      "elapsed_ms": 789.5849000000017,
+      "reads": 25,
+      "writes": 14,
+      "journal_writes": 11,
+      "journal_bytes": 6361
+    },
+    {
+      "label": "rc2-matched",
+      "mode": "native",
+      "operation": "barcode-consume",
+      "elapsed_ms": 440.4350000000122,
+      "reads": 17,
+      "writes": 6,
+      "journal_writes": 5,
+      "journal_bytes": 2777
+    },
+    {
+      "label": "rc2-matched",
+      "mode": "native",
+      "operation": "exact-batch-consume",
+      "elapsed_ms": 439.69259999999485,
+      "reads": 18,
+      "writes": 6,
+      "journal_writes": 5,
+      "journal_bytes": 3254
+    },
+    {
+      "label": "rc2-matched",
+      "mode": "native",
+      "operation": "check",
+      "elapsed_ms": 585.2781999999861,
+      "reads": 9,
+      "writes": 8,
+      "journal_writes": 6,
+      "journal_bytes": 3589
+    },
+    {
+      "label": "rc2-matched",
+      "mode": "native",
+      "operation": "uncheck",
+      "elapsed_ms": 335.62270000000717,
+      "reads": 9,
+      "writes": 8,
+      "journal_writes": 6,
+      "journal_bytes": 3589
+    },
+    {
+      "label": "rc2-matched",
+      "mode": "native",
+      "operation": "manual-entry-create",
+      "elapsed_ms": 422.54619999999704,
+      "reads": 10,
+      "writes": 9,
+      "journal_writes": 7,
+      "journal_bytes": 4910
+    },
+    {
+      "label": "rc2-matched",
+      "mode": "native",
+      "operation": "known-purchase",
+      "elapsed_ms": 1055.0331000000006,
+      "reads": 19,
+      "writes": 15,
+      "journal_writes": 11,
+      "journal_bytes": 7834
+    },
+    {
+      "label": "rc2-matched",
+      "mode": "native",
+      "operation": "purchase-new-parent",
+      "elapsed_ms": 1235.7970999999961,
+      "reads": 27,
+      "writes": 15,
+      "journal_writes": 11,
+      "journal_bytes": 6707
+    },
+    {
+      "label": "rc2-matched",
+      "mode": "native",
+      "operation": "unknown-purchase",
+      "elapsed_ms": 883.2934999999998,
+      "reads": 25,
+      "writes": 14,
+      "journal_writes": 11,
+      "journal_bytes": 6361
+    },
+    {
+      "label": "rc2-matched",
+      "mode": "native",
+      "operation": "barcode-consume",
+      "elapsed_ms": 719.0411000000022,
+      "reads": 17,
+      "writes": 6,
+      "journal_writes": 5,
+      "journal_bytes": 2777
+    },
+    {
+      "label": "rc2-matched",
+      "mode": "native",
+      "operation": "exact-batch-consume",
+      "elapsed_ms": 651.0084000000061,
+      "reads": 18,
+      "writes": 6,
+      "journal_writes": 5,
+      "journal_bytes": 3254
+    },
+    {
+      "label": "rc2-matched",
+      "mode": "slow-1-2s",
+      "operation": "check",
+      "elapsed_ms": 12438.468899999993,
+      "reads": 9,
+      "writes": 8,
+      "journal_writes": 6,
+      "journal_bytes": 3589
+    },
+    {
+      "label": "rc2-matched",
+      "mode": "slow-1-2s",
+      "operation": "uncheck",
+      "elapsed_ms": 13065.021200000017,
+      "reads": 9,
+      "writes": 8,
+      "journal_writes": 6,
+      "journal_bytes": 3589
+    },
+    {
+      "label": "rc2-matched",
+      "mode": "slow-1-2s",
+      "operation": "manual-entry-create",
+      "elapsed_ms": 15324.471899999975,
+      "reads": 10,
+      "writes": 9,
+      "journal_writes": 7,
+      "journal_bytes": 4910
+    },
+    {
+      "label": "rc2-matched",
+      "mode": "slow-1-2s",
+      "operation": "known-purchase",
+      "elapsed_ms": 24059.369400000025,
+      "reads": 19,
+      "writes": 15,
+      "journal_writes": 11,
+      "journal_bytes": 7834
+    },
+    {
+      "label": "rc2-matched",
+      "mode": "slow-1-2s",
+      "operation": "purchase-new-parent",
+      "elapsed_ms": 25294.218700000027,
+      "reads": 27,
+      "writes": 15,
+      "journal_writes": 11,
+      "journal_bytes": 6707
+    },
+    {
+      "label": "rc2-matched",
+      "mode": "slow-1-2s",
+      "operation": "unknown-purchase",
+      "elapsed_ms": 23820.14810000002,
+      "reads": 25,
+      "writes": 14,
+      "journal_writes": 11,
+      "journal_bytes": 6361
+    },
+    {
+      "label": "rc2-matched",
+      "mode": "slow-1-2s",
+      "operation": "barcode-consume",
+      "elapsed_ms": 10051.160399999993,
+      "reads": 17,
+      "writes": 6,
+      "journal_writes": 5,
+      "journal_bytes": 2777
+    },
+    {
+      "label": "rc2-matched",
+      "mode": "slow-1-2s",
+      "operation": "exact-batch-consume",
+      "elapsed_ms": 10212.733299999993,
+      "reads": 18,
+      "writes": 6,
+      "journal_writes": 5,
+      "journal_bytes": 3254
+    },
+    {
+      "label": "rc2-matched",
+      "mode": "slow-1-2s",
+      "operation": "check",
+      "elapsed_ms": 12451.564599999983,
+      "reads": 9,
+      "writes": 8,
+      "journal_writes": 6,
+      "journal_bytes": 3589
+    },
+    {
+      "label": "rc2-matched",
+      "mode": "slow-1-2s",
+      "operation": "uncheck",
+      "elapsed_ms": 12727.811599999986,
+      "reads": 9,
+      "writes": 8,
+      "journal_writes": 6,
+      "journal_bytes": 3589
+    },
+    {
+      "label": "rc2-matched",
+      "mode": "slow-1-2s",
+      "operation": "manual-entry-create",
+      "elapsed_ms": 14719.28509999998,
+      "reads": 10,
+      "writes": 9,
+      "journal_writes": 7,
+      "journal_bytes": 4910
+    },
+    {
+      "label": "rc2-matched",
+      "mode": "slow-1-2s",
+      "operation": "known-purchase",
+      "elapsed_ms": 24173.825299999968,
+      "reads": 19,
+      "writes": 15,
+      "journal_writes": 11,
+      "journal_bytes": 7834
+    },
+    {
+      "label": "rc2-matched",
+      "mode": "slow-1-2s",
+      "operation": "purchase-new-parent",
+      "elapsed_ms": 24555.83309999999,
+      "reads": 27,
+      "writes": 15,
+      "journal_writes": 11,
+      "journal_bytes": 6707
+    },
+    {
+      "label": "rc2-matched",
+      "mode": "slow-1-2s",
+      "operation": "unknown-purchase",
+      "elapsed_ms": 23690.227799999993,
+      "reads": 25,
+      "writes": 14,
+      "journal_writes": 11,
+      "journal_bytes": 6361
+    },
+    {
+      "label": "rc2-matched",
+      "mode": "slow-1-2s",
+      "operation": "barcode-consume",
+      "elapsed_ms": 9832.767699999968,
+      "reads": 17,
+      "writes": 6,
+      "journal_writes": 5,
+      "journal_bytes": 2777
+    },
+    {
+      "label": "rc2-matched",
+      "mode": "slow-1-2s",
+      "operation": "exact-batch-consume",
+      "elapsed_ms": 9662.184200000018,
+      "reads": 18,
+      "writes": 6,
+      "journal_writes": 5,
+      "journal_bytes": 3254
+    },
+    {
+      "label": "rc2-matched",
+      "mode": "slow-1-2s",
+      "operation": "check",
+      "elapsed_ms": 12417.51780000003,
+      "reads": 9,
+      "writes": 8,
+      "journal_writes": 6,
+      "journal_bytes": 3589
+    },
+    {
+      "label": "rc2-matched",
+      "mode": "slow-1-2s",
+      "operation": "uncheck",
+      "elapsed_ms": 12631.200799999991,
+      "reads": 9,
+      "writes": 8,
+      "journal_writes": 6,
+      "journal_bytes": 3589
+    },
+    {
+      "label": "rc2-matched",
+      "mode": "slow-1-2s",
+      "operation": "manual-entry-create",
+      "elapsed_ms": 14686.9816,
+      "reads": 10,
+      "writes": 9,
+      "journal_writes": 7,
+      "journal_bytes": 4910
+    },
+    {
+      "label": "rc2-matched",
+      "mode": "slow-1-2s",
+      "operation": "known-purchase",
+      "elapsed_ms": 24615.35560000001,
+      "reads": 19,
+      "writes": 15,
+      "journal_writes": 11,
+      "journal_bytes": 7834
+    },
+    {
+      "label": "rc2-matched",
+      "mode": "slow-1-2s",
+      "operation": "purchase-new-parent",
+      "elapsed_ms": 25478.35579999996,
+      "reads": 27,
+      "writes": 15,
+      "journal_writes": 11,
+      "journal_bytes": 6707
+    },
+    {
+      "label": "rc2-matched",
+      "mode": "slow-1-2s",
+      "operation": "unknown-purchase",
+      "elapsed_ms": 23767.542000000016,
+      "reads": 25,
+      "writes": 14,
+      "journal_writes": 11,
+      "journal_bytes": 6361
+    },
+    {
+      "label": "rc2-matched",
+      "mode": "slow-1-2s",
+      "operation": "barcode-consume",
+      "elapsed_ms": 10248.445299999963,
+      "reads": 17,
+      "writes": 6,
+      "journal_writes": 5,
+      "journal_bytes": 2777
+    },
+    {
+      "label": "rc2-matched",
+      "mode": "slow-1-2s",
+      "operation": "exact-batch-consume",
+      "elapsed_ms": 10098.43120000005,
+      "reads": 18,
+      "writes": 6,
+      "journal_writes": 5,
+      "journal_bytes": 3254
+    },
+    {
+      "label": "rc2-matched",
+      "mode": "slow-1-2s",
+      "operation": "check",
+      "elapsed_ms": 12336.475400000054,
+      "reads": 9,
+      "writes": 8,
+      "journal_writes": 6,
+      "journal_bytes": 3589
+    },
+    {
+      "label": "rc2-matched",
+      "mode": "slow-1-2s",
+      "operation": "uncheck",
+      "elapsed_ms": 12939.904300000053,
+      "reads": 9,
+      "writes": 8,
+      "journal_writes": 6,
+      "journal_bytes": 3589
+    },
+    {
+      "label": "rc2-matched",
+      "mode": "slow-1-2s",
+      "operation": "manual-entry-create",
+      "elapsed_ms": 14505.986600000062,
+      "reads": 10,
+      "writes": 9,
+      "journal_writes": 7,
+      "journal_bytes": 4910
+    },
+    {
+      "label": "rc2-matched",
+      "mode": "slow-1-2s",
+      "operation": "known-purchase",
+      "elapsed_ms": 24088.153300000005,
+      "reads": 19,
+      "writes": 15,
+      "journal_writes": 11,
+      "journal_bytes": 7834
+    },
+    {
+      "label": "rc2-matched",
+      "mode": "slow-1-2s",
+      "operation": "purchase-new-parent",
+      "elapsed_ms": 24219.99979999999,
+      "reads": 27,
+      "writes": 15,
+      "journal_writes": 11,
+      "journal_bytes": 6707
+    },
+    {
+      "label": "rc2-matched",
+      "mode": "slow-1-2s",
+      "operation": "unknown-purchase",
+      "elapsed_ms": 23924.19960000005,
+      "reads": 25,
+      "writes": 14,
+      "journal_writes": 11,
+      "journal_bytes": 6361
+    },
+    {
+      "label": "rc2-matched",
+      "mode": "slow-1-2s",
+      "operation": "barcode-consume",
+      "elapsed_ms": 9879.094399999944,
+      "reads": 17,
+      "writes": 6,
+      "journal_writes": 5,
+      "journal_bytes": 2777
+    },
+    {
+      "label": "rc2-matched",
+      "mode": "slow-1-2s",
+      "operation": "exact-batch-consume",
+      "elapsed_ms": 9810.824900000007,
+      "reads": 18,
+      "writes": 6,
+      "journal_writes": 5,
+      "journal_bytes": 3254
+    },
+    {
+      "label": "rc2-matched",
+      "mode": "slow-1-2s",
+      "operation": "check",
+      "elapsed_ms": 12300.64559999993,
+      "reads": 9,
+      "writes": 8,
+      "journal_writes": 6,
+      "journal_bytes": 3589
+    },
+    {
+      "label": "rc2-matched",
+      "mode": "slow-1-2s",
+      "operation": "uncheck",
+      "elapsed_ms": 12726.225499999942,
+      "reads": 9,
+      "writes": 8,
+      "journal_writes": 6,
+      "journal_bytes": 3589
+    },
+    {
+      "label": "rc2-matched",
+      "mode": "slow-1-2s",
+      "operation": "manual-entry-create",
+      "elapsed_ms": 14578.459700000007,
+      "reads": 10,
+      "writes": 9,
+      "journal_writes": 7,
+      "journal_bytes": 4910
+    },
+    {
+      "label": "rc2-matched",
+      "mode": "slow-1-2s",
+      "operation": "known-purchase",
+      "elapsed_ms": 23830.673900000053,
+      "reads": 19,
+      "writes": 15,
+      "journal_writes": 11,
+      "journal_bytes": 7834
+    },
+    {
+      "label": "rc2-matched",
+      "mode": "slow-1-2s",
+      "operation": "purchase-new-parent",
+      "elapsed_ms": 24636.037199999904,
+      "reads": 27,
+      "writes": 15,
+      "journal_writes": 11,
+      "journal_bytes": 6707
+    },
+    {
+      "label": "rc2-matched",
+      "mode": "slow-1-2s",
+      "operation": "unknown-purchase",
+      "elapsed_ms": 23137.609400000074,
+      "reads": 25,
+      "writes": 14,
+      "journal_writes": 11,
+      "journal_bytes": 6361
+    },
+    {
+      "label": "rc2-matched",
+      "mode": "slow-1-2s",
+      "operation": "barcode-consume",
+      "elapsed_ms": 10347.619800000102,
+      "reads": 17,
+      "writes": 6,
+      "journal_writes": 5,
+      "journal_bytes": 2777
+    },
+    {
+      "label": "rc2-matched",
+      "mode": "slow-1-2s",
+      "operation": "exact-batch-consume",
+      "elapsed_ms": 9932.643500000006,
+      "reads": 18,
+      "writes": 6,
+      "journal_writes": 5,
+      "journal_bytes": 3254
+    }
+  ]
+}

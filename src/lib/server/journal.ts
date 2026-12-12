@@ -135,6 +135,13 @@ interface Context {
   failed: boolean;
   stock: boolean;
   businessStarted: boolean;
+  compact?: boolean;
+  stockIssued?: boolean;
+  terminalAttempted?: boolean;
+  effects?: Record<string, unknown>[];
+  rows?: NativeRow[];
+  businessCount?: number;
+  lastWrite?: string;
 }
 const active = new AsyncLocalStorage<Context>();
 async function append(
@@ -191,14 +198,19 @@ export async function tracked<T>(
   if (!c || method === 'GET') return io<T>(path, method, body, raw);
   if (c.failed) throw new PendingMutation(c.stock);
   try {
-    await append(c, 'intent', {
-      path,
-      method,
-      body: raw
-        ? { binary: true, bytes: (body as Uint8Array).byteLength }
-        : body,
-    });
+    if (!c.compact)
+      await append(c, 'intent', {
+        path,
+        method,
+        body: raw
+          ? { binary: true, bytes: (body as Uint8Array).byteLength }
+          : body,
+      });
     c.businessStarted = true;
+    c.businessCount = (c.businessCount || 0) + 1;
+    c.lastWrite = path;
+    if (/^stock\/products\/\d+\/(add|consume)$/.test(path))
+      c.stockIssued = true;
     const result = await io<T>(path, method, body, raw);
     if (
       method === 'POST' &&
@@ -248,7 +260,29 @@ export async function tracked<T>(
                   : undefined,
             }
         : {};
-    await append(c, 'confirmed', { path, method, ...receipt });
+    if (c.compact) {
+      const entries =
+        'stockReceipt' in receipt && receipt.stockReceipt
+          ? Array.from(
+              { length: Math.ceil(receipt.stockReceipt.length / 25) },
+              (_, i) => ({
+                path,
+                method,
+                stockReceipt: receipt.stockReceipt!.slice(i * 25, i * 25 + 25),
+              }),
+            )
+          : [{ path, method, ...receipt }];
+      for (const effect of entries) {
+        if (JSON.stringify([...c.effects!, effect]).length > 16000) {
+          await append(c, 'context', {
+            purpose: 'acknowledged-effects',
+            effects: c.effects,
+          });
+          c.effects = [];
+        }
+        c.effects!.push(effect);
+      }
+    } else await append(c, 'confirmed', { path, method, ...receipt });
     return result;
   } catch {
     c.failed = true;
@@ -284,6 +318,7 @@ export async function coordinated<T>(
   op: string,
   kind: string,
   work: () => Promise<T>,
+  plan?: Record<string, unknown>,
 ): Promise<T> {
   if (uncertain) throw new PendingMutation();
   const rows = await io<NativeRow[]>(
@@ -303,10 +338,17 @@ export async function coordinated<T>(
     failed: false,
     stock: false,
     businessStarted: false,
+    compact: plan !== undefined,
+    effects: [],
+    rows,
   };
   // Start is written before any business write. Delayed events never overwrite other operations.
   try {
-    await append(c, 'start');
+    await append(
+      c,
+      'start',
+      plan === undefined ? undefined : { protocol: 'compact-1', plan },
+    );
   } catch {
     uncertain = true;
     throw new PendingMutation();
@@ -315,9 +357,36 @@ export async function coordinated<T>(
     try {
       const result = await work();
       if (c.failed) throw new PendingMutation(c.stock);
-      await append(c, 'complete');
+      c.terminalAttempted = true;
+      await append(
+        c,
+        'complete',
+        c.compact ? { effects: c.effects } : undefined,
+      );
       return result;
     } catch (e) {
+      if (c.terminalAttempted) {
+        uncertain = true;
+        throw new PendingMutation(c.stock);
+      }
+      if (
+        e instanceof VerifiedPreStockPartial &&
+        !c.failed &&
+        !c.stockIssued &&
+        c.businessCount === 1 &&
+        c.lastWrite === 'objects/quantity_unit_conversions'
+      ) {
+        try {
+          await append(c, 'complete', {
+            verifiedPreStockPartial: true,
+            effects: c.effects,
+          });
+        } catch {
+          uncertain = true;
+          throw new PendingMutation();
+        }
+        throw e;
+      }
       if (!c.businessStarted && !c.failed) {
         // Validation/read failure, no business write issued.
         try {
@@ -378,9 +447,31 @@ export async function checkpoint(detail: Record<string, unknown>) {
   const c = active.getStore();
   if (!c) throw Error('Kein koordinierter Vorgang.');
   try {
-    await append(c, 'context', detail);
+    if (
+      c.compact &&
+      JSON.stringify({ ...detail, effects: c.effects }).length > 40000
+    ) {
+      await append(c, 'context', {
+        purpose: 'acknowledged-effects',
+        effects: c.effects,
+      });
+      c.effects = [];
+    }
+    await append(
+      c,
+      'context',
+      c.compact ? { ...detail, effects: c.effects } : detail,
+    );
+    if (c.compact) c.effects = [];
   } catch {
     c.failed = true;
     throw new PendingMutation(c.stock);
   }
 }
+
+// Fresh scoped rows read under the mutation queue before the immutable start.
+export function operationRows() {
+  return active.getStore()?.rows;
+}
+
+export class VerifiedPreStockPartial extends Error {}

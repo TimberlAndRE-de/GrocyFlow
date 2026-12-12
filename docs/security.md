@@ -19,3 +19,7 @@ Normal operation requires one GrocyFlow server as the sole application writer. R
 ## RC2 security and privacy
 
 `GROCYFLOW_PRODUCT_DIAGNOSTICS` is a separate explicit opt-in, default false. It exposes bounded product/barcode/selected OFF/conversion details; protect log retention and disable after diagnosis. Credentials, headers, cookies and raw OFF responses are never logged. Ordinary debug timings remain privacy-safe. Conversion proofs are purpose-bound, HMAC-signed and checked against fresh native metadata inside the writer queue. New batch/conversion/stock-demand endpoints use existing authentication, CSRF, body limits and one-use mutation tokens. Native target token `default`, absent/zero/non-numeric location and nonfinite stock amounts are rejected before stock mutation. [RC2 details](v0.3.0-rc.2.md).
+
+## v0.3.0-rc.3 reliability update
+
+See [RC3 architecture, precision incident, compact durable protocol, signed row migration, verification, limitations and operator acceptance](v0.3.0-rc.3.md). Earlier release reports and exclusive-writer blocker evidence remain historical records. RC3 keeps the existing secrets/configuration and sole-writer contract; migration of owned shopping metadata is forward-only, so image-only RC2 rollback is unsupported.

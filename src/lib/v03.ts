@@ -9,7 +9,7 @@ export interface TypedProduct extends Product {
 export interface Demand {
   expectedNote?: string;
   text?: string;
-  scope?: { row: string; list: string; product: string };
+  scope?: { row: string; list: string; product: string; unit?: string };
   v: 3;
   kind: 'demand' | 'free';
   revision: string;
@@ -17,6 +17,20 @@ export interface Demand {
   unknown: number;
   expectedAmount: number;
   expectedDone: number;
+}
+/** Grocy 4.7.1 serializes decimal factors to approximately 14 significant digits.
+ * Relative tolerance protects small factors; the absolute floor is deliberately tiny. */
+export function quantityEqual(a: number, b: number): boolean {
+  return (
+    Number.isFinite(a) &&
+    Number.isFinite(b) &&
+    Math.abs(a - b) <=
+      Math.max(1e-18, 1e-12 * Math.max(Math.abs(a), Math.abs(b))) &&
+    Math.abs(a - b) <= 1e-10 * Math.max(Math.abs(a), Math.abs(b))
+  );
+}
+export function quantityRemainder(total: number, used: number): number {
+  return quantityEqual(total, used) ? 0 : Math.max(0, total - used);
 }
 export function nonnegative(value: unknown): number {
   if (
@@ -27,6 +41,18 @@ export function nonnegative(value: unknown): number {
   const n = Number(value);
   if (!Number.isFinite(n) || n < 0 || n > 1e9) throw Error('Ungültige Menge.');
   return n;
+}
+/** Normalize only native shortage noise relative to the native declared minimum.
+ * Do not round quantities or recompute Grocy's aggregation/minimum rules. */
+export function nativeShortage(value: unknown, minimum: unknown): number {
+  const amount = nonnegative(value),
+    min = nonnegative(minimum);
+  return amount > 0 &&
+    min > 0 &&
+    amount <= 1e-12 * min &&
+    quantityEqual(min, min - amount)
+    ? 0
+    : amount;
 }
 export function virtual(p: TypedProduct) {
   return Number(p.no_own_stock) === 1;
@@ -58,8 +84,8 @@ export function parentFactor(
   const inverse = factors(parent.qu_id_stock, child.qu_id_stock);
   if (
     !direct.length ||
-    direct.some((f) => f <= 0 || Math.abs(f - direct[0]) > 1e-10) ||
-    inverse.some((f) => f <= 0 || Math.abs(f * direct[0] - 1) > 1e-8)
+    direct.some((f) => f <= 0 || !quantityEqual(f, direct[0])) ||
+    inverse.some((f) => f <= 0 || !quantityEqual(f * direct[0], 1))
   )
     throw Error('Keine eindeutige kompatible Umrechnung zum Produkttyp.');
   return direct[0];
@@ -77,7 +103,7 @@ export function allocation(
   if (!(amount > 0) || !Number.isFinite(amount))
     throw Error('Ungültige Paketmenge.');
   return {
-    manual: Math.max(0, manual - Math.max(0, amount - auto)),
+    manual: quantityRemainder(manual, quantityRemainder(amount, auto)),
     unknown: unknown - (unknown > 0 && auto === 0 && manual === 0 ? 1 : 0),
   };
 }
@@ -235,10 +261,7 @@ export function receiptAmount(
     ids.add(String(row.id));
     total += Math.abs(Number(row.amount));
   }
-  if (
-    !(expected > 0) ||
-    Math.abs(total - expected) > Number.EPSILON * Math.max(1, expected) * 8
-  )
+  if (!(expected > 0) || !quantityEqual(total, expected))
     throw Error('Bestandsmenge nicht wie erwartet. Wartung erforderlich.');
   return total;
 }

@@ -23,3 +23,7 @@ The implementation now follows the accepted [exclusive-writer ADR](adr-exclusive
 ## RC2 action and conversion extension
 
 [RC2 architecture, API evidence and limits](v0.3.0-rc.2.md): shared conversion planning for purchase and stock assignment; operator-approved product-specific single-package Stück/Packung assumption; bounded OFF evidence and signed preview validation; exact stock-token/location batch targeting. Serialized mutations, journal v3 and secrets remain compatible with RC1. Only within-request reads are reused; no inventory cache or database is introduced.
+
+## v0.3.0-rc.3 reliability update
+
+See [RC3 architecture, precision incident, compact durable protocol, signed row migration, verification, limitations and operator acceptance](v0.3.0-rc.3.md). Earlier release reports and exclusive-writer blocker evidence remain historical records. RC3 keeps the existing secrets/configuration and sole-writer contract; migration of owned shopping metadata is forward-only, so image-only RC2 rollback is unsupported.

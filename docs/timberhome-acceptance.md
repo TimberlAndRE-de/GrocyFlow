@@ -95,3 +95,7 @@ Implementation is blocked before feature changes because the supported Grocy 4.7
 - [ ] Ordinary debug logs contain no barcode/product details. Optional PRODUCT_DIAGNOSTICS=true reveals only documented bounded product fields, never credentials/cookies/headers/raw OFF. Capture step/API timings securely, then disable diagnostics; compare equivalent operations rather than new-assignment vs already-assigned purchases.
 - [ ] Android/iOS cameras, desktop keyboard, dialogs, vertical scrolling, swipe guards, light/dark mode and PWA retain prior behavior. Review synthetic screenshots separately from real-device acceptance.
 - [ ] Record productive acceptance and deviations before closing issues. No merge, official release or latest publishing in this assignment.
+
+## v0.3.0-rc.3 reliability update
+
+See [RC3 architecture, precision incident, compact durable protocol, signed row migration, verification, limitations and operator acceptance](v0.3.0-rc.3.md). Earlier release reports and exclusive-writer blocker evidence remain historical records. RC3 keeps the existing secrets/configuration and sole-writer contract; migration of owned shopping metadata is forward-only, so image-only RC2 rollback is unsupported.

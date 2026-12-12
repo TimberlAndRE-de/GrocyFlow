@@ -688,8 +688,10 @@ try {
   );
   assert.equal(dropped, 1);
   assert.ok(Math.abs(Number((await stock())[0].amount) - 0.7) < 1e-8);
-  app.kill();
-  await new Promise((r) => app.once('exit', r));
+  if (app.exitCode === null && app.signalCode === null) {
+    app.kill();
+    await new Promise((r) => app.once('exit', r));
+  }
   app = start();
   await ready();
   await assert.rejects(

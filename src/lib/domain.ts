@@ -1,3 +1,4 @@
+import { quantityEqual } from './v03';
 import type { Barcode, Conversion, Details } from './types';
 export const NO_DATE = '2999-12-31';
 export function positive(value: unknown): number {
@@ -30,7 +31,7 @@ export function stockAmount(
   const factors = (specific.length ? specific : matches).map((c) =>
     positive(c.factor),
   );
-  if (factors.length && factors.every((f) => f === factors[0]))
+  if (factors.length && factors.every((f) => quantityEqual(f, factors[0])))
     return positive(n * factors[0]);
   if (!factors.length && String(unit) === String(p.qu_id_purchase))
     return positive(

@@ -475,17 +475,15 @@ try {
   });
   assert.ok(!(await shop()).invalid.includes(parent));
   checks++;
-  const metadata = await backend<Record<string, string>>(
-    'userfields/shopping_list/' + item.id,
+  const metadata = await backend<{ note: string }>(
+    'objects/shopping_list/' + item.id,
   );
-  for (const missing of ['', null]) {
-    await backend('userfields/shopping_list/' + item.id, 'PUT', {
-      grocyflow_v3_state: missing,
-    });
+  for (const damaged of ['GFS4_', 'GFS4_invalid']) {
+    await backend('objects/shopping_list/' + item.id, 'PUT', { note: damaged });
     await assert.rejects(shop());
     await assert.rejects(command('add', payload));
-    await backend('userfields/shopping_list/' + item.id, 'PUT', {
-      grocyflow_v3_state: metadata.grocyflow_v3_state,
+    await backend('objects/shopping_list/' + item.id, 'PUT', {
+      note: metadata.note,
     });
   }
   checks++;
@@ -560,8 +558,10 @@ try {
     }),
   );
 } finally {
-  app.kill();
-  await new Promise((r) => app.once('exit', r));
+  if (app.exitCode === null && app.signalCode === null) {
+    app.kill();
+    await new Promise((r) => app.once('exit', r));
+  }
   for (const row of await backend<{ id: string }[]>(
     'objects/shopping_list?query%5B%5D=shopping_list_id%3D' + list,
   ))

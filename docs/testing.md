@@ -74,3 +74,7 @@ For actual API validation, start the **labelled disposable** Grocy image specifi
 ## RC2 tests
 
 [Current RC2 report](v0.3.0-rc.2.md): 255 unit/fault tests and 32 desktop/mobile browser cases retain the complete previous suite. `tests/integration/rc2-live.mts` adds real Grocy count/unit/batch/concurrency/stale-client tests and lost targeted-consume reply across actual server restart. It runs after the retained 7 recovery/maintenance and 19 application checks in CI. The labelled, disposable pinned Grocy 4.7.1 fixture remains loopback-only; no household credentials or mounts. Fault proxy additions are labelled synthetic read/response faults. CI still requires container smoke, Trivy and CodeQL before gated immutable RC2 publishing. Physical-device/TIMBERHOME acceptance remains outstanding.
+
+## v0.3.0-rc.3 reliability update
+
+See [RC3 architecture, precision incident, compact durable protocol, signed row migration, verification, limitations and operator acceptance](v0.3.0-rc.3.md). Earlier release reports and exclusive-writer blocker evidence remain historical records. RC3 keeps the existing secrets/configuration and sole-writer contract; migration of owned shopping metadata is forward-only, so image-only RC2 rollback is unsupported.

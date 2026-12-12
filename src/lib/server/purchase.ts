@@ -3,10 +3,10 @@ import { resolvePackage } from './package-resolver';
 import { unknownBarcode } from './grocy';
 import { expiry } from '#lib/domain.js';
 import { checkpoint, STATE_FIELD } from './journal';
-import { allocation, receiptAmount } from '#lib/v03.js';
+import { allocation, receiptAmount, quantityEqual } from '#lib/v03.js';
 import { grocy } from './grocy';
 import { resolveBarcode, createProduct } from './workflows';
-import { shopping, typeAction, fulfill } from './shopping';
+import { shopping, typeAction, fulfill, publicShopping } from './shopping';
 import {
   parentFactor,
   compatible,
@@ -27,7 +27,7 @@ export async function purchase(input: Record<string, unknown>) {
   if (
     String(input.productId) !== String(product.id) ||
     String(input.stockUnit) !== String(product.qu_id_stock) ||
-    Number(input.packageAmount) !== resolved.stockAmount
+    !quantityEqual(Number(input.packageAmount), resolved.stockAmount)
   )
     throw Error('Paketdaten wurden geändert. Bitte neu scannen.');
   let before = await shopping();
@@ -40,7 +40,7 @@ export async function purchase(input: Record<string, unknown>) {
       : resolved.conversions,
     before.units,
   );
-  if (exact !== resolved.stockAmount)
+  if (!quantityEqual(exact, resolved.stockAmount))
     throw Error('Paketumrechnung widersprüchlich.');
   const existing = String(product.parent_product_id || '');
   let selected = String(input.parentId || '');
@@ -132,10 +132,12 @@ export async function purchase(input: Record<string, unknown>) {
     manualBefore: demandBefore?.manual || 0,
     packagesBefore: demandBefore?.packages || 0,
     demandRowId: demandBefore?.id || null,
-    ownedStateBefore:
-      before.rows.find((r) => String(r.id) === demandBefore?.id)?.userfields?.[
-        STATE_FIELD
-      ] || null,
+    ownedStateBefore: before.rows
+      .find((r) => String(r.id) === demandBefore?.id)
+      ?.note?.startsWith('GFS4_')
+      ? before.rows.find((r) => String(r.id) === demandBefore?.id)?.note
+      : before.rows.find((r) => String(r.id) === demandBefore?.id)
+          ?.userfields?.[STATE_FIELD] || null,
     plannedAdditional: allocation(
       demandBefore?.auto || 0,
       demandBefore?.manual || 0,
@@ -157,13 +159,16 @@ export async function purchase(input: Record<string, unknown>) {
     );
     if (present) {
       if (
-        explicitAmount(
-          Number(resolved.barcode.amount),
-          String(resolved.barcode.qu_id),
-          product,
-          effective,
-          before.units,
-        ) !== resolved.stockAmount
+        !quantityEqual(
+          explicitAmount(
+            Number(resolved.barcode.amount),
+            String(resolved.barcode.qu_id),
+            product,
+            effective,
+            before.units,
+          ),
+          resolved.stockAmount,
+        )
       )
         throw Error('Paketumrechnung hat sich geändert.');
     } else {
@@ -176,13 +181,16 @@ export async function purchase(input: Record<string, unknown>) {
         'objects/quantity_unit_conversions_resolved',
       );
       if (
-        explicitAmount(
-          Number(resolved.barcode.amount),
-          String(resolved.barcode.qu_id),
-          product,
-          verified,
-          before.units,
-        ) !== resolved.stockAmount
+        !quantityEqual(
+          explicitAmount(
+            Number(resolved.barcode.amount),
+            String(resolved.barcode.qu_id),
+            product,
+            verified,
+            before.units,
+          ),
+          resolved.stockAmount,
+        )
       )
         throw Error('Paketumrechnung nicht bestätigt.');
     }
@@ -201,10 +209,18 @@ export async function purchase(input: Record<string, unknown>) {
       'purchase',
     ),
   };
-  if (parentId) await fulfill(parentId, booked.amount * factor, before);
+  const updatedShopping = parentId
+    ? await fulfill(
+        parentId,
+        booked.amount * factor,
+        before,
+        String(product.id),
+      )
+    : before;
   return {
     message: `${product.name}: Einlagerung gebucht (eine Packung).`,
     amount: resolved.stockAmount,
+    shopping: publicShopping(updatedShopping),
   };
 }
 export async function confirmedConsume(code: string) {
@@ -223,7 +239,7 @@ export async function confirmedConsume(code: string) {
     checked.conversions,
     before.units,
   );
-  if (exact !== checked.stockAmount)
+  if (!quantityEqual(exact, checked.stockAmount))
     throw Error('Paketumrechnung widersprüchlich.');
   if (product.parent_product_id) {
     const parent = before.types.find(
@@ -263,8 +279,15 @@ export async function confirmedConsume(code: string) {
     'consume',
   );
   const { reconcile } = await import('./shopping');
-  await reconcile();
-  return { message: product.name + ': Verbrauch gebucht.', amount: actual };
+  const updatedShopping = await reconcile(undefined, {
+    before,
+    productId: String(product.id),
+  });
+  return {
+    message: product.name + ': Verbrauch gebucht.',
+    amount: actual,
+    shopping: publicShopping(updatedShopping),
+  };
 }
 
 export async function packageMetadata(code: string) {
@@ -290,7 +313,7 @@ export async function packageMetadata(code: string) {
           const response = await request(
             `https://world.openfoodfacts.org/api/v2/product/${code}.json?fields=product_name_de,product_name,quantity,product_quantity,product_quantity_unit,image_front_url`,
             {
-              headers: { 'User-Agent': 'GrocyFlow/0.3.0-rc.2' },
+              headers: { 'User-Agent': 'GrocyFlow/0.3.0-rc.3' },
               redirect: 'error',
               signal: AbortSignal.timeout(8000),
             },

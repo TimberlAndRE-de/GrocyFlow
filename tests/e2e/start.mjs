@@ -1,9 +1,11 @@
 ﻿import { createServer } from 'node:http';
+import { readFileSync } from 'node:fs';
 import { spawn } from 'node:child_process';
 /** @type {import('../../src/lib/v03').TypedProduct} */
 const product = {
   id: '1',
   name: 'Mehl',
+  picture_file_name: 'fixture.png',
   due_type: '1',
   location_id: '1',
   qu_id_stock: '2',
@@ -118,6 +120,12 @@ const mock = createServer(async (req, res) => {
   let text = '';
   for await (const chunk of req) text += chunk;
   const path = decodeURIComponent(req.url || '').split('?')[0];
+  if (path.startsWith('/api/files/productpictures/')) {
+    res
+      .writeHead(200, { 'Content-Type': 'image/png' })
+      .end(readFileSync('static/icon-192.png'));
+    return;
+  }
   const body = text ? JSON.parse(text) : {};
   const method = req.method || 'GET';
   let result;

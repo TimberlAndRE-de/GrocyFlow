@@ -1,6 +1,7 @@
 import type { Barcode, Conversion, Unit } from './types';
 import {
   compatible,
+  quantityEqual,
   dimension,
   explicitAmount,
   parentFactor,
@@ -101,7 +102,7 @@ export function conversionPlan(
   if (from === to || existing) {
     const f = parentFactor(child, target, conversions);
     compatible(from, to, units, f);
-    if (manual != null && manual !== '' && Number(manual) !== f)
+    if (manual != null && manual !== '' && !quantityEqual(Number(manual), f))
       throw Error(
         'Vorhandene Umrechnung bleibt erhalten. Eingabe entfernen und erneut prüfen.',
       );
@@ -157,7 +158,9 @@ export function conversionPlan(
     });
   const perPackage =
     quantities.length &&
-    quantities.every((n) => n > 0 && Number.isFinite(n) && n === quantities[0])
+    quantities.every(
+      (n) => n > 0 && Number.isFinite(n) && quantityEqual(n, quantities[0]),
+    )
       ? quantities[0]
       : null;
 

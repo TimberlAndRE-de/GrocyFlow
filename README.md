@@ -1,8 +1,8 @@
-# GrocyFlow 0.3.0-rc.2
+# GrocyFlow 0.3.0-rc.3
 
 Mobile Oberfläche für Grocy: Bestand ansehen, per Barcode einlagern und direkt verbrauchen. Deutsche Oberfläche mit hellem und dunklem Farbschema; installierbare PWA für Android, iOS und Desktop. Grocy ist die einzige persistente Datenquelle.
 
-Current test candidate: [v0.3 delivery, digest and verified tests](docs/v0.3.0-rc.2.md). Package purchases, native product types/minimums and shared shopping require [exclusive writer ownership](docs/adr-exclusive-grocy-backend.md), one active server and the existing RC1 metadata/list settings (unchanged for RC2). [Digest-pinned Dockhand Compose](compose.v0.3.0-rc.2.yaml).
+Current test candidate: [v0.3 delivery, digest and verified tests](docs/v0.3.0-rc.3.md). Package purchases, native product types/minimums and shared shopping require [exclusive writer ownership](docs/adr-exclusive-grocy-backend.md), one active server and the existing RC1 metadata/list settings (unchanged for RC3). [Dockhand Compose](compose.v0.3.0-rc.3.yaml).
 
 ## Entwicklung
 
@@ -37,7 +37,7 @@ Die Tests benötigen keine echte Grocy-Instanz und verändern TIMBERHOME nicht. 
 
 Ein Reverse-Proxy im Container kann stattdessen über ein bewusst konfiguriertes gemeinsames Netzwerk den internen Port 3000 erreichen. Host-Port nicht öffentlich freigeben. Die Anwendung verlangt auch bei direktem Zugriff ein Passwort. Keine ungeprüften Forwarded-Header konfigurieren. Standardmäßig zählt der Login-Schutz anhand der direkten Gegenstelle; hinter einem Proxy teilen sich Geräte damit ein Fehlversuchsfenster.
 
-Der Container läuft als `node`, mit schreibgeschütztem Dateisystem und ohne zusätzliche Linux-Capabilities. Grocy muss die erforderlichen Produkt-, Barcode-, Umrechnungs-, Datei- und Bestandsrechte erlauben. Keine Datenbank und kein Volume für Anwendungsdaten erforderlich. Nur **einen Node-Prozess / eine Replik** betreiben: Anmeldebegrenzung, Vorgangskennungen und Teilfehlersperren liegen ausschließlich im Arbeitsspeicher. Unklare Schreibvorgänge werden nie automatisch wiederholt.
+Der Container läuft als `node`, mit schreibgeschütztem Dateisystem und ohne zusätzliche Linux-Capabilities. Grocy muss die erforderlichen Produkt-, Barcode-, Umrechnungs-, Datei- und Bestandsrechte erlauben. Keine Datenbank und kein Volume für Anwendungsdaten erforderlich. Nur **einen Node-Prozess / eine Replik** betreiben: Anmeldebegrenzung und Einmal-Token gelten pro Prozess; signierte Vorgangsprotokolle und Einkaufsmetadaten bleiben dauerhaft in Grocy erhalten. Unklare Schreibvorgänge werden nie automatisch wiederholt.
 
 ## Bedienung
 
@@ -57,7 +57,7 @@ Die Anmeldung verwendet ein gemeinsames Haushaltspasswort, signierte Sitzungen m
 
 SvelteKit 3 / Svelte 5, TypeScript, Tailwind 4, angepasste shadcn-svelte-Komponente, Bits UI, Lucide und ZXing. Das `runed`-Override hält die transitive Bits-UI-Abhängigkeit mit SvelteKit 3 kompatibel. [Lizenzhinweise](THIRD_PARTY_NOTICES.md).
 
-GitHub Actions prüfen Typen, Lint, Unit-/API- und Browser-Tests, Build, Compose, Container-Laufzeit, npm-Sicherheitsmeldungen, das AMD64-Image mit Trivy und JavaScript/TypeScript mit CodeQL. Die normale CI veröffentlicht keine Images. Der separate manuelle Workflow `publish-test-image.yml` veröffentlicht ausschließlich `ghcr.io/timberlandre-de/grocyflow:0.2.0-rc.1` nach erfolgreicher PR-CI und erneutem Scan des exakten Images. Kein `latest`, kein offizieller Release und kein automatischer Merge.
+GitHub Actions prüfen Typen, Lint, Unit-/API- und Browser-Tests, Build, Compose, Container-Laufzeit, npm-Sicherheitsmeldungen, das AMD64-Image mit Trivy und JavaScript/TypeScript mit CodeQL. Die normale CI veröffentlicht keine Images. Der separate manuelle Workflow `publish-test-image.yml` veröffentlicht ausschließlich `ghcr.io/timberlandre-de/grocyflow:0.3.0-rc.3` nach erfolgreicher PR-CI und erneutem Scan des exakten Images. Kein `latest`, kein offizieller Release und kein automatischer Merge.
 
 ## Erste TIMBERHOME-Testinstallation
 

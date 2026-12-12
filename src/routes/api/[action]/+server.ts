@@ -83,71 +83,78 @@ export const POST: RequestHandler = async ({ params, request, locals }) => {
     operations.claim(input.operation, locals.sessionId);
     const action = params.action;
     return json(
-      await mutate(input.operation, action, async () => {
-        if (action === 'batch-consume') return batchConsume(input);
-        if (action === 'stock-demand') {
-          const s = await shopping();
-          const child = s.products.find(
-            (p) => String(p.id) === String(input.productId),
-          );
-          if (
-            !child ||
-            String(child.parent_product_id || '') !==
-              String(input.previous || '')
-          )
-            throw Error('Produktzuordnung wurde ge?ndert. Bitte neu ?ffnen.');
-          if (
-            input.amount !== '' &&
-            input.amount != null &&
-            nonnegative(input.amount) === 0
-          )
-            throw Error('Zus?tzliche Menge leer lassen oder positiv eingeben.');
-          await checkpoint({
-            purpose: 'stock-shopping-request',
-            productId: child.id,
-            requestedParent: input.parentId,
-            requestedName: input.name,
-            requestedUnit: input.unit,
-            manualAmount: input.amount,
-          });
-          let parentId = String(
-            child.parent_product_id || input.parentId || '',
-          );
-          if (
-            child.parent_product_id &&
-            String(input.parentId) !== String(child.parent_product_id)
-          )
-            throw Error('Produkttyp wurde geaendert. Bitte neu oeffnen.');
-          if (!child.parent_product_id) {
-            if (parentId === '__new') {
-              const created = await typeAction(
-                { ...input, action: 'createAssign', productId: child.id },
-                s,
+      await mutate(
+        input.operation,
+        action,
+        async () => {
+          if (action === 'batch-consume') return batchConsume(input);
+          if (action === 'stock-demand') {
+            const s = await shopping();
+            const child = s.products.find(
+              (p) => String(p.id) === String(input.productId),
+            );
+            if (
+              !child ||
+              String(child.parent_product_id || '') !==
+                String(input.previous || '')
+            )
+              throw Error('Produktzuordnung wurde ge?ndert. Bitte neu ?ffnen.');
+            if (
+              input.amount !== '' &&
+              input.amount != null &&
+              nonnegative(input.amount) === 0
+            )
+              throw Error(
+                'Zus?tzliche Menge leer lassen oder positiv eingeben.',
               );
-              parentId = created.id!;
-            } else {
-              if (!parentId) throw Error('Bitte einen Produkttyp w?hlen.');
-              await typeAction(
-                { ...input, action: 'assign', id: child.id, parentId },
-                s,
-              );
+            await checkpoint({
+              purpose: 'stock-shopping-request',
+              productId: child.id,
+              requestedParent: input.parentId,
+              requestedName: input.name,
+              requestedUnit: input.unit,
+              manualAmount: input.amount,
+            });
+            let parentId = String(
+              child.parent_product_id || input.parentId || '',
+            );
+            if (
+              child.parent_product_id &&
+              String(input.parentId) !== String(child.parent_product_id)
+            )
+              throw Error('Produkttyp wurde geaendert. Bitte neu oeffnen.');
+            if (!child.parent_product_id) {
+              if (parentId === '__new') {
+                const created = await typeAction(
+                  { ...input, action: 'createAssign', productId: child.id },
+                  s,
+                );
+                parentId = created.id!;
+              } else {
+                if (!parentId) throw Error('Bitte einen Produkttyp w?hlen.');
+                await typeAction(
+                  { ...input, action: 'assign', id: child.id, parentId },
+                  s,
+                );
+              }
             }
+            await shoppingAction({
+              action: 'manual',
+              parentId,
+              amount: input.amount,
+            });
+            return { message: 'Zur Einkaufsliste hinzugef?gt.' };
           }
-          await shoppingAction({
-            action: 'manual',
-            parentId,
-            amount: input.amount,
-          });
-          return { message: 'Zur Einkaufsliste hinzugef?gt.' };
-        }
-        if (action === 'consume')
-          return confirmedConsume(barcode(input.barcode));
-        if (action === 'add') return purchase(input);
-        if (action === 'create') return createPackagedProduct(input);
-        if (action === 'types') return typeAction(input);
-        await shoppingAction(input);
-        return { message: 'Einkaufsliste aktualisiert.' };
-      }),
+          if (action === 'consume')
+            return confirmedConsume(barcode(input.barcode));
+          if (action === 'add') return purchase(input);
+          if (action === 'create') return createPackagedProduct(input);
+          if (action === 'types') return typeAction(input);
+          const checked = await shoppingAction(input);
+          return { message: 'Einkaufsliste aktualisiert.', checked };
+        },
+        input,
+      ),
     );
   } catch (e) {
     return failure(e);

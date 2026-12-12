@@ -9,8 +9,18 @@ if (info.Config.Labels?.['com.grocyflow.disposable'] !== 'true')
   throw Error('Refusing to bootstrap an unlabelled container.');
 const base = process.env.GROCY_TEST_URL || 'http://127.0.0.1:4184';
 const url = new URL(base);
-if (url.hostname !== '127.0.0.1' || url.port !== '4184')
+if (
+  url.hostname !== '127.0.0.1' ||
+  !['4184', '4187', '4193'].includes(url.port)
+)
   throw Error('Loopback fixture only.');
+if (
+  !info.NetworkSettings.Ports?.['80/tcp']?.some(
+    (binding) =>
+      binding.HostIp === '127.0.0.1' && binding.HostPort === url.port,
+  )
+)
+  throw Error('Fixture port does not match the labelled container.');
 let ready = false;
 for (let i = 0; i < 120; i++) {
   try {

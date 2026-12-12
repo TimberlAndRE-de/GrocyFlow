@@ -1,4 +1,5 @@
 ﻿<script lang="ts">
+  import { tick } from 'svelte';
   import { ShoppingCart, Plus, Check } from '@lucide/svelte';
   import Button from './ui/button/button.svelte';
   import Modal from './Modal.svelte';
@@ -7,10 +8,12 @@
   import type { Unit } from '#lib/types.js';
   let {
     items,
+    pending = {},
     types,
     units,
     revision,
     busy,
+    blocked = false,
     search,
     onchange,
     onbuy,
@@ -18,12 +21,14 @@
     dialogOpen = $bindable(false),
   }: {
     items: ShoppingItem[];
+    pending?: Record<string, boolean>;
     types: TypedProduct[];
     units: Unit[];
     revision: string;
     busy: boolean;
+    blocked?: boolean;
     search: string;
-    onchange: (input: Record<string, unknown>) => Promise<void>;
+    onchange: (input: Record<string, unknown>) => Promise<boolean | void>;
     onbuy: (id: string) => void;
     ontypes: () => void;
     dialogOpen?: boolean;
@@ -50,8 +55,9 @@
       kind === 'free'
         ? { action: 'free', text }
         : { action: 'manual', parentId: selected, amount: quantity };
+    const saved = await onchange(payload);
+    if (saved === false) return;
     dialogOpen = false;
-    await onchange(payload);
     quantity = '';
     text = '';
   }
@@ -63,9 +69,11 @@
       selected = String(types[0]?.id || '');
       dialogOpen = true;
     }}
-    disabled={busy}><Plus size={18} />Hinzufügen</Button
-  ><button class="icon-button px-3 text-sm" disabled={busy} onclick={ontypes}
-    >Produkttypen</button
+    disabled={blocked || busy}><Plus size={18} />Hinzufügen</Button
+  ><button
+    class="icon-button px-3 text-sm"
+    disabled={blocked || busy}
+    onclick={ontypes}>Produkttypen</button
   >
 </div>
 {#each [false, true] as done (done)}
@@ -84,18 +92,38 @@
             class="h-11 w-11 shrink-0 accent-emerald-600"
             aria-label={`${item.name} ${done ? 'zurücklegen' : 'in den Einkaufswagen'}`}
             checked={item.done}
-            disabled={busy || !item.managed}
-            onchange={(e) =>
-              onchange({
+            disabled={blocked ||
+              (busy && !Object.keys(pending).length) ||
+              !item.managed}
+            aria-busy={Object.hasOwn(pending, item.id)}
+            data-shopping-id={item.id}
+            onchange={(e) => {
+              const focus = document.activeElement === e.currentTarget;
+              void onchange({
                 action: 'check',
                 id: item.id,
                 revision: item.revision,
                 listRevision: revision,
                 done: e.currentTarget.checked,
-              })}
+              });
+              if (focus)
+                void tick().then(() =>
+                  document
+                    .querySelector<HTMLInputElement>(
+                      '[data-shopping-id="' + CSS.escape(item.id) + '"]',
+                    )
+                    ?.focus(),
+                );
+            }}
           />
           <div class="min-w-0 flex-1">
             <h3 class="font-semibold break-words">{item.name}</h3>
+            {#if Object.hasOwn(pending, item.id)}<p
+                class="muted text-sm"
+                role="status"
+              >
+                Wird gespeichert…
+              </p>{/if}
             {#if item.kind === 'demand'}<p class="mt-1 font-medium">
                 {item.amount > 0
                   ? `${item.amount.toLocaleString('de-DE')} ${unitName(item.unit)}`
@@ -121,7 +149,7 @@
           {#if item.kind === 'demand'}<button
               class="icon-button shrink-0"
               aria-label={`${item.name} einlagern`}
-              disabled={busy}
+              disabled={blocked || busy}
               onclick={() => onbuy(item.productId!)}><Plus size={20} /></button
             >{/if}
         </article>
@@ -134,9 +162,13 @@
   </section>
 {/each}
 {#if checked.length}<Button
-    disabled={busy}
-    onclick={() => onchange({ action: 'finish', listRevision: revision })}
-    ><Check size={18} />Einkauf abschließen</Button
+    disabled={blocked || busy}
+    onclick={() =>
+      onchange({
+        action: 'finish',
+        listRevision: revision,
+        selection: checked.map((i) => ({ id: i.id, revision: i.revision })),
+      })}><Check size={18} />Einkauf abschließen</Button
   >
   <p class="muted mt-3 text-sm">
     Freitext wird entfernt. Offener Produktbedarf bleibt erhalten. Der Bestand
@@ -184,6 +216,6 @@
     {:else}<label
         >Was fehlt?<input bind:value={text} maxlength="200" required /></label
       >{/if}
-    <Button type="submit" disabled={busy}>Hinzufügen</Button>
+    <Button type="submit" disabled={blocked || busy}>Hinzufügen</Button>
   </form>
 </Modal>

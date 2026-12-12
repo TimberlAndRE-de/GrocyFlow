@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto';
 import type { Barcode, Conversion, Entry, Unit } from '../types';
 import {
   explicitAmount,
+  quantityEqual,
   receiptAmount,
   virtual,
   type TypedProduct,
@@ -9,7 +10,7 @@ import {
 import { grocy } from './grocy';
 import { checkpoint } from './journal';
 import { id } from './workflows';
-import { reconcile, shopping } from './shopping';
+import { reconcile, shopping, publicShopping } from './shopping';
 import { step } from './logging';
 type Physical = Entry & { stock_id: string; product_id: string };
 function revision(row: Physical, product: TypedProduct) {
@@ -84,7 +85,7 @@ export async function batchPreview(entryId: string) {
     });
   const defaultAmount =
     amounts.length &&
-    amounts.every((n) => n > 0 && n === amounts[0]) &&
+    amounts.every((n) => n > 0 && quantityEqual(n, amounts[0])) &&
     amounts[0] <= Number(s.row.amount)
       ? amounts[0]
       : null;
@@ -167,10 +168,14 @@ export async function batchConsume(input: Record<string, unknown>) {
       throw Error(
         'Chargenbestand nach Verbrauch unklar. Nicht erneut buchen; Wartung erforderlich.',
       );
-    await reconcile();
+    const updatedShopping = await reconcile(undefined, {
+      before: guard,
+      productId: String(s.product.id),
+    });
     return {
       message: s.product.name + ': ausgewählte Charge verbraucht.',
       amount,
+      shopping: publicShopping(updatedShopping),
     };
   });
 }
