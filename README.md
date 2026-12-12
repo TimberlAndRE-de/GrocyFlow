@@ -2,7 +2,7 @@
 
 Mobile Oberfläche für Grocy: Bestand ansehen, per Barcode einlagern und direkt verbrauchen. Deutsche Oberfläche mit hellem und dunklem Farbschema; installierbare PWA für Android, iOS und Desktop. Grocy ist die einzige persistente Datenquelle.
 
-Current test candidate: [v0.3 delivery, digest and verified tests](docs/v0.3.0-rc.2.md). Package purchases, native product types/minimums and shared shopping require [exclusive writer ownership](docs/adr-exclusive-grocy-backend.md), one active server and the new local metadata/list settings. [Digest-pinned Dockhand Compose](compose.v0.3.0-rc.2.yaml).
+Current test candidate: [v0.3 delivery, digest and verified tests](docs/v0.3.0-rc.2.md). Package purchases, native product types/minimums and shared shopping require [exclusive writer ownership](docs/adr-exclusive-grocy-backend.md), one active server and the existing RC1 metadata/list settings (unchanged for RC2). [Digest-pinned Dockhand Compose](compose.v0.3.0-rc.2.yaml).
 
 ## Entwicklung
 

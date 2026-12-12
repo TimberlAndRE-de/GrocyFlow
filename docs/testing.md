@@ -1,6 +1,6 @@
 # Automatisierte Tests und lokale Ergebnisse
 
-Current v0.3 results: **227 unit/fault tests, 24 browser cases, 7 actual-API recovery/maintenance checks and 19 actual-API application checks**, successful CI/Trivy/CodeQL and anonymous image/runtime verification. See [final evidence](v0.3.0.md). Earlier dated results below remain historical.
+Current RC2 results: **255 unit/fault tests, 32 browser cases, 7 actual-API recovery/maintenance checks, 19 retained application checks and 16 RC2 application checks**, successful CI/Trivy/CodeQL and anonymous image/runtime verification. See [final evidence](v0.3.0-rc.2.md). Earlier dated results below remain historical.
 
 Stand: 11.12.2026. Ausgeführt auf Windows/AMD64, Node.js 24.14.0, Docker Desktop mit Linux/AMD64-Daemon. Alle API-Vertragstests verwenden die dokumentierten Grocy-4.7.1-Erkenntnisse; es erfolgten keine Schreibzugriffe auf TIMBERHOME.
 

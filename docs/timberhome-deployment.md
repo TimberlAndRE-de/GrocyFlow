@@ -1,6 +1,6 @@
 # TIMBERHOME test deployments
 
-Current candidate: **0.3.0-rc.1**. Use the [digest-pinned Dockhand Compose](../compose.v0.3.0-rc.1.yaml) and [current delivery/recovery requirements](v0.3.0.md). Stop the old writer before starting exactly one new server; new local list/metadata/exclusivity settings are required. No household installation was changed by this task. Earlier deployment records below remain historical.
+Current candidate: **0.3.0-rc.2**. Use the [digest-pinned Dockhand Compose](../compose.v0.3.0-rc.2.yaml) and [current delivery/recovery requirements](v0.3.0-rc.2.md). Stop the old writer before starting exactly one new server; RC1 list/metadata/exclusivity settings remain required and unchanged. No household installation was changed by this task. Earlier deployment records below remain historical.
 
 ## Original 0.1.0-rc.1 preparation
 
