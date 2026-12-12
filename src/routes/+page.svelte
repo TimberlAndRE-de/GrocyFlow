@@ -524,6 +524,7 @@
     if (busy || creating) return;
     busy = true;
     creating = true;
+    let createdProductId = '';
     try {
       const result = await api('create', {
         operation,
@@ -536,6 +537,7 @@
         location,
         imageUrl: suggestion.__image_url,
       });
+      createdProductId = String(result.productId);
       createOpen = false;
       notice(result.warning || result.message);
       // Re-read the actual persisted barcode and conversion before offering a separate stock write.
@@ -558,13 +560,29 @@
 
       unit = String(known.barcode.qu_id);
       date = '';
-      await refresh();
-      operation = (await api('operation')).operation;
+      if (result.master) {
+        try {
+          const updatedShopping = await api('shopping');
+          data = { ...data, ...result.master, shopping: updatedShopping };
+        } catch (error) {
+          shoppingSyncFailed = true;
+          throw new Error('Abgleich fehlgeschlagen. Bitte Seite neu laden.', {
+            cause: error,
+          });
+        }
+      } else await refresh();
       addOpen = true;
     } catch (e) {
       browserFailed();
       createOpen = false;
-      notice((e as Error).message, true);
+      notice(
+        (createdProductId
+          ? 'Produkt ' +
+            createdProductId +
+            ' und Barcode angelegt; noch kein Bestand gebucht. Nicht erneut anlegen. '
+          : '') + (e as Error).message,
+        true,
+      );
     } finally {
       busy = false;
       creating = false;

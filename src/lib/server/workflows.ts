@@ -1,4 +1,9 @@
-import { receiptAmount, virtual, type TypedProduct } from '#lib/v03.js';
+import {
+  quantityEqual,
+  receiptAmount,
+  virtual,
+  type TypedProduct,
+} from '#lib/v03.js';
 import { step, upstream, operationFailed } from './logging';
 import { grocy, unknownBarcode } from './grocy';
 import { barcodeAmount, expiry, positive, stockAmount } from '#lib/domain.js';
@@ -119,9 +124,15 @@ async function lookupRead(code: string) {
   let suggestion: Suggestion = {};
   let warning = '';
   try {
-    suggestion = await grocy<Suggestion>(
+    const found = await grocy<unknown>(
       `stock/barcodes/external-lookup/${segment(code)}`,
     );
+    // Grocy 4.7.1 returns HTTP200/null for an ordinary external lookup miss.
+    if (found != null) {
+      if (typeof found !== 'object' || Array.isArray(found))
+        throw Error('Invalid optional lookup response');
+      suggestion = found as Suggestion;
+    }
   } catch {
     warning = 'Grocy-Produktsuche nicht verfügbar. Manuelle Anlage möglich.';
   }
@@ -377,7 +388,12 @@ async function createProductSteps(input: Record<string, unknown>) {
         { factor },
       );
       const details = await grocy<Details>(`stock/products/${productId}`);
-      if (Number(details.qu_conversion_factor_purchase_to_stock) !== factor)
+      if (
+        !quantityEqual(
+          Number(details.qu_conversion_factor_purchase_to_stock),
+          factor,
+        )
+      )
         throw new Error('Umrechnung nicht bestätigt.');
     }
     stage = 'Barcode';
@@ -402,6 +418,7 @@ async function createProductSteps(input: Record<string, unknown>) {
   }
   return {
     productId,
+    master,
     warning,
     message: 'Produkt und Barcode angelegt. Jetzt Einlagerung bestätigen.',
   };

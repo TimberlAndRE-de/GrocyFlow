@@ -718,6 +718,50 @@ try {
     );
     checks++;
   }
+  // Actual native external lookup misses are HTTP200/null, not an exception.
+  const unknownCode = 'RC3_UNKNOWN_' + randomUUID();
+  const miss = await appRequest('lookup?barcode=' + unknownCode);
+  assert.equal(miss.status, 200);
+  assert.equal(miss.data.known, false);
+  assert.equal(typeof miss.data.suggestion, 'object');
+  checks++;
+  const createdUnknown = await command('create', {
+    barcode: unknownCode,
+    name: 'RC3 manual unknown ' + randomUUID(),
+    unit: gram,
+    packageAmount: 333,
+    location: loc,
+  });
+  assert.equal(createdUnknown.status, 200);
+  const unknownId = String(createdUnknown.data.productId);
+  products.push(unknownId);
+  const foundUnknown = await appRequest('lookup?barcode=' + unknownCode);
+  assert.equal(foundUnknown.status, 200);
+  assert.equal(foundUnknown.data.known, true);
+  assert.equal(foundUnknown.data.stockAmount, 333);
+  assert.equal(
+    (
+      await command('add', {
+        barcode: unknownCode,
+        productId: unknownId,
+        stockUnit: gram,
+        packageAmount: 333,
+        parentId: '',
+        expiry: '',
+        location: loc,
+      })
+    ).status,
+    200,
+  );
+  assert.equal(
+    (
+      await backend<{ amount: number }[]>(
+        'objects/stock?query%5B%5D=product_id%3D' + unknownId,
+      )
+    ).reduce((n, r) => n + Number(r.amount), 0),
+    333,
+  );
+  checks++;
   assert.equal(logs.includes('fixture-only-v03-key'), false);
   assert.equal(logs.includes(key), false);
   assert.equal(logs.includes(code750), false);

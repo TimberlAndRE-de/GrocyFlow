@@ -169,7 +169,9 @@ const mock = createServer(async (req, res) => {
       return;
     }
     if (row) result = row.userfields || {};
-  } else if (path === '/api/user/settings')
+  } else if (path.startsWith('/api/stock/barcodes/external-lookup/'))
+    result = null;
+  else if (path === '/api/user/settings')
     result = { shopping_list_auto_add_below_min_stock_amount: false };
   else if (path === '/api/objects/shopping_lists')
     result = [{ id: '1', name: 'Fixture' }];

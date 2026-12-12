@@ -37,3 +37,5 @@ Additional API behavior was checked against a clean local Grocy **4.7.1** contai
 ## v0.3.0-rc.3 reliability update
 
 See [RC3 architecture, precision incident, compact durable protocol, signed row migration, verification, limitations and operator acceptance](v0.3.0-rc.3.md). Earlier release reports and exclusive-writer blocker evidence remain historical records. RC3 keeps the existing secrets/configuration and sole-writer contract; migration of owned shopping metadata is forward-only, so image-only RC2 rollback is unsupported.
+
+Actual final RC3 native validation also confirms HTTP200/null on ordinary external barcode lookup misses; GrocyFlow treats this as empty optional evidence and allows manual creation. A subsequent333g product creation, persisted barcode lookup and exactly one333g stock purchase pass against Grocy 4.7.1. Rounded conversion creation readback uses the same bounded numerical comparison as parent conversion validation. No product images or household data are written by these fixtures.

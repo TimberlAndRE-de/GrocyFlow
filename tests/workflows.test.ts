@@ -131,6 +131,24 @@ describe('API-Verträge', () => {
       ),
     ).toBe(true);
   });
+  it.each([null, [], false, 17])(
+    'keeps manual creation available for native optional lookup %j',
+    async (found) => {
+      handler = (path) =>
+        path === 'stock/products/by-barcode/abc'
+          ? new Response(
+              JSON.stringify({
+                error_message: 'No product with barcode abc found',
+              }),
+              { status: 400 },
+            )
+          : found;
+      const result = await lookup('abc');
+      expect(result.known).toBe(false);
+      expect(result).toHaveProperty('suggestion', {});
+      expect(calls.every((c) => c.method === 'GET')).toBe(true);
+    },
+  );
   it('fällt bei ausgefallener Suche auf manuelle Anlage zurück', async () => {
     handler = (path) =>
       path === 'stock/products/by-barcode/abc'
@@ -248,6 +266,47 @@ describe('Produktanlage und Teilfehler', () => {
       calls.find((c) => c.path === 'objects/quantity_unit_conversions/7'),
     ).toMatchObject({ method: 'PUT', body: { factor: 500 } });
   });
+  it.each([0.0013333333333333, 0.0014])(
+    'validates rounded creation factor %s before barcode binding',
+    async (stored) => {
+      creation();
+      const original = handler;
+      handler = (path, method, body) => {
+        if (path === 'objects/quantity_unit_conversions' && method === 'GET')
+          return [
+            {
+              id: '7',
+              product_id: '42',
+              from_qu_id: '1',
+              to_qu_id: '2',
+              factor: stored,
+            },
+          ];
+        if (path === 'stock/products/42')
+          return { ...details, qu_conversion_factor_purchase_to_stock: stored };
+        return original(path, method, body);
+      };
+      const result = createProduct({
+        ...input,
+        purchaseUnit: '1',
+        factor: 1 / 750,
+      });
+      if (stored === 0.0014) {
+        await expect(result).rejects.toMatchObject({
+          stage: 'Mengenumrechnung',
+        });
+        expect(
+          calls.some(
+            (c) => c.method === 'POST' && c.path === 'objects/product_barcodes',
+          ),
+        ).toBe(false);
+      } else
+        await expect(result).resolves.toMatchObject({
+          productId: '42',
+          master: { units: expect.any(Array), locations: expect.any(Array) },
+        });
+    },
+  );
   it('blockiert parallele Produktanlagen für denselben Barcode', async () => {
     creation();
     const first = createProduct(input);

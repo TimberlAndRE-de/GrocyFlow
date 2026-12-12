@@ -78,3 +78,5 @@ For actual API validation, start the **labelled disposable** Grocy image specifi
 ## v0.3.0-rc.3 reliability update
 
 See [RC3 architecture, precision incident, compact durable protocol, signed row migration, verification, limitations and operator acceptance](v0.3.0-rc.3.md). Earlier release reports and exclusive-writer blocker evidence remain historical records. RC3 keeps the existing secrets/configuration and sole-writer contract; migration of owned shopping metadata is forward-only, so image-only RC2 rollback is unsupported.
+
+Final RC3 local results:308 unit/fault tests,48 desktop/mobile browser tests and62 actual-Grocy checks (7+19+16+20), plus type/lint/build/audit/Compose/container checks. Performance evidence and separate API/browser methods are in [the RC3 comparison](performance/rc3-comparison.md); scanner/PWA/device and NAS latency checks remain manual.
