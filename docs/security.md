@@ -1,2 +1,21 @@
 # Security
+
+Current supported RC2 follows the accepted exclusive-writer contract; see [delivery and safety evidence](v0.3.0-rc.2.md). Earlier blocked-status sections below are historical findings, retained as evidence, not current publication status.
+
 v0.1.0 uses a shared household password, configured with GROCYFLOW_PASSWORD in the runtime .env alongside GROCY_API_KEY and GROCYFLOW_SESSION_SECRET. No user database. Future Grocy user integration is out of scope. Fail closed if secrets are missing. Use constant-time password verification, rate-limit login attempts, signed expiring session cookies (30 days proposed default), Secure, HttpOnly, SameSite=Lax, logout, and origin/CSRF checks for mutations. Authenticate all private pages, endpoints and image routes. Never expose API key or session secret to client bundles or logs. Restrict external image downloads against SSRF. No arbitrary proxy paths or blind write retries. HTTPS required; test direct port bypass, unauthorized requests, session expiry and logout. Do not cache private data in service worker. Production release requires security acceptance.
+
+## v0.2.0-rc.1 extension
+
+See [RC implementation, verification, deployment and acceptance](v0.2.0-rc.1.md) for issues #8, #9 and #10. Existing v0.1.0 booking and security requirements continue to apply. This is a draft test candidate; household acceptance remains pending.
+
+## v0.3.0 safety gate (2026-12-12)
+
+Implementation is blocked before feature changes because the supported Grocy 4.7.1 writes do not protect the required shared-list operations from silent concurrent native edits. See the [source evidence, fault models, unblocking criteria and future acceptance checklist](v0.3.0-blocker.md). Existing v0.2 behavior, timeout logging fix and deployments are preserved; no 0.3 image is published.
+
+## v0.3.0 security extension
+
+Normal operation requires one GrocyFlow server as the sole application writer. Restrict native UI/API credentials and disable business integrations; maintenance requires stopping and quiescing writers. This is an operating contract, not fencing. Concurrent household clients are serialized; one-use session tokens, CSRF, secure cookies and server-only API communication are preserved. A stable separate `GROCYFLOW_METADATA_SECRET` signs owned state and immutable recovery events. Back up this key; never replace it automatically. Tampering, incompatible schema, unexpected native row state and unresolved writes block mutations. Recovery plans contain private API intent bodies and must remain local. See [recovery and limitations](v0.3.0.md). No secret or raw payload is added to structured logs.
+
+## RC2 security and privacy
+
+`GROCYFLOW_PRODUCT_DIAGNOSTICS` is a separate explicit opt-in, default false. It exposes bounded product/barcode/selected OFF/conversion details; protect log retention and disable after diagnosis. Credentials, headers, cookies and raw OFF responses are never logged. Ordinary debug timings remain privacy-safe. Conversion proofs are purpose-bound, HMAC-signed and checked against fresh native metadata inside the writer queue. New batch/conversion/stock-demand endpoints use existing authentication, CSRF, body limits and one-use mutation tokens. Native target token `default`, absent/zero/non-numeric location and nonfinite stock amounts are rejected before stock mutation. [RC2 details](v0.3.0-rc.2.md).

@@ -1,0 +1,24 @@
+services:
+  grocyflow:
+    image: ghcr.io/timberlandre-de/grocyflow:0.3.0-rc.2@sha256:3e1920a1fcf79d78aec60b498f1dab1d5bffc416323f522b8562b8654c483cab
+    platform: linux/amd64
+    env_file:
+      - .env
+    environment:
+      GROCY_URL: http://grocy:80
+      ORIGIN: https://grocyflow.timberserver.synology.me
+      BODY_SIZE_LIMIT: 16K
+    ports:
+      - '127.0.0.1:8102:3000'
+    networks:
+      - grocy
+    read_only: true
+    tmpfs:
+      - /tmp:size=16m,mode=1777
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    restart: 'no'
+networks:
+  grocy:
+    external: true
+    name: grocy_default
