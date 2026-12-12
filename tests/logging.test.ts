@@ -1,6 +1,7 @@
 ﻿import { beforeEach, afterEach, it, expect, vi } from 'vitest';
 const settings = vi.hoisted(() => ({
   LOG_LEVEL: 'debug',
+  GROCYFLOW_PRODUCT_DIAGNOSTICS: 'false',
   GROCYFLOW_SHOPPING_LIST_ID: '',
   GROCYFLOW_METADATA_SECRET: '',
   GROCYFLOW_EXCLUSIVE_WRITER: 'false',
@@ -14,6 +15,7 @@ vi.mock('$app/env/private', () => settings);
 import {
   log,
   logLevel,
+  productDiagnostic,
   withOperation,
   upstream,
   step,
@@ -24,6 +26,7 @@ let lines: Record<string, unknown>[] = [];
 beforeEach(() => {
   lines = [];
   settings.LOG_LEVEL = 'debug';
+  settings.GROCYFLOW_PRODUCT_DIAGNOSTICS = 'false';
   for (const sink of ['log', 'error'] as const)
     vi.spyOn(console, sink).mockImplementation((line) => {
       lines.push(JSON.parse(line));
@@ -148,3 +151,25 @@ it.each(['headers', 'body'])(
     expect(JSON.stringify(lines)).not.toContain('secret-');
   },
 );
+
+it('product diagnostics require separate opt-in and whitelist bounded fields', () => {
+  productDiagnostic({ barcode: '4311501166369' });
+  expect(lines).toHaveLength(0);
+  settings.GROCYFLOW_PRODUCT_DIAGNOSTICS = 'true';
+  productDiagnostic({
+    barcode: '4311501166369',
+    name: 'x'.repeat(1000),
+    factor: 1,
+    source: 'single-package',
+    password: 'secret-password',
+    authorization: 'secret-key',
+    cookie: 'private',
+    raw: { secret: 'hidden' },
+  });
+  expect(lines).toHaveLength(1);
+  expect(lines[0].barcode).toBe('4311501166369');
+  expect(String(lines[0].name).length).toBe(300);
+  expect(JSON.stringify(lines)).not.toMatch(
+    /secret-password|secret-key|private|hidden|authorization/,
+  );
+});

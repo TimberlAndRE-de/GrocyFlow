@@ -13,6 +13,7 @@ export type IO = <T>(
   method?: string,
   body?: unknown,
   raw?: boolean,
+  purpose?: 'journal',
 ) => Promise<T>;
 export interface NativeRow {
   id: string;
@@ -155,13 +156,19 @@ async function append(
   const note = JOURNAL_PREFIX + seal(event, c.key);
   if (note.length > 64000) throw Error('Vorgang zu groß.');
   try {
-    await c.io('objects/shopping_list', 'POST', {
-      shopping_list_id: c.list,
-      product_id: null,
-      amount: 0,
-      done: 0,
-      note,
-    });
+    await c.io(
+      'objects/shopping_list',
+      'POST',
+      {
+        shopping_list_id: c.list,
+        product_id: null,
+        amount: 0,
+        done: 0,
+        note,
+      },
+      false,
+      'journal',
+    );
   } catch {
     // Never retry a create. A unique immutable event can be recognized by readback.
     const rows = await c.io<NativeRow[]>(
@@ -204,6 +211,18 @@ export async function tracked<T>(
           Number((body as Record<string, unknown>).amount),
           path.endsWith('/add') ? 'purchase' : 'consume',
         );
+        const target = (body as Record<string, unknown>).stock_entry_id;
+        if (
+          target &&
+          (!Array.isArray(result) ||
+            result.some(
+              (r) =>
+                r.stock_id !== target ||
+                String(r.location_id) !==
+                  String((body as Record<string, unknown>).location_id),
+            ))
+        )
+          throw Error('Batch receipt mismatch');
         c.stock = true;
       } catch {
         /* HTTP acknowledgement alone does not verify a stock receipt. */
@@ -218,6 +237,8 @@ export async function tracked<T>(
                 product_id: r.product_id,
                 amount: r.amount,
                 transaction_id: r.transaction_id,
+                stock_id: r.stock_id,
+                location_id: r.location_id,
               })),
             }
           : {

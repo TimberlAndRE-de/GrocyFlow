@@ -1,5 +1,5 @@
 import { tracked } from './journal';
-import { upstream, isTimeout } from './logging';
+import { upstream, isTimeout, step } from './logging';
 import { config } from './config';
 export class GrocyError extends Error {
   constructor(
@@ -28,52 +28,55 @@ export async function rawGrocy<T>(
   method = 'GET',
   body?: unknown,
   raw = false,
+  purpose?: 'journal',
 ): Promise<T> {
-  return upstream('grocy', path, method, async (request) => {
-    const c = config();
-    const write = method !== 'GET';
-    let response: Response;
-    try {
-      response = await request(`${c.url}/api/${path}`, {
-        method,
-        headers: {
-          'GROCY-API-KEY': c.key,
-          ...(body !== undefined
-            ? { 'Content-Type': raw ? 'image/jpeg' : 'application/json' }
-            : {}),
-        },
-        body:
-          body === undefined
-            ? undefined
-            : raw
-              ? (body as Uint8Array<ArrayBuffer>)
-              : JSON.stringify(body),
-        signal: AbortSignal.timeout(15000),
-        redirect: 'error',
-      });
-    } catch (e) {
-      throw new GrocyError(502, '', write, isTimeout(e));
-    }
-    if (!response.ok) {
-      let detail = '';
+  const execute = () =>
+    upstream('grocy', path, method, async (request) => {
+      const c = config();
+      const write = method !== 'GET';
+      let response: Response;
       try {
-        detail = (await response.text()).slice(0, 2000);
-      } catch {
-        /* Status still proves rejection; keep errors free of upstream secrets. */
+        response = await request(`${c.url}/api/${path}`, {
+          method,
+          headers: {
+            'GROCY-API-KEY': c.key,
+            ...(body !== undefined
+              ? { 'Content-Type': raw ? 'image/jpeg' : 'application/json' }
+              : {}),
+          },
+          body:
+            body === undefined
+              ? undefined
+              : raw
+                ? (body as Uint8Array<ArrayBuffer>)
+                : JSON.stringify(body),
+          signal: AbortSignal.timeout(15000),
+          redirect: 'error',
+        });
+      } catch (e) {
+        throw new GrocyError(502, '', write, isTimeout(e));
       }
-      throw new GrocyError(
-        response.status,
-        detail,
-        write && response.status >= 500,
-      );
-    }
-    if (response.status === 204) return undefined as T;
-    try {
-      return (await response.json()) as T;
-    } catch (e) {
-      throw new GrocyError(502, '', write, isTimeout(e));
-    }
-  });
+      if (!response.ok) {
+        let detail = '';
+        try {
+          detail = (await response.text()).slice(0, 2000);
+        } catch {
+          /* Status still proves rejection; keep errors free of upstream secrets. */
+        }
+        throw new GrocyError(
+          response.status,
+          detail,
+          write && response.status >= 500,
+        );
+      }
+      if (response.status === 204) return undefined as T;
+      try {
+        return (await response.json()) as T;
+      } catch (e) {
+        throw new GrocyError(502, '', write, isTimeout(e));
+      }
+    });
+  return purpose === 'journal' ? step('journal.append', execute) : execute();
 }
 export function unknownBarcode(error: unknown) {
   if (!(error instanceof GrocyError) || error.status !== 400) return false;

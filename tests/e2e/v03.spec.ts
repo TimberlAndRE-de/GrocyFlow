@@ -132,8 +132,9 @@ test('new native type retains its own minimum when saving and assigning', async 
   await page.getByRole('tab', { name: 'Bestand', exact: true }).click();
   await page.getByRole('heading', { name: 'Mehl', exact: true }).click();
   await page
-    .getByRole('button', { name: 'Produkttyp für Mehl', exact: true })
+    .getByRole('button', { name: 'Aktionen für Mehl', exact: true })
     .click();
+  await page.getByRole('menuitem', { name: 'Produkttyp', exact: true }).click();
   await page
     .getByRole('combobox', { name: 'Produkttyp', exact: true })
     .selectOption(String(type.id));

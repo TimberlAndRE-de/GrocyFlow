@@ -51,6 +51,27 @@ const products = [
     qu_id_consume: '2',
   },
 ];
+products.push(
+  {
+    ...product,
+    id: '90',
+    name: 'Erdbeersauce (Test)',
+    qu_id_stock: '3',
+    qu_id_purchase: '3',
+    qu_id_consume: '3',
+  },
+  {
+    ...product,
+    id: '91',
+    name: 'Dessertsauce (Test)',
+    qu_id_stock: '1',
+    qu_id_purchase: '1',
+    qu_id_consume: '1',
+    no_own_stock: 1,
+    cumulate_min_stock_amount_of_sub_products: 1,
+    min_stock_amount: 0,
+  },
+);
 const amounts = new Map([
   ['1', 999],
   ...extra.map((e) => /** @type {[string,number]} */ ([e.product.id, 2])),
@@ -58,9 +79,17 @@ const amounts = new Map([
 /** @type {import('../../src/lib/types').Unit[]} */ const units = [
   { id: '1', name: 'Packung' },
   { id: '2', name: 'Gramm', name_plural: 'Gramm' },
+  { id: '3', name: 'St\u00fcck' },
 ];
 /** @type {(import('../../src/lib/types').Barcode & {id?:string})[]} */ const barcodes =
   [{ id: '1', product_id: '1', barcode: '12345678', qu_id: '1', amount: 1 }];
+barcodes.push({
+  id: '90',
+  product_id: '90',
+  barcode: 'RC2-count',
+  qu_id: '3',
+  amount: 1,
+});
 /** @type {(import('../../src/lib/types').Conversion & {id?:string})[]} */ const conversions =
   [
     { id: '1', product_id: '1', from_qu_id: '1', to_qu_id: '2', factor: 500 },
@@ -93,7 +122,7 @@ const mock = createServer(async (req, res) => {
   const method = req.method || 'GET';
   let result;
   const object = path.match(
-    /^\/api\/objects\/(products|shopping_list|quantity_units|quantity_unit_conversions|userfields)\/(\d+)$/,
+    /^\/api\/objects\/(products|shopping_list|quantity_units|quantity_unit_conversions|userfields|stock)\/(\d+)$/,
   );
   const uf = path.match(/^\/api\/userfields\/shopping_list\/(\d+)$/);
   if (object) {
@@ -103,7 +132,16 @@ const mock = createServer(async (req, res) => {
         ? products.find((p) => p.id === id)
         : entity === 'shopping_list'
           ? shoppingRows.find((r) => r.id === id)
-          : null;
+          : entity === 'stock' && (amounts.get(id) || 0) > 0
+            ? {
+                id,
+                product_id: id,
+                stock_id: 'fixture-' + id,
+                amount: String(amounts.get(id)),
+                best_before_date: date(id),
+                location_id: '1',
+              }
+            : null;
     if (method === 'DELETE' && entity === 'shopping_list') {
       shoppingRows = shoppingRows.filter((r) => r.id !== id);
       res.writeHead(204).end();
@@ -231,6 +269,7 @@ const mock = createServer(async (req, res) => {
       .map((p) => ({
         id: p.id,
         product_id: p.id,
+        stock_id: 'fixture-' + p.id,
         amount: String(amounts.get(p.id)),
         best_before_date: date(p.id),
         location_id: '1',
@@ -254,7 +293,12 @@ const mock = createServer(async (req, res) => {
       ];
     else if (mutation) {
       const old = amounts.get(mutation[1]) || 0;
-      if (mutation[2] === 'consume' && old < body.amount) {
+      if (
+        mutation[2] === 'consume' &&
+        (old < body.amount ||
+          (body.stock_entry_id &&
+            body.stock_entry_id !== 'fixture-' + mutation[1]))
+      ) {
         res.writeHead(400, { 'Content-Type': 'application/json' }).end('{}');
         return;
       }
@@ -269,6 +313,9 @@ const mock = createServer(async (req, res) => {
           amount: body.amount,
           transaction_type: mutation[2] === 'add' ? 'purchase' : 'consume',
           transaction_id: String(next++),
+          stock_id: 'fixture-' + mutation[1],
+          location_id: '1',
+          best_before_date: date(mutation[1]),
         },
       ];
     } else if (detail || lookup) {

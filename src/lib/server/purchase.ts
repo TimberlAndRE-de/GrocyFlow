@@ -1,7 +1,11 @@
-﻿import { checkpoint, STATE_FIELD } from './journal';
+import { planFor } from './conversion';
+import { resolvePackage } from './package-resolver';
+import { unknownBarcode } from './grocy';
+import { expiry } from '#lib/domain.js';
+import { checkpoint, STATE_FIELD } from './journal';
 import { allocation, receiptAmount } from '#lib/v03.js';
 import { grocy } from './grocy';
-import { resolveBarcode, add, createProduct } from './workflows';
+import { resolveBarcode, createProduct } from './workflows';
 import { shopping, typeAction, fulfill } from './shopping';
 import {
   parentFactor,
@@ -13,7 +17,7 @@ import {
 export async function purchase(input: Record<string, unknown>) {
   if (typeof input.barcode !== 'string')
     throw Error('Barcode fehlt. Bitte neu scannen.');
-  const resolved = await resolveBarcode(input.barcode);
+  const resolved = await resolvePackage(input.barcode);
   const product = resolved.details.product as TypedProduct;
   if (
     virtual(product) ||
@@ -31,24 +35,72 @@ export async function purchase(input: Record<string, unknown>) {
     Number(resolved.barcode.amount),
     String(resolved.barcode.qu_id),
     product,
-    resolved.conversions,
+    resolved.pendingConversion
+      ? [...resolved.conversions, resolved.pendingConversion]
+      : resolved.conversions,
     before.units,
   );
   if (exact !== resolved.stockAmount)
     throw Error('Paketumrechnung widersprüchlich.');
   const existing = String(product.parent_product_id || '');
-  const selected = String(input.parentId || '');
+  let selected = String(input.parentId || '');
   if (existing && selected !== existing)
     throw Error('Produkttyp wurde geändert. Bitte neu scannen.');
-  if (!existing && selected) {
-    if (input.confirmType !== true)
-      throw Error('Produkttyp ausdrücklich bestätigen.');
-    await typeAction({
-      action: 'assign',
-      id: product.id,
-      previous: '',
-      parentId: selected,
-    });
+  const due = expiry(String(input.expiry || ''));
+  const locations = await grocy<{ id: string }[]>('objects/locations');
+  if (!locations.some((l) => String(l.id) === String(input.location)))
+    throw Error('Lagerort nicht mehr vorhanden. Bitte erneut wählen.');
+  if (resolved.pendingConversion && selected) {
+    const targetUnit =
+      selected === '__new'
+        ? String(input.unit)
+        : String(
+            before.types.find((p) => String(p.id) === selected)?.qu_id_stock ||
+              '',
+          );
+    const planned = await planFor(
+      before,
+      String(product.id),
+      targetUnit,
+      input,
+    );
+    if (
+      targetUnit === String(resolved.barcode.qu_id) &&
+      Math.abs(
+        Number(planned.factor) * Number(resolved.pendingConversion.factor) - 1,
+      ) > 1e-8
+    )
+      throw Error(
+        'Barcode und Produkttyp widersprechen sich. Nicht zuordnen oder Umrechnung kontrolliert klären.',
+      );
+  }
+  let createdAssignment = false;
+  if (selected === '__new') {
+    const created = await typeAction(
+      { ...input, action: 'createAssign', productId: product.id },
+      before,
+      true,
+    );
+    selected = created.id!;
+    createdAssignment = true;
+    before = await shopping();
+  }
+  if (existing && selected !== existing)
+    throw Error('Produkttyp wurde geändert. Bitte neu scannen.');
+  if (!existing && selected && !createdAssignment) {
+    await typeAction(
+      {
+        action: 'assign',
+        id: product.id,
+        previous: '',
+        parentId: selected,
+        factor: input.factor,
+        proof: input.proof,
+        barcode: input.barcode,
+      },
+      before,
+      true,
+    );
     before = await shopping();
   }
   const parentId = existing || selected;
@@ -91,14 +143,64 @@ export async function purchase(input: Record<string, unknown>) {
       resolved.stockAmount * factor,
     ),
   });
-  const booked = await add({
-    productId: product.id,
-    requireReceipt: true,
-    amount: resolved.barcode.amount,
-    unit: resolved.barcode.qu_id,
-    location: input.location,
-    expiry: input.expiry,
+  if (resolved.pendingConversion) {
+    const effective = await grocy<import('#lib/types.js').Conversion[]>(
+      'objects/quantity_unit_conversions_resolved',
+    );
+    const from = String(resolved.barcode.qu_id),
+      to = String(product.qu_id_stock);
+    const present = effective.some(
+      (c) =>
+        (!c.product_id || String(c.product_id) === String(product.id)) &&
+        ((String(c.from_qu_id) === from && String(c.to_qu_id) === to) ||
+          (String(c.from_qu_id) === to && String(c.to_qu_id) === from)),
+    );
+    if (present) {
+      if (
+        explicitAmount(
+          Number(resolved.barcode.amount),
+          String(resolved.barcode.qu_id),
+          product,
+          effective,
+          before.units,
+        ) !== resolved.stockAmount
+      )
+        throw Error('Paketumrechnung hat sich geändert.');
+    } else {
+      await grocy(
+        'objects/quantity_unit_conversions',
+        'POST',
+        resolved.pendingConversion,
+      );
+      const verified = await grocy<import('#lib/types.js').Conversion[]>(
+        'objects/quantity_unit_conversions_resolved',
+      );
+      if (
+        explicitAmount(
+          Number(resolved.barcode.amount),
+          String(resolved.barcode.qu_id),
+          product,
+          verified,
+          before.units,
+        ) !== resolved.stockAmount
+      )
+        throw Error('Paketumrechnung nicht bestätigt.');
+    }
+  }
+  const receipt = await grocy('stock/products/' + product.id + '/add', 'POST', {
+    amount: resolved.stockAmount,
+    best_before_date: due,
+    location_id: String(input.location),
+    stock_label_type: 0,
   });
+  const booked = {
+    amount: receiptAmount(
+      receipt,
+      String(product.id),
+      resolved.stockAmount,
+      'purchase',
+    ),
+  };
   if (parentId) await fulfill(parentId, booked.amount * factor, before);
   return {
     message: `${product.name}: Einlagerung gebucht (eine Packung).`,
@@ -167,20 +269,13 @@ export async function confirmedConsume(code: string) {
 
 export async function packageMetadata(code: string) {
   const { lookup } = await import('./workflows');
-  const result = await lookup(code);
-  if (result.known) {
-    const units = await grocy<import('#lib/types.js').Unit[]>(
-      'objects/quantity_units',
-    );
-    explicitAmount(
-      Number(result.barcode.amount),
-      String(result.barcode.qu_id),
-      result.details.product,
-      result.conversions,
-      units,
-    );
-    return result;
+  try {
+    return { known: true as const, ...(await resolvePackage(code)) };
+  } catch (e) {
+    if (!unknownBarcode(e)) throw e;
   }
+  const result = await lookup(code);
+  if (result.known) return result;
   const { packageSize, packageUnit } = await import('#lib/v03.js');
   const suggestion = result.suggestion;
   let size = packageSize(suggestion.__package_quantity);
@@ -195,7 +290,7 @@ export async function packageMetadata(code: string) {
           const response = await request(
             `https://world.openfoodfacts.org/api/v2/product/${code}.json?fields=product_name_de,product_name,quantity,product_quantity,product_quantity_unit,image_front_url`,
             {
-              headers: { 'User-Agent': 'GrocyFlow/0.3.0-rc.1' },
+              headers: { 'User-Agent': 'GrocyFlow/0.3.0-rc.2' },
               redirect: 'error',
               signal: AbortSignal.timeout(8000),
             },

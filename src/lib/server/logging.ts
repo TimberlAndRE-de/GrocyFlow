@@ -97,6 +97,10 @@ export function requestOperation(path: string): Operation {
   const actions: Record<string, Operation> = {
     '/': 'stock.refresh',
     '/api/stock': 'stock.refresh',
+    '/api/batch-consume': 'stock.consume',
+    '/api/batch': 'batch.load',
+    '/api/conversion': 'type.change',
+    '/api/stock-demand': 'shopping.sync',
     '/api/entries': 'batch.load',
     '/api/lookup': 'barcode.lookup',
     '/api/create': 'product.create',
@@ -127,6 +131,10 @@ export function frontendRoute(path: string): string {
     '/api/operation',
     '/api/shopping',
     '/api/types',
+    '/api/conversion',
+    '/api/batch',
+    '/api/batch-consume',
+    '/api/stock-demand',
   ].includes(path)
     ? path
     : '/unclassified';
@@ -216,6 +224,13 @@ export async function withOperation<T>(
   });
 }
 const steps = [
+  'conversion.plan',
+  'journal.append',
+  'type.preflight',
+  'type.persist',
+  'shopping.snapshot',
+  'shopping.reconcile',
+  'batch.consume',
   'master.data',
   'barcode.resolve',
   'barcode.lookup',
@@ -229,6 +244,46 @@ const steps = [
   'stock.refresh',
   'batch.load',
 ] as const;
+// Separate explicit opt-in. Never accept arbitrary objects or request headers here.
+export function productDiagnostic(fields: Record<string, unknown>) {
+  if (env.GROCYFLOW_PRODUCT_DIAGNOSTICS !== 'true') return;
+  const keys = [
+    'barcode',
+    'name',
+    'quantity',
+    'product_quantity',
+    'product_quantity_unit',
+    'package_amount',
+    'package_unit',
+    'stock_unit',
+    'parent_unit',
+    'factor',
+    'source',
+    'assumption',
+    'rejection',
+  ];
+  const safe = Object.fromEntries(
+    Object.entries(fields)
+      .filter(
+        ([k, v]) =>
+          keys.includes(k) && (typeof v === 'string' || typeof v === 'number'),
+      )
+      .map(([k, v]) => [k, typeof v === 'string' ? v.slice(0, 300) : v]),
+  );
+  try {
+    console.log(
+      JSON.stringify({
+        timestamp: new Date().toISOString(),
+        level: 'info',
+        event: 'product.diagnostic',
+        correlation_id: contexts.getStore()?.correlationId,
+        ...safe,
+      }),
+    );
+  } catch {
+    /* Diagnostics never fail business operations. */
+  }
+}
 export async function step<T>(
   name: (typeof steps)[number],
   work: () => Promise<T>,

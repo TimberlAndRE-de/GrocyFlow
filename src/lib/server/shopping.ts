@@ -1,4 +1,6 @@
-﻿import { createHash, randomUUID } from 'node:crypto';
+import { planFor } from './conversion';
+import { step } from './logging';
+import { createHash, randomUUID } from 'node:crypto';
 import { grocy, rawGrocy } from './grocy';
 import { config } from './config';
 import {
@@ -27,7 +29,7 @@ import type { Conversion, Unit } from '#lib/types.js';
 export interface ShoppingSnapshot {
   products: TypedProduct[];
   conversions: Conversion[];
-  rawConversions: Conversion[];
+
   units: Unit[];
   rows: NativeRow[];
   missing: { id: string; amount_missing: number | string }[];
@@ -154,20 +156,21 @@ function readState(row: NativeRow): Demand | null {
   return d;
 }
 export async function shopping(): Promise<ShoppingSnapshot> {
+  return step('shopping.snapshot', shoppingRead);
+}
+async function shoppingRead(): Promise<ShoppingSnapshot> {
   const c = settings();
-  const [products, conversions, rows, volatile, units, rawConversions] =
-    await Promise.all([
-      grocy<TypedProduct[]>('objects/products'),
-      grocy<Conversion[]>('objects/quantity_unit_conversions_resolved'),
-      grocy<NativeRow[]>(
-        'objects/shopping_list?query%5B%5D=shopping_list_id%3D' + c.listId,
-      ),
-      grocy<{
-        missing_products: { id: string; amount_missing: number | string }[];
-      }>('stock/volatile'),
-      grocy<Unit[]>('objects/quantity_units'),
-      grocy<Conversion[]>('objects/quantity_unit_conversions'),
-    ]);
+  const [products, conversions, rows, volatile, units] = await Promise.all([
+    grocy<TypedProduct[]>('objects/products'),
+    grocy<Conversion[]>('objects/quantity_unit_conversions_resolved'),
+    grocy<NativeRow[]>(
+      'objects/shopping_list?query%5B%5D=shopping_list_id%3D' + c.listId,
+    ),
+    grocy<{
+      missing_products: { id: string; amount_missing: number | string }[];
+    }>('stock/volatile'),
+    grocy<Unit[]>('objects/quantity_units'),
+  ]);
   if (rows.some((r) => String(r.shopping_list_id) !== c.listId))
     throw Error('Einkaufslisten-Zuordnung unerwartet.');
   const history = journal(rows, c.metadataSecret, c.listId);
@@ -275,7 +278,6 @@ export async function shopping(): Promise<ShoppingSnapshot> {
   return {
     products,
     conversions,
-    rawConversions,
     units,
     rows,
     missing: volatile.missing_products,
@@ -522,6 +524,9 @@ export async function shoppingAction(input: Record<string, unknown>) {
   throw Error('Ungültige Einkaufsaktion.');
 }
 export async function reconcile() {
+  return step('shopping.reconcile', reconcileRead);
+}
+async function reconcileRead() {
   const s = await shopping();
   for (const row of s.rows) {
     if (row.note?.startsWith(JOURNAL_PREFIX)) continue;
@@ -546,6 +551,7 @@ export async function reconcile() {
       await grocy('objects/shopping_list/' + row.id, 'PUT', { amount });
     }
   }
+  return s;
 }
 export async function fulfill(
   parentId: string,
@@ -563,16 +569,37 @@ export async function fulfill(
   }
   await reconcile();
 }
-export async function typeAction(input: Record<string, unknown>) {
-  const s = await shopping();
-  if (input.action === 'create') {
+export async function typeAction(
+  input: Record<string, unknown>,
+  snapshot?: ShoppingSnapshot,
+  deferReconcile = false,
+): Promise<{ id?: string }> {
+  const s = snapshot || (await shopping());
+  if (input.action === 'create' || input.action === 'createAssign') {
     const name = typeof input.name === 'string' ? input.name.trim() : '';
     if (!name || name.length > 200) throw Error('Typname fehlt.');
     const unit = String(input.unit);
-    const units = await grocy<{ id: string }[]>('objects/quantity_units');
+    const units = s.units;
     if (!units.some((u) => String(u.id) === unit))
       throw Error('Ungültige Einheit.');
-    const locations = await grocy<{ id: string }[]>('objects/locations');
+    const child = s.products.find(
+      (p) => String(p.id) === String(input.productId),
+    );
+    if (input.action === 'createAssign' && !child)
+      throw Error('Produkt nicht gefunden.');
+    if (input.action === 'createAssign') {
+      if (
+        !child ||
+        virtual(child) ||
+        String(input.previous || '') !== String(child.parent_product_id || '')
+      )
+        throw Error('Produktzuordnung wurde geändert. Bitte neu öffnen.');
+      flatChild(child!, s.products);
+      await planFor(s, String(child!.id), unit, input);
+    }
+    const locations = child
+      ? [{ id: child.location_id }]
+      : await grocy<{ id: string }[]>('objects/locations');
     if (!locations.length) throw Error('Kein Lagerort vorhanden.');
     const result = await grocy<{ created_object_id: string }>(
       'objects/products',
@@ -589,7 +616,34 @@ export async function typeAction(input: Record<string, unknown>) {
         min_stock_amount: nonnegative(input.minimum || 0),
       },
     );
-    return { id: String(result.created_object_id) };
+    const created = {
+      id: String(result.created_object_id),
+      name,
+      location_id: String(locations[0].id),
+      qu_id_stock: unit,
+      qu_id_purchase: unit,
+      qu_id_consume: unit,
+      no_own_stock: 1,
+      cumulate_min_stock_amount_of_sub_products: 1,
+      min_stock_amount: nonnegative(input.minimum || 0),
+    };
+    if (input.action === 'createAssign')
+      await typeAction(
+        {
+          ...input,
+          action: 'assign',
+          id: child!.id,
+          previous: child!.parent_product_id || '',
+          parentId: created.id,
+        },
+        {
+          ...s,
+          products: [...s.products, created],
+          types: [...s.types, created],
+        },
+        deferReconcile,
+      );
+    return { id: created.id };
   }
   if (input.action === 'minimum') {
     const parent = s.types.find((p) => String(p.id) === String(input.id));
@@ -631,53 +685,45 @@ export async function typeAction(input: Record<string, unknown>) {
           parentFactor(other, parent, s.conversions),
         );
       }
-      if (input.factor != null && input.factor !== '') {
-        const factor = nonnegative(input.factor);
-        if (factor <= 0) throw Error('Umrechnungsfaktor muss positiv sein.');
-        compatible(
-          String(child.qu_id_stock),
-          String(parent.qu_id_stock),
-          s.units,
-          factor,
+      const decision = await planFor(
+        s,
+        String(child.id),
+        String(parent.qu_id_stock),
+        input,
+      );
+      if (
+        String(child.qu_id_stock) !== String(parent.qu_id_stock) &&
+        !['existing'].includes(decision.source)
+      ) {
+        await grocy('objects/quantity_unit_conversions', 'POST', {
+          product_id: child.id,
+          from_qu_id: child.qu_id_stock,
+          to_qu_id: parent.qu_id_stock,
+          factor: decision.factor,
+        });
+        const conversions = await grocy<Conversion[]>(
+          'objects/quantity_unit_conversions_resolved',
         );
-        const existing = s.rawConversions.filter(
-          (c) =>
-            String(c.product_id) === String(child.id) &&
-            String(c.from_qu_id) === String(child.qu_id_stock) &&
-            String(c.to_qu_id) === String(parent.qu_id_stock),
-        );
-        if (existing.length) {
-          if (existing.some((c) => Number(c.factor) !== factor))
-            throw Error('Vorhandene Umrechnung wird nicht überschrieben.');
-        } else
-          await grocy('objects/quantity_unit_conversions', 'POST', {
-            product_id: child.id,
-            from_qu_id: child.qu_id_stock,
-            to_qu_id: parent.qu_id_stock,
-            factor,
-          });
-        const refreshed = await shopping();
-        compatible(
-          String(child.qu_id_stock),
-          String(parent.qu_id_stock),
-          refreshed.units,
-          parentFactor(child, parent, refreshed.conversions),
-        );
-      } else
-        compatible(
-          String(child.qu_id_stock),
-          String(parent.qu_id_stock),
-          s.units,
-          parentFactor(child, parent, s.conversions),
-        );
+        const actual = parentFactor(child, parent, conversions);
+        if (actual !== decision.factor)
+          throw Error('Neue Umrechnung nicht bestätigt. Nicht erneut buchen.');
+      }
     }
     await grocy('objects/products/' + child.id, 'PUT', {
       parent_product_id: parentId || null,
     });
-    const verified = await shopping();
-    if (parentId && verified.invalid.includes(parentId))
-      throw Error('Zuordnung nicht bestätigt.');
-    await reconcile();
+    if (!deferReconcile) {
+      const verified = await reconcile();
+      if (parentId && verified.invalid.includes(parentId))
+        throw Error('Zuordnung nicht bestätigt.');
+      if (
+        String(
+          verified.products.find((p) => String(p.id) === String(child.id))
+            ?.parent_product_id || '',
+        ) !== parentId
+      )
+        throw Error('Produktzuordnung nicht bestätigt.');
+    }
     return {};
   }
   throw Error('Ungültige Typaktion.');

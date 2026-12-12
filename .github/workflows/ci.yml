@@ -27,6 +27,7 @@ jobs:
           docker compose --env-file .env.example -f compose.timberhome.yaml config --no-env-resolution --quiet
           docker compose --env-file .env.example -f compose.v0.2.0-rc.1.yaml config --no-env-resolution --quiet
           docker compose --env-file .env.example -f compose.v0.3.0-rc.1.yaml config --no-env-resolution --quiet
+          docker compose --env-file .env.example -f compose.v0.3.0-rc.2.yaml config --no-env-resolution --quiet
       - name: Start disposable Grocy 4.7.1
         run: |
           docker run -d --name grocyflow-v03-tests --label com.grocyflow.disposable=true --platform linux/amd64 -p 127.0.0.1:4184:80 -e TZ=Europe/Berlin lscr.io/linuxserver/grocy:4.7.1@sha256:93975fb6e86b4580ed0306160e604ef32e05779ad4462175bbc28d6da88bef81
@@ -35,6 +36,7 @@ jobs:
         run: |
           node tests/integration/grocy-recovery.mts
           node tests/integration/app-live.mts
+          node tests/integration/rc2-live.mts
         env:
           GROCY_TEST_DISPOSABLE: '1'
       - name: Remove disposable backend
@@ -51,7 +53,9 @@ jobs:
         if: always()
         with:
           name: v03-ui-screenshots
-          path: test-results/v03-*.png
+          path: |
+            test-results/v03-*.png
+            test-results/rc2-*.png
           if-no-files-found: ignore
   container:
     runs-on: ubuntu-latest

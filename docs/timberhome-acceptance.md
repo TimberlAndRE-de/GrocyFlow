@@ -80,3 +80,18 @@ Implementation is blocked before feature changes because the supported Grocy 4.7
 - [ ] Only on disposable clone: unexpected managed-row edit fails closed; unrelated fields and original native entries remain intact. Do not claim arbitrary external races are detectable.
 - [ ] Measure upstream API timings and durable-journal overhead; test stopped archival/restore before the 16,000-event cap. No speculative cache or background cleaner.
 - [ ] Record all deviations and productive operator acceptance before closing any issue. PR #7 remains draft; no merge, official release or latest tag in this assignment.
+
+## RC2 operator acceptance — not executed on TIMBERHOME
+
+- [ ] Back up Grocy and .env; preserve the existing metadata/session secrets and shopping-list ID. Resolve pending work, stop RC1, start exactly one RC2 server manually. Native writers stay disabled.
+- [ ] Expanded stock card exposes only compact ellipsis actions Zur Einkaufsliste / Produkttyp, with keyboard/touch access. Create and assign a new type there in one save, without a purchase or stock change.
+- [ ] Assigned shopping target is read-only and manual quantity shows its parent unit; unassigned product supports selection/inline creation and optional quantityless need. Confirm stock/history untouched.
+- [ ] EAN4311501166369 at stock zero stays known: one Stück barcode, Dessertsauce parent Packung, no conversion. One-package booking establishes product-specific reciprocal1 and assigns parent without checkbox, unit/package selector or237ml question; original units/history stay intact.
+- [ ] With a volume parent and no reliable OFF content, enter237ml once; verify native aggregate without stock-unit migration. Valid existing conversions take precedence; ambiguous multipacks and mass/volume conflicts do not silently default.
+- [ ] Inline purchase type can be created by submitting Einlagerung buchen. Invalid date/missing content/stale proof keeps dialog values and displays a German error inside the dialog. No partial type creation on stale existing-parent request.
+- [ ] Minus on a physical batch identifies location/date/available amount. Default one package appears only when unambiguous. No whole-batch/spoiled toggles. Partial consume changes only selected batch; depletion removes it and refreshes stock, due and shopping.
+- [ ] On disposable clone only: two dates/locations and a transferred shared stock token target the selected location; same-location ambiguous tuple, null/default token/location, stale unit/revision and overconsumption fail before booking. No FEFO fallback.
+- [ ] On disposable clone only: concurrent clients cannot overwrite type assignment or double-consume a stale batch. Lost consume reply after commit and actual restart retain durable pending block; no blind retry or duplicate demand reduction.
+- [ ] Ordinary debug logs contain no barcode/product details. Optional PRODUCT_DIAGNOSTICS=true reveals only documented bounded product fields, never credentials/cookies/headers/raw OFF. Capture step/API timings securely, then disable diagnostics; compare equivalent operations rather than new-assignment vs already-assigned purchases.
+- [ ] Android/iOS cameras, desktop keyboard, dialogs, vertical scrolling, swipe guards, light/dark mode and PWA retain prior behavior. Review synthetic screenshots separately from real-device acceptance.
+- [ ] Record productive acceptance and deviations before closing issues. No merge, official release or latest publishing in this assignment.

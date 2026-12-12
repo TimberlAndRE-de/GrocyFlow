@@ -19,3 +19,7 @@ See [ADR: exclusive Grocy backend](adr-exclusive-grocy-backend.md). The operator
 ## v0.3.0 operating extension
 
 The implementation now follows the accepted [exclusive-writer ADR](adr-exclusive-grocy-backend.md). Native virtual parents, conversions and minimum calculations supply product types; native shopping rows plus a namespaced signed userfield and immutable journal supply shared demand and durable unresolved operations. [v0.3 architecture and recovery](v0.3.0.md) describes the queue, package-allocation semantics, fixed-count bulk reads, failure boundaries and manual reconciliation. The original blocker analysis remains historical evidence and must not be interpreted as API-enforced fencing.
+
+## RC2 action and conversion extension
+
+[RC2 architecture, API evidence and limits](v0.3.0-rc.2.md): shared conversion planning for purchase and stock assignment; operator-approved product-specific single-package Stück/Packung assumption; bounded OFF evidence and signed preview validation; exact stock-token/location batch targeting. Serialized mutations, journal v3 and secrets remain compatible with RC1. Only within-request reads are reused; no inventory cache or database is introduced.

@@ -135,7 +135,7 @@ async function lookupRead(code: string) {
           const response = await request(
             `https://world.openfoodfacts.org/api/v2/product/${code}.json?fields=product_name_de,product_name,image_front_url`,
             {
-              headers: { 'User-Agent': 'GrocyFlow/0.3.0-rc.1' },
+              headers: { 'User-Agent': 'GrocyFlow/0.3.0-rc.2' },
               redirect: 'error',
               signal: AbortSignal.timeout(8000),
             },
