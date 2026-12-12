@@ -101,8 +101,11 @@ test('confirmed stock booking with failed refresh stays blocked and never rebook
   await page
     .getByRole('button', { name: 'Einlagerung buchen', exact: true })
     .click();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
   await expect(
-    page.getByText(/Einlagerung gebucht.*Abgleich fehlgeschlagen/),
+    page
+      .getByRole('main')
+      .getByText(/Einlagerung gebucht.*Abgleich fehlgeschlagen/),
   ).toBeVisible();
   await expect(
     page.getByRole('button', { name: 'Einlagern', exact: true }),
