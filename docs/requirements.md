@@ -5,3 +5,7 @@ Only three workflows: stock list across locations (image, name, total stock quan
 ## v0.2.0-rc.1 extension
 
 See [RC implementation, verification, deployment and acceptance](v0.2.0-rc.1.md) for issues #8, #9 and #10. Existing v0.1.0 booking and security requirements continue to apply. This is a draft test candidate; household acceptance remains pending.
+
+## v0.3.0 RC scope extension
+
+The accepted v0.3 issues #11–#15 extend the earlier scope with package-focused purchase, native virtual product types/minimums and shared native shopping demand. See [implemented behavior and reliability limits](v0.3.0.md) and the [exclusive-writer ADR](adr-exclusive-grocy-backend.md). Earlier release scope descriptions remain historical. Productive acceptance and issue closure are separate operator steps.

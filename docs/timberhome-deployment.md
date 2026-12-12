@@ -1,4 +1,8 @@
-# Erste TIMBERHOME-Testinstallation: 0.1.0-rc.1
+# TIMBERHOME test deployments
+
+Current candidate: **0.3.0-rc.1**. Use the [digest-pinned Dockhand Compose](../compose.v0.3.0-rc.1.yaml) and [current delivery/recovery requirements](v0.3.0.md). Stop the old writer before starting exactly one new server; new local list/metadata/exclusivity settings are required. No household installation was changed by this task. Earlier deployment records below remain historical.
+
+## Original 0.1.0-rc.1 preparation
 
 Dies bereitet den Testbetrieb vor. GrocyFlow wird hier nicht auf TIMBERHOME gestartet. Keine Produktionsfreigabe, kein Merge, kein offizieller Release v0.1.0 und kein `latest`-Tag.
 
