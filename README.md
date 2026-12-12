@@ -66,3 +66,5 @@ Die [Dockhand-Compose-Datei für v0.2.0-rc.1](compose.v0.2.0-rc.1.yaml) verwende
 ## v0.2.0-rc.1
 
 Issues #8-#10 add sanitized structured timings, persistent stock sorting and a batch-based due date tab with mobile swipe navigation. See [implementation, deployment and acceptance](docs/v0.2.0-rc.1.md). The original RC1 deployment remains available; this RC never deploys itself to TIMBERHOME.
+
+v0.3.0 RC work adds package-based purchase, native product types/minimums and shared shopping demand. See [architecture, safety and recovery](docs/v0.3.0.md). Operation requires the accepted exclusive-writer contract and the new local metadata/list settings; use the [deployment](docs/timberhome-deployment.md) and [manual acceptance checklist](docs/timberhome-acceptance.md). The running TIMBERHOME installation has not been changed.

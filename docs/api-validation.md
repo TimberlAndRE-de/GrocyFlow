@@ -25,3 +25,7 @@ Test cleanup not confirmed. Authentication of frontend on TIMBERHOME, real mobil
 ## v0.3.0 safety gate (2026-12-12)
 
 Implementation is blocked before feature changes because the supported Grocy 4.7.1 writes do not protect the required shared-list operations from silent concurrent native edits. See the [source evidence, fault models, unblocking criteria and future acceptance checklist](v0.3.0-blocker.md). Existing v0.2 behavior, timeout logging fix and deployments are preserved; no 0.3 image is published.
+
+## v0.3.0 disposable validation (2026-12-12)
+
+Additional API behavior was checked against a clean local Grocy **4.7.1** container, never household inventory. Image digest, exact scenarios and the reproducible fixture scripts are in [v0.3 validation](v0.3.0.md). Verified: zero-amount productless journal row creation; signed multiline userfield round trips; list-scoped bulk reads; immutable-event readback after simulated lost replies; actual native virtual-parent shortage calculations; product-specific piece-to-gram conversion without stock migration; unrelated fields/rows retained. Public OFF barcode 3017620422003 provided `400 g e`, numeric 400 and unit g, validating the EU suffix normalization. These checks do not establish native conditional writes or external-writer fencing. Historical counterexamples remain applicable outside the accepted ownership contract.

@@ -2,6 +2,9 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 const state = vi.hoisted(() => ({
   env: {
     GROCYFLOW_TIMEZONE: '',
+    GROCYFLOW_SHOPPING_LIST_ID: '',
+    GROCYFLOW_METADATA_SECRET: '',
+    GROCYFLOW_EXCLUSIVE_WRITER: 'false',
     GROCY_URL: 'http://grocy:80',
     GROCY_API_KEY: 'key',
     GROCYFLOW_PASSWORD: 'pw',
@@ -13,6 +16,9 @@ import { config } from '../src/lib/server/config';
 beforeEach(() =>
   Object.assign(state.env, {
     GROCYFLOW_TIMEZONE: '',
+    GROCYFLOW_SHOPPING_LIST_ID: '',
+    GROCYFLOW_METADATA_SECRET: '',
+    GROCYFLOW_EXCLUSIVE_WRITER: 'false',
     GROCY_URL: 'http://grocy:80',
     GROCY_API_KEY: 'key',
     GROCYFLOW_PASSWORD: 'pw',

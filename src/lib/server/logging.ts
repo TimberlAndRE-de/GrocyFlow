@@ -15,7 +15,9 @@ export type Operation =
   | 'product.create'
   | 'stock.add'
   | 'stock.consume'
-  | 'image.serve';
+  | 'image.serve'
+  | 'shopping.sync'
+  | 'type.change';
 type Fields = {
   route?: string;
   method?: string;
@@ -55,9 +57,17 @@ export function routeTemplate(path: string): string {
     'objects/product_barcodes',
     'objects/quantity_unit_conversions',
     'objects/products',
+    'objects/shopping_list',
+    'objects/shopping_lists',
+    'objects/userfields',
+    'objects/quantity_unit_conversions_resolved',
+    'user/settings',
+    'stock/volatile',
   ];
   if (fixed.includes(clean)) return `/api/${clean}`;
   const patterns: [RegExp, string][] = [
+    [/^objects\/shopping_list\/\d+$/, '/api/objects/shopping_list/:id'],
+    [/^userfields\/shopping_list\/\d+$/, '/api/userfields/shopping_list/:id'],
     [
       /^stock\/products\/by-barcode\/[^/]+$/,
       '/api/stock/products/by-barcode/:barcode',
@@ -90,6 +100,8 @@ export function requestOperation(path: string): Operation {
     '/api/entries': 'batch.load',
     '/api/lookup': 'barcode.lookup',
     '/api/create': 'product.create',
+    '/api/shopping': 'shopping.sync',
+    '/api/types': 'type.change',
     '/api/add': 'stock.add',
     '/api/consume': 'stock.consume',
     '/login': 'auth.login',
@@ -113,6 +125,8 @@ export function frontendRoute(path: string): string {
     '/api/add',
     '/api/consume',
     '/api/operation',
+    '/api/shopping',
+    '/api/types',
   ].includes(path)
     ? path
     : '/unclassified';
@@ -326,6 +340,8 @@ function safeField(key: string, value: unknown): boolean {
           '/api/objects/products/:id',
           '/api/objects/quantity_unit_conversions/:id',
           '/api/files/productpictures/:file',
+          '/api/objects/shopping_list/:id',
+          '/api/userfields/shopping_list/:id',
           ...['add', 'consume', 'entries'].map(
             (a) => '/api/stock/products/:id/' + a,
           ),

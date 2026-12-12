@@ -1,13 +1,23 @@
 import { error, json, type RequestHandler } from '@sveltejs/kit';
+import {
+  mutate,
+  shopping,
+  shoppingAction,
+  typeAction,
+  publicShopping,
+} from '#lib/server/shopping.js';
+import { serialize, PendingMutation } from '#lib/server/journal.js';
+import {
+  purchase,
+  confirmedConsume,
+  packageMetadata,
+  createPackagedProduct,
+} from '#lib/server/purchase.js';
 import { operations } from '#lib/server/operations.js';
 import {
-  add,
   barcode,
-  consume,
-  createProduct,
   entries,
   inventory,
-  lookup,
   PartialCreationError,
 } from '#lib/server/workflows.js';
 import { GrocyError } from '#lib/server/grocy.js';
@@ -18,15 +28,24 @@ export const GET: RequestHandler = async ({ params, url, locals }) => {
       return json({ operation: operations.issue(locals.sessionId) });
     if (params.action === 'entries')
       return json(await entries(url.searchParams.get('id') ?? ''));
+    if (params.action === 'shopping')
+      return json(
+        await serialize(async () => publicShopping(await shopping())),
+      );
     if (params.action === 'lookup')
-      return json(await lookup(barcode(url.searchParams.get('barcode'))));
+      return json(
+        await packageMetadata(barcode(url.searchParams.get('barcode'))),
+      );
   } catch (e) {
     return failure(e);
   }
   error(404);
 };
 export const POST: RequestHandler = async ({ params, request, locals }) => {
-  if (!params.action || !['add', 'consume', 'create'].includes(params.action))
+  if (
+    !params.action ||
+    !['add', 'consume', 'create', 'shopping', 'types'].includes(params.action)
+  )
     error(404);
   if (!request.headers.get('content-type')?.startsWith('application/json'))
     error(415);
@@ -36,15 +55,28 @@ export const POST: RequestHandler = async ({ params, request, locals }) => {
     const input = JSON.parse(text);
     if (!input || typeof input !== 'object' || Array.isArray(input)) error(400);
     operations.claim(input.operation, locals.sessionId);
-    if (params.action === 'consume')
-      return json(await consume(barcode(input.barcode)));
-    if (params.action === 'add') return json(await add(input));
-    return json(await createProduct(input));
+    const action = params.action;
+    return json(
+      await mutate(input.operation, action, async () => {
+        if (action === 'consume')
+          return confirmedConsume(barcode(input.barcode));
+        if (action === 'add') return purchase(input);
+        if (action === 'create') return createPackagedProduct(input);
+        if (action === 'types') return typeAction(input);
+        await shoppingAction(input);
+        return { message: 'Einkaufsliste aktualisiert.' };
+      }),
+    );
   } catch (e) {
     return failure(e);
   }
 };
 function failure(e: unknown) {
+  if (e instanceof PendingMutation)
+    return json(
+      { message: e.message, uncertain: true, stockConfirmed: e.confirmedStock },
+      { status: 409 },
+    );
   if (e instanceof PartialCreationError)
     return json(
       {

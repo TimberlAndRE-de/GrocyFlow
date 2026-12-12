@@ -35,5 +35,8 @@ export function config() {
     password: GROCYFLOW_PASSWORD,
     secret: GROCYFLOW_SESSION_SECRET,
     timezone,
+    metadataSecret: env.GROCYFLOW_METADATA_SECRET || '',
+    listId: env.GROCYFLOW_SHOPPING_LIST_ID || '',
+    exclusive: env.GROCYFLOW_EXCLUSIVE_WRITER === 'true',
   };
 }

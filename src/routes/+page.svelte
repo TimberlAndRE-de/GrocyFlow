@@ -7,6 +7,8 @@
   } from '#lib/browser-timing.js';
   import { onMount } from 'svelte';
   import { fly } from 'svelte/transition';
+  import ShoppingView from '#lib/components/ShoppingView.svelte';
+  import { typeSuggestion } from '#lib/v03.js';
   import DueView from '#lib/components/DueView.svelte';
   import {
     sortStock,
@@ -40,22 +42,37 @@
   let message = $state('');
   let failed = $state(false);
   let busy = $state(false);
+  const writeBlocked = $derived(
+    !!data.shoppingError || data.shopping.pending.length > 0,
+  );
   let mode = $state<'add' | 'consume'>('add');
   let scanner = $state(false);
   let addOpen = $state(false);
   let createOpen = $state(false);
   let code = $state('');
   let product = $state<Details | null>(null);
-  let amount = $state(1);
   let unit = $state('');
   let location = $state('');
   let date = $state('');
   let suggestion = $state<Suggestion>({});
   let name = $state('');
-  let purchaseUnit = $state('');
-  let factor = $state(1);
   let sorting = $state<SortMode>('name-asc');
-  let tab = $state<'stock' | 'due'>('stock');
+  let tab = $state<'stock' | 'due' | 'shopping'>('stock');
+  let shoppingDialogOpen = $state(false);
+  let typeOpen = $state(false);
+  let typeTarget = $state<import('#lib/v03.js').TypedProduct | null>(null);
+  let parentId = $state('');
+  let contextType = $state('');
+  let confirmType = $state(false);
+  let packageAmount = $state(1);
+  let newPackageAmount = $state<number | undefined>(undefined);
+  let autoBase = $state('');
+  let newTypeName = $state('');
+  let newTypeUnit = $state('');
+  let newTypeMinimum = $state(0);
+  let editMinimum = $state(0);
+  let manageType = $state('');
+  let linkFactor = $state('');
   let reduced = $state(true);
   let today = $state('');
   const currentDay = $derived(today || data.today);
@@ -68,7 +85,9 @@
     }
   });
   let gesture: ReturnType<typeof beginGesture> = null;
-  const blocked = $derived(busy || scanner || addOpen || createOpen);
+  const blocked = $derived(
+    busy || scanner || addOpen || createOpen || shoppingDialogOpen || typeOpen,
+  );
   const dates = $derived(earliestByProduct(data.batches));
   const rows = $derived(
     dueBatches(data.stock, data.batches, currentDay, search),
@@ -93,20 +112,23 @@
       const changed = next !== (today || data.today);
       today = next;
       if (changed) {
-        if (blocked) pendingRollover = true;
-        else void refresh();
+        pendingRollover = true;
       }
       if (document.visibilityState === 'visible')
         timer = setTimeout(rollover, untilNextDay(Date.now(), data.timezone));
     };
     rollover();
-    document.addEventListener('visibilitychange', rollover);
-    window.addEventListener('pageshow', rollover);
+    const resume = () => {
+      rollover();
+      if (document.visibilityState === 'visible') pendingRollover = true;
+    };
+    document.addEventListener('visibilitychange', resume);
+    window.addEventListener('pageshow', resume);
     return () => {
       clearTimeout(timer);
       media.removeEventListener('change', motion);
-      document.removeEventListener('visibilitychange', rollover);
-      window.removeEventListener('pageshow', rollover);
+      document.removeEventListener('visibilitychange', resume);
+      window.removeEventListener('pageshow', resume);
     };
   });
   function selectSort(value: string) {
@@ -117,22 +139,24 @@
       /* Optional preference. */
     }
   }
-  function selectTab(next: 'stock' | 'due') {
+  function selectTab(next: 'stock' | 'due' | 'shopping') {
     if (!blocked && !document.querySelector('[role=dialog]')) tab = next;
   }
   function tabKey(event: KeyboardEvent) {
-    const next =
-      event.key === 'ArrowRight' || event.key === 'End'
-        ? 'due'
-        : event.key === 'ArrowLeft' || event.key === 'Home'
-          ? 'stock'
-          : null;
+    const tabs = ['stock', 'due', 'shopping'] as const;
+    const index = tabs.indexOf(tab);
+    let next: (typeof tabs)[number] | null = null;
+    if (event.key === 'ArrowRight') next = tabs[(index + 1) % 3];
+    if (event.key === 'ArrowLeft') next = tabs[(index + 2) % 3];
+    if (event.key === 'Home') next = 'stock';
+    if (event.key === 'End') next = 'shopping';
     if (next) {
       event.preventDefault();
       selectTab(next);
       document.getElementById('tab-' + next)?.focus();
     }
   }
+
   function pointerStart(event: PointerEvent) {
     if (event.pointerType !== 'touch') return;
     if (!event.isPrimary) {
@@ -165,7 +189,9 @@
       : null;
     gesture = null;
     if (direction === 'left' && tab === 'stock') selectTab('due');
-    if (direction === 'right' && tab === 'due') selectTab('stock');
+    else if (direction === 'left' && tab === 'due') selectTab('shopping');
+    if (direction === 'right' && tab === 'shopping') selectTab('due');
+    else if (direction === 'right' && tab === 'due') selectTab('stock');
   }
 
   let imageErrors = $state<Record<string, boolean>>({});
@@ -280,9 +306,10 @@
       refreshAll(),
     );
   }
-  async function start(next: 'add' | 'consume') {
-    if (busy) return;
+  async function start(next: 'add' | 'consume', context = '') {
+    if (busy || writeBlocked) return;
     mode = next;
+    contextType = context;
     notice('');
     scanner = true;
   }
@@ -308,20 +335,37 @@
         const result = await api(`lookup?barcode=${encodeURIComponent(code)}`);
         if (result.known) {
           product = result.details;
-          amount = Number(result.barcode.amount);
+          packageAmount = Number(result.stockAmount);
+          parentId = String(
+            result.details.product.parent_product_id ||
+              contextType ||
+              typeSuggestion(
+                result.details.product.name,
+                data.shopping.types,
+              ) ||
+              '',
+          );
+          confirmType = false;
           unit = String(result.barcode.qu_id);
           location = String(result.details.product.location_id);
           date = '';
           addOpen = true;
         } else {
           suggestion = result.suggestion;
+          autoBase = result.package?.unit || '';
+          newPackageAmount = result.package
+            ? Number(result.package.amount)
+            : undefined;
           name = suggestion.name || '';
           location = String(
             suggestion.location_id || data.locations[0]?.id || '',
           );
           unit = String(suggestion.qu_id_stock || data.units[0]?.id || '');
-          purchaseUnit = String(suggestion.qu_id_purchase || unit);
-          factor = Number(suggestion.__qu_factor_purchase_to_stock || 1);
+          if (result.package) {
+            unit = String(
+              result.package.unitId || 'auto:' + result.package.unit,
+            );
+          }
           createOpen = true;
           if (result.warning) notice(result.warning);
         }
@@ -347,8 +391,11 @@
       const result = await api('add', {
         operation,
         productId: product.product.id,
-        amount,
-        unit,
+        stockUnit: product.product.qu_id_stock,
+        barcode: code,
+        packageAmount,
+        parentId,
+        confirmType,
         location,
         expiry: date,
       });
@@ -376,8 +423,9 @@
         barcode: code,
         name,
         unit,
-        purchaseUnit,
-        factor,
+        purchaseUnit: unit,
+        factor: 1,
+        packageAmount: newPackageAmount,
         location,
         imageUrl: suggestion.__image_url,
       });
@@ -390,9 +438,17 @@
           `Produkt ${result.productId} angelegt; bitte Barcode in Grocy prüfen.`,
         );
       product = known.details;
-      amount = Number(known.barcode.amount);
+      packageAmount = Number(known.stockAmount);
+      parentId = String(
+        known.details.product.parent_product_id ||
+          contextType ||
+          typeSuggestion(known.details.product.name, data.shopping.types) ||
+          '',
+      );
+      confirmType = false;
       unit = String(known.barcode.qu_id);
       date = '';
+      await refresh();
       operation = (await api('operation')).operation;
       addOpen = true;
     } catch (e) {
@@ -403,6 +459,84 @@
       busy = false;
       creating = false;
     }
+  }
+  async function change(path: string, input: Record<string, unknown>) {
+    if (busy || writeBlocked) return;
+    busy = true;
+    try {
+      const token = (await api('operation')).operation;
+      const result = await api(path, { ...input, operation: token });
+      notice(result.message || 'Gespeichert.');
+      return result;
+    } catch (e) {
+      browserFailed();
+      notice((e as Error).message, true);
+    } finally {
+      try {
+        await refresh();
+      } finally {
+        busy = false;
+      }
+    }
+  }
+  async function shoppingChange(input: Record<string, unknown>) {
+    await change('shopping', input);
+  }
+  function openTypes(
+    product: import('#lib/v03.js').TypedProduct | null = null,
+  ) {
+    typeTarget = product;
+    manageType = String(
+      product
+        ? product.parent_product_id ||
+            typeSuggestion(product.name, data.shopping.types) ||
+            ''
+        : data.shopping.types[0]?.id || '',
+    );
+    editMinimum = Number(
+      data.shopping.types.find((t) => String(t.id) === manageType)
+        ?.min_stock_amount || 0,
+    );
+    newTypeMinimum = 0;
+    linkFactor = '';
+    typeOpen = true;
+  }
+  async function createType() {
+    const result = await change('types', {
+      action: 'create',
+      name: newTypeName,
+      unit: newTypeUnit,
+      minimum: newTypeMinimum,
+    });
+    if (result) {
+      parentId = result.id;
+      manageType = result.id;
+      editMinimum = newTypeMinimum;
+      newTypeName = '';
+    }
+  }
+  async function saveType() {
+    if (typeTarget) {
+      await change('types', {
+        action: 'assign',
+        id: typeTarget.id,
+        previous: typeTarget.parent_product_id || '',
+        parentId: manageType,
+        factor: linkFactor,
+      });
+    } else {
+      const selected = data.shopping.types.find(
+        (t) => String(t.id) === manageType,
+      );
+      if (selected)
+        await change('types', {
+          action: 'minimum',
+          id: selected.id,
+          previous: selected.min_stock_amount || 0,
+          minimum: editMinimum,
+        });
+    }
+    typeOpen = false;
   }
   function toggleTheme() {
     const dark = document.documentElement.classList.toggle('dark');
@@ -442,12 +576,16 @@
       aria-label="Bestand aktualisieren"><RefreshCw size={21} /></button
     >
   </div>
+  {#if writeBlocked}<p class="notice error mb-4" role="alert">
+      Änderungen sind gesperrt. Konfiguration oder offene Vorgänge prüfen; nicht
+      erneut buchen.
+    </p>{/if}
   <div
     role="tablist"
     aria-label="Bestandsansichten"
-    class="view-tabs mb-5 grid grid-cols-2 gap-2"
+    class="view-tabs mb-5 grid grid-cols-3 gap-1"
   >
-    {#each [{ id: 'stock', label: 'Bestand' }, { id: 'due', label: 'Fälligkeit' }] as view (view.id)}
+    {#each [{ id: 'stock', label: 'Bestand' }, { id: 'due', label: 'Fälligkeit' }, { id: 'shopping', label: 'Einkaufsliste' }] as view (view.id)}
       <button
         role="tab"
         id={'tab-' + view.id}
@@ -455,7 +593,7 @@
         aria-selected={tab === view.id}
         tabindex={tab === view.id ? 0 : -1}
         disabled={blocked}
-        onclick={() => selectTab(view.id as 'stock' | 'due')}
+        onclick={() => selectTab(view.id as 'stock' | 'due' | 'shopping')}
         onkeydown={tabKey}>{view.label}</button
       >
     {/each}
@@ -511,6 +649,38 @@
                 {rows}
                 units={data.units}
                 locations={data.locations}
+              />{/if}
+          {:else if tab === 'shopping'}
+            {#if data.shoppingError}<p class="notice error" role="alert">
+                {data.shoppingError}
+              </p>{:else}
+              {#if data.shopping.pending.length}<p
+                  class="notice error"
+                  role="alert"
+                >
+                  Offener Vorgang: Änderungen sind gesperrt. Wartung
+                  erforderlich. Nicht erneut buchen.
+                </p>{/if}
+              {#if data.shopping.invalid.length}<p
+                  class="notice error"
+                  role="alert"
+                >
+                  Einige Produkttypen haben ungültige Umrechnungen. Ihr
+                  Mindestbedarf wird nicht angezeigt.
+                </p>{/if}
+              <ShoppingView
+                items={data.shopping.items}
+                types={data.shopping.types}
+                units={data.units}
+                revision={data.shopping.revision}
+                {busy}
+                {search}
+                onchange={shoppingChange}
+                onbuy={(id) => start('add', id)}
+                ontypes={() => {
+                  openTypes();
+                }}
+                bind:dialogOpen={shoppingDialogOpen}
               />{/if}
           {:else}
             <label class="mb-4 block"
@@ -582,6 +752,15 @@
                       ></span
                     ><ChevronDown size={17} class="muted shrink-0" />
                   </summary>
+                  <div class="flex justify-end px-3 pb-2">
+                    <button
+                      class="icon-button px-2 text-sm"
+                      disabled={busy}
+                      aria-label={'Produkttyp für ' + item.product.name}
+                      onclick={() => openTypes(item.product)}
+                      >⋯ Produkttyp</button
+                    >
+                  </div>
                   <div class="border-t border-emerald-900/10 px-4 py-3">
                     <h3 class="mb-2 text-sm font-semibold">
                       Chargen & Lagerorte
@@ -628,7 +807,7 @@
   <Button
     variant="destructive"
     class="min-h-14 flex-1 rounded-2xl px-3 text-sm shadow-lg sm:text-base"
-    disabled={busy}
+    disabled={busy || writeBlocked}
     onclick={() => start('consume')}><Minus size={24} />Verbrauchen</Button
   >
   <Button
@@ -656,24 +835,53 @@
     }}
     class="grid gap-4"
   >
-    <div class="grid grid-cols-2 gap-3">
-      <label
-        >Menge<input
-          type="number"
-          min="0.000001"
-          max="1000000000"
-          step="any"
-          bind:value={amount}
-          required
-        /></label
-      ><label
-        >Einheit<select bind:value={unit} required
-          >{#each data.units as u (u.id)}<option value={String(u.id)}
-              >{u.name}</option
-            >{/each}</select
+    <p class="notice">
+      Eine Packung · {packageAmount.toLocaleString('de-DE')}
+      {unitName(String(product?.product.qu_id_stock || ''))}
+    </p>
+    {#if product?.product.parent_product_id}<p class="text-sm">
+        Produkttyp: {data.shopping.types.find(
+          (t) => String(t.id) === String(product?.product.parent_product_id),
+        )?.name || 'Zuordnung prüfen'}
+      </p>
+    {:else}<label
+        >Produkttyp<select bind:value={parentId}
+          ><option value="">Nicht zugeordnet</option
+          >{#each data.shopping.types as t (t.id)}<option value={String(t.id)}
+              >{t.name}</option
+            >{/each}<option value="__new">Neuen Produkttyp anlegen</option
+          ></select
         ></label
       >
-    </div>
+      {#if parentId === '__new'}<label
+          >Typname<input bind:value={newTypeName} maxlength="200" /></label
+        ><label
+          >Einheit<select bind:value={newTypeUnit}
+            ><option value="" disabled>Bitte wählen</option
+            >{#each data.units as u (u.id)}<option value={String(u.id)}
+                >{u.name}</option
+              >{/each}</select
+          ></label
+        ><label
+          >Mindestbestand (optional)<input
+            type="number"
+            min="0"
+            step="any"
+            bind:value={newTypeMinimum}
+          /></label
+        ><Button
+          type="button"
+          disabled={busy || !newTypeName || !newTypeUnit}
+          onclick={createType}>Typ anlegen</Button
+        >
+      {:else if parentId}<label class="flex items-center gap-2 text-sm"
+          ><input
+            class="h-5 w-5"
+            type="checkbox"
+            bind:checked={confirmType}
+            required
+          />Diesen Produkttyp zuordnen</label
+        >{/if}{/if}
     <label
       >Mindesthaltbarkeit <span class="muted">(optional)</span><input
         bind:value={date}
@@ -690,7 +898,9 @@
           >{/each}</select
       ></label
     >
-    <Button type="submit" disabled={busy}>Einlagerung buchen</Button>
+    <Button type="submit" disabled={busy || parentId === '__new'}
+      >Einlagerung buchen</Button
+    >
   </form>
 </Modal>
 <Modal bind:open={createOpen} title="Neues Produkt" {busy}>
@@ -710,27 +920,25 @@
     >
     <label
       >Bestandseinheit<select bind:value={unit} required
-        >{#each data.units as u (u.id)}<option value={String(u.id)}
+        >{#if autoBase}<option value={'auto:' + autoBase}
+            >{autoBase} (bei Bedarf neu anlegen)</option
+          >{/if}{#each data.units as u (u.id)}<option value={String(u.id)}
             >{u.name}</option
           >{/each}</select
       ></label
     >
     <label
-      >Barcode- / Einkaufseinheit<select bind:value={purchaseUnit} required
-        >{#each data.units as u (u.id)}<option value={String(u.id)}
-            >{u.name}</option
-          >{/each}</select
-      ></label
+      >Inhalt einer Packung<input
+        type="number"
+        min="0.000001"
+        step="any"
+        bind:value={newPackageAmount}
+        required
+      /></label
     >
-    {#if unit !== purchaseUnit}<label
-        >{unitName(unit)} je Barcode-Einheit<input
-          type="number"
-          min="0.000001"
-          step="any"
-          bind:value={factor}
-          required
-        /></label
-      >{/if}
+    <p class="muted text-sm">
+      Einmalig prüfen. Jeder Scan bucht danach genau diesen Packungsinhalt.
+    </p>
     <label
       >Standard-Lagerort<select bind:value={location} required
         >{#each data.locations as l (l.id)}<option value={String(l.id)}
@@ -751,4 +959,87 @@
       >Produkt anlegen</Button
     >
   </form>
+</Modal>
+
+<Modal
+  bind:open={typeOpen}
+  title={typeTarget ? 'Produkttyp zuordnen' : 'Produkttypen'}
+  {busy}
+>
+  <form
+    class="grid gap-4"
+    onsubmit={(e) => {
+      e.preventDefault();
+      saveType();
+    }}
+  >
+    <label
+      >Produkttyp<select
+        bind:value={manageType}
+        onchange={() => {
+          editMinimum = Number(
+            data.shopping.types.find((t) => String(t.id) === manageType)
+              ?.min_stock_amount || 0,
+          );
+        }}
+        ><option value="">Nicht zugeordnet</option
+        >{#each data.shopping.types as t (t.id)}<option value={String(t.id)}
+            >{t.name}</option
+          >{/each}</select
+      ></label
+    >
+    {#if typeTarget}{@const target = data.shopping.types.find(
+        (t) => String(t.id) === manageType,
+      )}{#if target && String(target.qu_id_stock) !== String(typeTarget.qu_id_stock)}<label
+          >{unitName(target.qu_id_stock)} je {unitName(typeTarget.qu_id_stock)} (nur
+          falls eine Umrechnung fehlt)<input
+            type="number"
+            min="0.000001"
+            step="any"
+            bind:value={linkFactor}
+          /></label
+        >
+        <p class="muted text-sm">
+          Nur ausdrücklich bestätigte, kompatible Umrechnungen. Bestand und
+          Historie bleiben in ihrer Einheit.
+        </p>{/if}
+    {:else if manageType}<label
+        >Mindestbestand in {unitName(
+          String(
+            data.shopping.types.find((t) => String(t.id) === manageType)
+              ?.qu_id_stock || '',
+          ),
+        )}<input
+          type="number"
+          min="0"
+          step="any"
+          bind:value={editMinimum}
+        /></label
+      >{/if}
+    <Button type="submit" disabled={busy}>Speichern</Button>
+  </form>
+  {#if !typeTarget}<details class="mt-5">
+      <summary>Neuen Produkttyp anlegen</summary>
+      <div class="mt-3 grid gap-3">
+        <label>Typname<input bind:value={newTypeName} maxlength="200" /></label
+        ><label
+          >Einheit<select bind:value={newTypeUnit}
+            ><option value="" disabled>Bitte wählen</option
+            >{#each data.units as u (u.id)}<option value={String(u.id)}
+                >{u.name}</option
+              >{/each}</select
+          ></label
+        ><label
+          >Mindestbestand (optional)<input
+            type="number"
+            min="0"
+            step="any"
+            bind:value={newTypeMinimum}
+          /></label
+        ><Button
+          disabled={busy || !newTypeName || !newTypeUnit}
+          onclick={createType}>Typ anlegen</Button
+        >
+      </div>
+    </details>{/if}
 </Modal>

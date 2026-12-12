@@ -62,3 +62,9 @@ See [RC implementation, verification, deployment and acceptance](v0.2.0-rc.1.md)
 ## v0.3.0 safety gate (2026-12-12)
 
 Implementation is blocked before feature changes because the supported Grocy 4.7.1 writes do not protect the required shared-list operations from silent concurrent native edits. See the [source evidence, fault models, unblocking criteria and future acceptance checklist](v0.3.0-blocker.md). Existing v0.2 behavior, timeout logging fix and deployments are preserved; no 0.3 image is published.
+
+## v0.3.0 regression and fault tests
+
+Run `npm run check`, `npm run lint`, `npm test`, `npm audit --audit-level=moderate`, `npm run build`, then `npm run test:e2e`. Unit tests include the retained native-writer fault models and a new durable-journal failure matrix. Browser tests cover the original stock/due/security/scanner workflows plus shared shopping, finish-without-stock-writes, native minimum editing, keyboard navigation, 320px layout and light/dark screenshots.
+
+For actual API validation, start the **labelled disposable** Grocy image specified in CI, run `node scripts/bootstrap-disposable.mjs`, then set `GROCY_TEST_DISPOSABLE=1` and run `node tests/integration/grocy-recovery.mts` and `node tests/integration/app-live.mts`. These refuse non-loopback targets. Do not substitute production credentials or host mounts. Both scripts use real HTTP APIs; direct DB access is limited to initial synthetic fixture-key seeding. Clean up the exact disposable container afterwards. CI also runs container smoke, Trivy and CodeQL; publishing requires all exact-head checks. No real household acceptance, device-camera check or TIMBERHOME fault injection is claimed.

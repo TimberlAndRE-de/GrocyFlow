@@ -1,3 +1,4 @@
+import { tracked } from './journal';
 import { upstream, isTimeout } from './logging';
 import { config } from './config';
 export class GrocyError extends Error {
@@ -15,6 +16,14 @@ export class GrocyError extends Error {
   }
 }
 export async function grocy<T>(
+  path: string,
+  method = 'GET',
+  body?: unknown,
+  raw = false,
+): Promise<T> {
+  return tracked<T>(rawGrocy, path, method, body, raw);
+}
+export async function rawGrocy<T>(
   path: string,
   method = 'GET',
   body?: unknown,

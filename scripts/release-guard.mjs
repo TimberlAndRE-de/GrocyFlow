@@ -1,7 +1,7 @@
 import { pathToFileURL } from 'node:url';
 
 const repository = 'TimberlAndRE-de/GrocyFlow';
-const tag = '0.2.0-rc.1';
+const tag = '0.3.0-rc.1';
 
 /** @param {string} path @param {string} token @param {typeof fetch} request */
 async function github(path, token, request) {
@@ -19,11 +19,9 @@ async function github(path, token, request) {
 export async function validateSource(env = process.env, request = fetch) {
   if (
     env.GITHUB_REPOSITORY !== repository ||
-    ![
-      'refs/heads/feat/v0.1.0',
-      'refs/tags/test-image/0.2.0-rc.1',
-      'refs/tags/test-image/0.2.0-rc.1-build.2',
-    ].includes(env.GITHUB_REF || '') ||
+    !['refs/heads/feat/v0.1.0', 'refs/tags/test-image/0.3.0-rc.1'].includes(
+      env.GITHUB_REF || '',
+    ) ||
     !['push', 'workflow_dispatch'].includes(env.GITHUB_EVENT_NAME || '') ||
     !/^[a-f0-9]{40}$/.test(env.GITHUB_SHA || '') ||
     !env.GH_TOKEN

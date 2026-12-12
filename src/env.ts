@@ -8,5 +8,8 @@ export const variables = defineEnvVars({
   GROCYFLOW_PASSWORD: optional,
   GROCYFLOW_SESSION_SECRET: optional,
   LOG_LEVEL: optional,
+  GROCYFLOW_SHOPPING_LIST_ID: optional,
+  GROCYFLOW_METADATA_SECRET: optional,
+  GROCYFLOW_EXCLUSIVE_WRITER: optional,
   GROCYFLOW_TIMEZONE: optional,
 });

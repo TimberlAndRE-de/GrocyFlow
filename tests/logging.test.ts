@@ -1,6 +1,9 @@
 ﻿import { beforeEach, afterEach, it, expect, vi } from 'vitest';
 const settings = vi.hoisted(() => ({
   LOG_LEVEL: 'debug',
+  GROCYFLOW_SHOPPING_LIST_ID: '',
+  GROCYFLOW_METADATA_SECRET: '',
+  GROCYFLOW_EXCLUSIVE_WRITER: 'false',
   GROCY_URL: 'http://grocy:80',
   GROCY_API_KEY: 'secret-key',
   GROCYFLOW_PASSWORD: 'secret-password',

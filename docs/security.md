@@ -9,3 +9,7 @@ See [RC implementation, verification, deployment and acceptance](v0.2.0-rc.1.md)
 ## v0.3.0 safety gate (2026-12-12)
 
 Implementation is blocked before feature changes because the supported Grocy 4.7.1 writes do not protect the required shared-list operations from silent concurrent native edits. See the [source evidence, fault models, unblocking criteria and future acceptance checklist](v0.3.0-blocker.md). Existing v0.2 behavior, timeout logging fix and deployments are preserved; no 0.3 image is published.
+
+## v0.3.0 security extension
+
+Normal operation requires one GrocyFlow server as the sole application writer. Restrict native UI/API credentials and disable business integrations; maintenance requires stopping and quiescing writers. This is an operating contract, not fencing. Concurrent household clients are serialized; one-use session tokens, CSRF, secure cookies and server-only API communication are preserved. A stable separate `GROCYFLOW_METADATA_SECRET` signs owned state and immutable recovery events. Back up this key; never replace it automatically. Tampering, incompatible schema, unexpected native row state and unresolved writes block mutations. Recovery plans contain private API intent bodies and must remain local. See [recovery and limitations](v0.3.0.md). No secret or raw payload is added to structured logs.

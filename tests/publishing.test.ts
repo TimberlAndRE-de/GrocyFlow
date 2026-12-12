@@ -6,7 +6,7 @@ import { inspectPublicImage } from '../scripts/inspect-public-image.mjs';
 const sha = 'a'.repeat(40);
 const env = {
   GITHUB_REPOSITORY: 'TimberlAndRE-de/GrocyFlow',
-  GITHUB_REF: 'refs/tags/test-image/0.2.0-rc.1',
+  GITHUB_REF: 'refs/tags/test-image/0.3.0-rc.1',
   GITHUB_SHA: sha,
   GITHUB_EVENT_NAME: 'push',
   GH_TOKEN: 'test-token',
@@ -139,7 +139,7 @@ describe('RC-Publishing-Gates', () => {
         vi
           .fn<typeof fetch>()
           .mockResolvedValue(
-            json([{ metadata: { container: { tags: ['0.2.0-rc.1'] } } }]),
+            json([{ metadata: { container: { tags: ['0.3.0-rc.1'] } } }]),
           ),
       ),
     ).rejects.toThrow('nicht überschrieben');
@@ -163,7 +163,7 @@ describe('RC-Publishing-Gates', () => {
         ),
       )
       .mockResolvedValueOnce(
-        json([{ metadata: { container: { tags: ['0.2.0-rc.1'] } } }]),
+        json([{ metadata: { container: { tags: ['0.3.0-rc.1'] } } }]),
       );
     await expect(assertTagUnused(env, request)).rejects.toThrow();
     expect(request).toHaveBeenCalledTimes(2);
@@ -239,13 +239,11 @@ describe('Anonyme GHCR-Verifikation', () => {
   });
 });
 
-it('accepts the distinct unpublished-RC retry trigger with the same exact-head CI gate', async () => {
-  const request = successfulSource();
-  expect(
-    await validateSource(
-      { ...env, GITHUB_REF: 'refs/tags/test-image/0.2.0-rc.1-build.2' },
-      request,
+it('rejects unapproved alternate publishing tags', async () => {
+  await expect(
+    validateSource(
+      { ...env, GITHUB_REF: 'refs/tags/test-image/0.3.0-rc.1-build.2' },
+      successfulSource(),
     ),
-  ).toMatchObject({ sha });
-  expect(request).toHaveBeenCalledTimes(3);
+  ).rejects.toThrow();
 });

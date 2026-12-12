@@ -6,6 +6,8 @@ export interface Product {
   qu_id_purchase: string;
   qu_id_consume: string;
   picture_file_name?: string;
+  parent_product_id?: string | null;
+  no_own_stock?: number | string;
   due_type?: string | number | null;
 }
 export interface Unit {
@@ -54,5 +56,6 @@ export interface Suggestion {
   qu_id_purchase?: string;
   qu_id_stock?: string;
   __image_url?: string;
+  __package_quantity?: string;
   __qu_factor_purchase_to_stock?: number;
 }

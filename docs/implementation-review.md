@@ -40,3 +40,18 @@ Grocy allein speichert Produkte, Barcodes, Umrechnungen, Bestände und Bilder. F
 ## Verbleibende Abnahme
 
 Siehe [TIMBERHOME-Checkliste](timberhome-acceptance.md) und [Testbericht](testing.md). Insbesondere echte Kamera-/PWA-Tests auf iOS und Android, reale Grocy-Verträge der Anwendung, Netzwerk-/Proxy-Konfiguration, visuelle Produktbilder und künstliche Verbindungsabbrüche nach Commit müssen dort bestätigt werden. Diese Selbstprüfung durch Codex ersetzt keine weitere menschliche PR-Prüfung. Keine Freigabe zur Produktion wird behauptet.
+
+## Independent v0.3.0 source review (2026-12-12)
+
+A separate read-only review agent, explicitly approved by the operator, examined issues #11–#15, the accepted ADR, domain services, durable journal, routes, UI and fault/integration tests. It identified and rechecked these fixes:
+
+| Severity | Finding                                                        | Resolution                                                                                                      |
+| -------- | -------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
+| P1       | Missing owned userfield could downgrade a reserved managed row | `GFR3_` rows with missing/empty state fail closed; actual-API clearing/emptying regression                      |
+| P1       | Multilevel child trees lacked verified aggregate conversions   | Reject physical children with descendants and suppress such existing aggregates; pure and actual-API regression |
+| P2       | New type editor retained previous type minimum                 | Reset editor to the newly created minimum; browser create/save regression                                       |
+| Minor    | Corrupted German error text                                    | Correct Unicode text                                                                                            |
+
+No additional critical defect was identified under the accepted one-server/exclusive-writer contract. The reviewer found immutable intent logging, serialization, one-use tokens and restart blocking internally consistent, with no automatic replay of ambiguous stock writes. This is a source review, not productive acceptance or proof of arbitrary external-writer fencing.
+
+Manual quiesced recovery, journal archival maintenance, limited detection of unsupported external deletions/restores and real-device/TIMBERHOME acceptance remain documented limitations. Fresh-module fault tests simulate process-state loss; they are not described as an actual OS kill. Do not silently add an incomplete historical-state fold that rejects legitimately repaired baselines. Final CI and regression results are recorded in the RC delivery documentation.

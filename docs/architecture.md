@@ -13,3 +13,7 @@ The original implementation safety gate stopped feature changes because the supp
 ## Accepted writer ownership decision (2026-12-12)
 
 See [ADR: exclusive Grocy backend](adr-exclusive-grocy-backend.md). The operator explicitly excludes concurrent native writers. The specific scope blocker is resolved; implementation and remaining safety gates are pending. GrocyFlow is the sole supported application writer, not an API-enforced fence.
+
+## v0.3.0 operating extension
+
+The implementation now follows the accepted [exclusive-writer ADR](adr-exclusive-grocy-backend.md). Native virtual parents, conversions and minimum calculations supply product types; native shopping rows plus a namespaced signed userfield and immutable journal supply shared demand and durable unresolved operations. [v0.3 architecture and recovery](v0.3.0.md) describes the queue, package-allocation semantics, fixed-count bulk reads, failure boundaries and manual reconciliation. The original blocker analysis remains historical evidence and must not be interpreted as API-enforced fencing.

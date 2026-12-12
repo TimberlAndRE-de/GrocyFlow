@@ -113,3 +113,17 @@ Erst nach Prüfung des Proxy-Ziels `https://grocyflow.timberserver.synology.me` 
 ## v0.3.0 safety gate (2026-12-12)
 
 Implementation is blocked before feature changes because the supported Grocy 4.7.1 writes do not protect the required shared-list operations from silent concurrent native edits. See the [source evidence, fault models, unblocking criteria and future acceptance checklist](v0.3.0-blocker.md). Existing v0.2 behavior, timeout logging fix and deployments are preserved; no 0.3 image is published.
+
+## v0.3.0 upgrade requirements
+
+Do not change the running installation during development. For later manual acceptance, back up Grocy and `.env`, stop RC1 and ensure no other active GrocyFlow process remains. Grocy must be the exclusive persistent backend: all household mutations through one GrocyFlow server; no native UI/API/integration/background business writes. Disable the API user's native automatic shopping-list additions. Identify an existing native shopping-list ID, preserving its entries. Add to the **local** `.env`:
+
+```dotenv
+GROCYFLOW_EXCLUSIVE_WRITER=true
+GROCYFLOW_SHOPPING_LIST_ID=<verified existing list ID>
+GROCYFLOW_METADATA_SECRET=<stable independent random secret, at least 32 characters>
+```
+
+Keep the original `GROCY_URL`, API key, password, session secret, HTTPS `ORIGIN`, `LOG_LEVEL` and timezone. The metadata secret must survive restarts/upgrades and be backed up with Grocy; do not reuse the session secret. Missing v3 setup blocks writes. The first valid mutation provisions only the namespaced native userfield. No stock migration occurs. Retain external `grocy_default`, loopback `127.0.0.1:8102:3000`, `restart: 'no'`, read-only filesystem and non-root container. The approved TIMBERHOME origin remains `https://grocyflow.timberserver.synology.me`.
+
+Use the new digest-pinned RC Compose only after publication has passed all gates. Never run old and new servers concurrently against one backend. Read [quiesced recovery](v0.3.0.md) before acceptance. A write block is a maintenance signal, not permission to click again or bypass metadata. Do not run repair/archive against an active server. Rollback after v3 writes requires restoring a mutually consistent backend/config backup or explicit operator reconciliation; simply launching an old writer against v3-managed data is unsafe.

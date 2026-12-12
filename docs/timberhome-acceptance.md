@@ -60,3 +60,23 @@ See [RC implementation, verification, deployment and acceptance](v0.2.0-rc.1.md)
 ## v0.3.0 safety gate (2026-12-12)
 
 Implementation is blocked before feature changes because the supported Grocy 4.7.1 writes do not protect the required shared-list operations from silent concurrent native edits. See the [source evidence, fault models, unblocking criteria and future acceptance checklist](v0.3.0-blocker.md). Existing v0.2 behavior, timeout logging fix and deployments are preserved; no 0.3 image is published.
+
+## v0.3.0 manual acceptance — not executed on TIMBERHOME
+
+- [ ] Back up Grocy and local configuration including stable metadata secret; verify restore on a disposable clone.
+- [ ] Stop the old server. Confirm exactly one new GrocyFlow server will write; native UI/API, integrations and automatic shopping-list changes are administratively disabled. Read-only administration remains possible. Record that this is not API fencing.
+- [ ] Verify configured existing list ID and preserve its original checked/unchecked entries and unrelated userfields. No credentials in Compose, Git, screenshots or logs.
+- [ ] Install the published AMD64 digest manually with `restart: 'no'`, external network, loopback port and approved HTTPS origin. Confirm anonymous pull and proxy cookie behavior. Do not start a second writer.
+- [ ] Scan a known 500g package once: readonly package size, optional date/location/type, exactly 500 stock units once. Repeat intentional second package; verify scanner stops before each booking. Duplicate delayed request does not book again.
+- [ ] Unknown OFF simple package pre-fills reliably; unknown/multipack/ambiguous size requires explicit amount. Manual creation rejects missing amount before master-data writes. Inspect a disposable partial-creation failure without repeating stock booking.
+- [ ] Create virtual product types; confirm exact-name suggestion is not automatic assignment. Keep products unassigned where appropriate. Assign an existing piece product to grams only with verified explicit factor; original units, stock, batches and history remain unchanged.
+- [ ] Missing, inverse-conflicting, unknown and mass/volume-incompatible conversions fail closed. Existing invalid child links suppress misleading shortage status, including zero-stock children. Repair through explicit assignment before booking.
+- [ ] Test type minimum at zero, equality, below/above threshold and after consumption. Compare native missing amount, without relying on `is_partly_in_stock`.
+- [ ] On two household clients add numeric and quantityless manual needs concurrently; both requests survive. Automatic shortage remains separate. Four 500g packages against 1000g automatic +500g manual +one package yield the documented allocation order.
+- [ ] Check/uncheck and finish on two clients: stock/history untouched, unresolved product need reopens, checked free text removed, unchecked and original native entries preserved. Stale revision rejects rather than overwrites.
+- [ ] Confirm stock, due batches and shopping demand refresh after every confirmed mutation. Sorting, missing-date exclusion, FEFO, dark mode and PWA retain v0.2 behavior.
+- [ ] Android/iOS/desktop camera, keyboard tabs, horizontal swipes, vertical scrolling, dialogs, reduced motion and 320px controls remain usable. Check shopping checkbox touch target.
+- [ ] Only on disposable clone: lose stock response, lose metadata response, terminate/restart at each write boundary. Further writes block; confirmed stock is not retried. Inspect context/receipts and perform the documented quiesced manual repair. Confirm audit is clean before resuming.
+- [ ] Only on disposable clone: unexpected managed-row edit fails closed; unrelated fields and original native entries remain intact. Do not claim arbitrary external races are detectable.
+- [ ] Measure upstream API timings and durable-journal overhead; test stopped archival/restore before the 16,000-event cap. No speculative cache or background cleaner.
+- [ ] Record all deviations and productive operator acceptance before closing any issue. PR #7 remains draft; no merge, official release or latest tag in this assignment.

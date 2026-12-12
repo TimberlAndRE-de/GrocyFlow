@@ -1,3 +1,4 @@
+import { receiptAmount, virtual, type TypedProduct } from '#lib/v03.js';
 import { step, upstream, operationFailed } from './logging';
 import { grocy, unknownBarcode } from './grocy';
 import { barcodeAmount, expiry, positive, stockAmount } from '#lib/domain.js';
@@ -75,9 +76,9 @@ async function inventoryRead() {
       }),
   ]);
   return {
-    stock: stock.sort((a, b) =>
-      a.product.name.localeCompare(b.product.name, 'de'),
-    ),
+    stock: stock
+      .filter((s) => !virtual(s.product as TypedProduct))
+      .sort((a, b) => a.product.name.localeCompare(b.product.name, 'de')),
     ...master,
     ...batches,
   };
@@ -134,7 +135,7 @@ async function lookupRead(code: string) {
           const response = await request(
             `https://world.openfoodfacts.org/api/v2/product/${code}.json?fields=product_name_de,product_name,image_front_url`,
             {
-              headers: { 'User-Agent': 'GrocyFlow/0.2.0-rc.1' },
+              headers: { 'User-Agent': 'GrocyFlow/0.3.0-rc.1' },
               redirect: 'error',
               signal: AbortSignal.timeout(8000),
             },
@@ -263,12 +264,27 @@ async function addRead(input: Record<string, unknown>) {
     conversions,
   );
   const date = expiry(String(input.expiry ?? ''));
-  await grocy(`stock/products/${productId}/add`, 'POST', {
+  const receipt = await grocy<
+    {
+      id: string;
+      product_id: string;
+      amount: number | string;
+      transaction_type: string;
+    }[]
+  >(`stock/products/${productId}/add`, 'POST', {
     amount,
     best_before_date: date,
     location_id: location,
+    ...(input.requireReceipt === true ? { stock_label_type: 0 } : {}),
   });
-  return { message: `${details.product.name}: Einlagerung gebucht.` };
+  const confirmed =
+    input.requireReceipt === true
+      ? receiptAmount(receipt, productId, amount, 'purchase')
+      : amount;
+  return {
+    message: `${details.product.name}: Einlagerung gebucht.`,
+    amount: confirmed,
+  };
 }
 export class PartialCreationError extends Error {
   constructor(
@@ -370,7 +386,7 @@ async function createProductSteps(input: Record<string, unknown>) {
         product_id: productId,
         barcode: code,
         qu_id: purchase,
-        amount: 1,
+        amount: purchase === unit ? positive(input.packageAmount || 1) : 1,
       }),
     );
   } catch {

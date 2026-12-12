@@ -53,8 +53,13 @@ test('einmalige Vorgänge blockieren doppelte Buchungen und fehlende Origins', a
   const payload = {
     operation,
     productId: '1',
-    amount: 1,
-    unit: '2',
+    barcode: '12345678',
+    stockUnit: '2',
+    packageAmount: 500,
+    parentId: String(
+      (await (await page.request.get('/api/lookup?barcode=12345678')).json())
+        .details.product.parent_product_id || '',
+    ),
     location: '1',
     expiry: '',
   };
@@ -179,7 +184,8 @@ test('manueller Scan, Einlagerung in Stock-Einheiten, direkter Verbrauch', async
   await expect(
     page.getByRole('heading', { name: 'Einlagerung bestätigen' }),
   ).toBeVisible();
-  await page.getByLabel('Menge', { exact: true }).fill('2');
+  await expect(page.getByLabel('Menge', { exact: true })).toHaveCount(0);
+  await expect(page.getByRole('dialog')).toContainText('500');
   await page.getByRole('button', { name: 'Einlagerung buchen' }).click();
   await expect(page.getByRole('status')).toContainText('Einlagerung gebucht');
   await page.getByRole('button', { name: 'Verbrauchen', exact: true }).click();
@@ -299,6 +305,11 @@ test('touch intent ignores vertical scroll, edges, scanner and dialogs', async (
   await expect(
     page.getByRole('tab', { name: 'Fälligkeit', exact: true }),
   ).toHaveAttribute('aria-selected', 'true');
+  await gesture(250, 300, -130, 5);
+  await expect(
+    page.getByRole('tab', { name: 'Einkaufsliste', exact: true }),
+  ).toHaveAttribute('aria-selected', 'true');
+  await gesture(80, 300, 130, 0);
   await gesture(80, 300, 130, 0);
   await expect(
     page.getByRole('tab', { name: 'Bestand', exact: true }),

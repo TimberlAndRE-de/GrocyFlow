@@ -2,6 +2,9 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 vi.mock('$app/env/private', () => ({
   LOG_LEVEL: 'error',
   GROCYFLOW_TIMEZONE: 'Europe/Berlin',
+  GROCYFLOW_SHOPPING_LIST_ID: '',
+  GROCYFLOW_METADATA_SECRET: '',
+  GROCYFLOW_EXCLUSIVE_WRITER: 'false',
   GROCY_URL: 'http://grocy:80',
   GROCY_API_KEY: 'private-key',
   GROCYFLOW_PASSWORD: 'password',
