@@ -86,9 +86,21 @@ test('three tabs, mobile layout, type minimums and screenshots', async ({
     fullPage: true,
   });
   await page.setViewportSize({ width: 320, height: 740 });
-  expect(
-    await page.evaluate(() => document.documentElement.scrollWidth),
-  ).toBeLessThanOrEqual(320);
+  const width = await page.evaluate(() => document.documentElement.scrollWidth);
+  if (width > 320)
+    console.log(
+      await page.evaluate(() =>
+        [...document.querySelectorAll('body *')]
+          .map((e) => ({
+            tag: e.tagName,
+            class: e.className,
+            right: e.getBoundingClientRect().right,
+            width: e.getBoundingClientRect().width,
+          }))
+          .filter((e) => e.right > 320),
+      ),
+    );
+  expect(width).toBeLessThanOrEqual(320);
 });
 
 test('new native type retains its own minimum when saving and assigning', async ({

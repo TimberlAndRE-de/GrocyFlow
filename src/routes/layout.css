@@ -122,6 +122,8 @@
   background: color-mix(in srgb, currentColor 5%, transparent);
 }
 .view-tabs button {
+  min-width: 0;
+  font-size: clamp(0.875rem, 3.8vw, 1rem);
   min-height: 48px;
   border-radius: 0.75rem;
   font-weight: 600;

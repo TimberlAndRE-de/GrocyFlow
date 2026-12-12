@@ -806,12 +806,12 @@
 >
   <Button
     variant="destructive"
-    class="min-h-14 flex-1 rounded-2xl px-3 text-sm shadow-lg sm:text-base"
+    class="min-h-14 min-w-0 flex-1 rounded-2xl px-2 text-xs shadow-lg min-[360px]:px-3 min-[360px]:text-sm sm:text-base"
     disabled={busy || writeBlocked}
     onclick={() => start('consume')}><Minus size={24} />Verbrauchen</Button
   >
   <Button
-    class="min-h-14 flex-1 rounded-2xl px-3 text-sm shadow-lg sm:text-base"
+    class="min-h-14 min-w-0 flex-1 rounded-2xl px-2 text-xs shadow-lg min-[360px]:px-3 min-[360px]:text-sm sm:text-base"
     disabled={busy}
     onclick={() => start('add')}><Plus size={24} />Einlagern</Button
   >

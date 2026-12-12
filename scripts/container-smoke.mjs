@@ -8,6 +8,7 @@ import {spawn} from 'node:child_process';
 import {existsSync} from 'node:fs';
 assert.notEqual(process.getuid(),0);
 assert.equal(existsSync('/usr/local/bin/npm'),false);
+assert.equal(typeof (await import('./ops/journal.ts')).journal,'function');
 const app=spawn(process.execPath,['build'],{stdio:'inherit'});
 try {
  let ready=false;

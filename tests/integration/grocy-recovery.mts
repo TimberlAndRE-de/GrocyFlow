@@ -1,11 +1,14 @@
 import type { IO, NativeRow } from '../../src/lib/server/journal.ts';
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
+import { execFileSync } from 'node:child_process';
 const base = process.env.GROCY_TEST_URL || 'http://127.0.0.1:4184';
 const url = new URL(base);
 if (
   process.env.GROCY_TEST_DISPOSABLE !== '1' ||
-  !['127.0.0.1', 'localhost'].includes(url.hostname)
+  !['127.0.0.1', 'localhost'].includes(url.hostname) ||
+  url.protocol !== 'http:' ||
+  url.port !== '4184'
 )
   throw Error('Explicit disposable loopback Grocy required.');
 const key = process.env.GROCY_TEST_KEY || 'fixture-only-v03-key';
@@ -220,6 +223,66 @@ try {
   target.note =
     target.note.slice(0, -1) + (target.note.endsWith('0') ? '1' : '0');
   assert.throws(() => j.journal(modified, secret, list));
+  passed++;
+  const businessBefore = (await rows()).filter(
+    (r) => !r.note?.startsWith(j.JOURNAL_PREFIX),
+  );
+  const maintenanceEnv = {
+    ...process.env,
+    NODE_ENV: 'test',
+    GROCY_URL: base,
+    GROCY_API_KEY: key,
+    GROCYFLOW_METADATA_SECRET: secret,
+    GROCYFLOW_SHOPPING_LIST_ID: list,
+  };
+  const audit = JSON.parse(
+    execFileSync(
+      process.execPath,
+      ['scripts/recover-operation.mjs', '--audit'],
+      { env: maintenanceEnv, encoding: 'utf8' },
+    ),
+  );
+  assert.deepEqual(audit.pending, []);
+  const archived = JSON.parse(
+    execFileSync(
+      process.execPath,
+      [
+        'scripts/recover-operation.mjs',
+        '--archive-completed',
+        '--acknowledge-server-stopped',
+        '--acknowledge-backend-quiesced',
+        '--acknowledge-backup',
+      ],
+      { env: maintenanceEnv, encoding: 'utf8' },
+    ),
+  );
+  assert.ok(archived.archivedEvents > 0);
+  assert.deepEqual(
+    (await rows()).filter((r) => !r.note?.startsWith(j.JOURNAL_PREFIX)),
+    businessBefore,
+  );
+  assert.equal(
+    (await rows()).some((r) => r.note?.startsWith(j.JOURNAL_PREFIX)),
+    false,
+  );
+  assert.ok((await rows()).some((r) => String(r.id) === itemId));
+  assert.equal(
+    Number(
+      (await io<Record<string, string>>('userfields/shopping_list/' + itemId))
+        .fixture_unrelated_v03,
+    ),
+    17.5,
+  );
+  assert.equal(
+    Number(
+      (
+        await io<{ stock_amount: number }>(
+          'stock/products/' + product.created_object_id,
+        )
+      ).stock_amount,
+    ),
+    1,
+  );
   passed++;
   console.log(
     JSON.stringify({

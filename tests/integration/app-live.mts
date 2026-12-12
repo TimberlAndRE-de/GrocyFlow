@@ -1,12 +1,15 @@
 ﻿import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
+import { createServer } from 'node:http';
 import type { TypedProduct } from '../../src/lib/v03.ts';
 import type { ShoppingItem } from '../../src/lib/server/shopping.ts';
 const base = process.env.GROCY_TEST_URL || 'http://127.0.0.1:4184';
 if (
   process.env.GROCY_TEST_DISPOSABLE !== '1' ||
-  !['localhost', '127.0.0.1'].includes(new URL(base).hostname)
+  !['localhost', '127.0.0.1'].includes(new URL(base).hostname) ||
+  new URL(base).protocol !== 'http:' ||
+  new URL(base).port !== '4184'
 )
   throw Error('Disposable loopback fixture required.');
 async function backend<T = unknown>(
@@ -79,32 +82,71 @@ const unclassified = String(
   ).created_object_id,
 );
 const origin = 'http://localhost:4185';
-const app = spawn(process.execPath, ['build'], {
-  stdio: ['ignore', 'pipe', 'pipe'],
-  env: {
-    ...process.env,
-    PORT: '4185',
-    HOST: '127.0.0.1',
-    ORIGIN: origin,
-    GROCY_URL: base,
-    GROCY_API_KEY: process.env.GROCY_TEST_KEY || 'fixture-only-v03-key',
-    GROCYFLOW_PASSWORD: 'live-fixture-password',
-    GROCYFLOW_SESSION_SECRET:
-      'live-fixture-session-secret-more-than-32-characters',
-    GROCYFLOW_SHOPPING_LIST_ID: list,
-    GROCYFLOW_METADATA_SECRET:
-      'live-fixture-metadata-secret-at-least-32-characters',
-    GROCYFLOW_EXCLUSIVE_WRITER: 'true',
-    LOG_LEVEL: 'debug',
-  },
+let loseAddReply = false;
+let lostAddReplies = 0;
+const proxy = createServer(async (req, res) => {
+  try {
+    const chunks: Buffer[] = [];
+    for await (const chunk of req) chunks.push(Buffer.from(chunk));
+    const response = await fetch(base + req.url, {
+      method: req.method,
+      headers: {
+        'GROCY-API-KEY': process.env.GROCY_TEST_KEY || 'fixture-only-v03-key',
+        'Content-Type': 'application/json',
+      },
+      body: chunks.length ? Buffer.concat(chunks) : undefined,
+    });
+    const content = Buffer.from(await response.arrayBuffer());
+    if (
+      loseAddReply &&
+      req.method === 'POST' &&
+      /\/stock\/products\/\d+\/add$/.test(req.url || '')
+    ) {
+      assert.equal(response.status, 200);
+      loseAddReply = false;
+      lostAddReplies++;
+      res.destroy();
+      return;
+    }
+    res
+      .writeHead(response.status, { 'Content-Type': 'application/json' })
+      .end(content);
+  } catch {
+    res.writeHead(502).end();
+  }
 });
+await new Promise<void>((resolve) => proxy.listen(4186, '127.0.0.1', resolve));
+const appEnv = {
+  ...process.env,
+  PORT: '4185',
+  HOST: '127.0.0.1',
+  ORIGIN: origin,
+  GROCY_URL: 'http://127.0.0.1:4186',
+  GROCY_API_KEY: process.env.GROCY_TEST_KEY || 'fixture-only-v03-key',
+  GROCYFLOW_PASSWORD: 'live-fixture-password',
+  GROCYFLOW_SESSION_SECRET:
+    'live-fixture-session-secret-more-than-32-characters',
+  GROCYFLOW_SHOPPING_LIST_ID: list,
+  GROCYFLOW_METADATA_SECRET:
+    'live-fixture-metadata-secret-at-least-32-characters',
+  GROCYFLOW_EXCLUSIVE_WRITER: 'true',
+  LOG_LEVEL: 'debug',
+};
 let logs = '';
-app.stdout.on('data', (d) => {
-  logs += d;
-});
-app.stderr.on('data', (d) => {
-  logs += d;
-});
+function startApp() {
+  const child = spawn(process.execPath, ['build'], {
+    stdio: ['ignore', 'pipe', 'pipe'],
+    env: appEnv,
+  });
+  child.stdout.on('data', (d) => {
+    logs += d;
+  });
+  child.stderr.on('data', (d) => {
+    logs += d;
+  });
+  return child;
+}
+let app = startApp();
 let cookie = '';
 let checks = 0;
 interface Shop {
@@ -458,6 +500,50 @@ try {
     1500,
   );
   checks++;
+  await backend('objects/shopping_list/' + item.id, 'PUT', {
+    amount: item.amount,
+  });
+  loseAddReply = true;
+  await assert.rejects(command('add', payload));
+  assert.equal(lostAddReplies, 1);
+  assert.equal(
+    Number(
+      (await backend<{ stock_amount: number }>('stock/products/' + child))
+        .stock_amount,
+    ),
+    2000,
+  );
+  app.kill();
+  await new Promise((resolve) => app.once('exit', resolve));
+  app = startApp();
+  for (let i = 0; i < 100; i++) {
+    try {
+      if ((await fetch(origin + '/login')).ok) break;
+    } catch {
+      /* Await restarted application listener. */
+    }
+    await new Promise((r) => setTimeout(r, 200));
+  }
+  const afterRestart = await shop();
+  assert.equal(afterRestart.pending.length, 1);
+  assert.equal(
+    afterRestart.items.find((i) => i.productId === parent)!.manual,
+    1000,
+  );
+  assert.equal(
+    afterRestart.items.find((i) => i.productId === parent)!.packages,
+    2,
+  );
+  await assert.rejects(command('add', payload));
+  assert.equal(
+    Number(
+      (await backend<{ stock_amount: number }>('stock/products/' + child))
+        .stock_amount,
+    ),
+    2000,
+  );
+  assert.equal(lostAddReplies, 1);
+  checks++;
   for (const forbidden of [
     'fixture-only-v03-key',
     'live-fixture-password',
@@ -481,4 +567,7 @@ try {
   ))
     await backend('objects/shopping_list/' + row.id, 'DELETE');
   await backend('objects/shopping_lists/' + list, 'DELETE');
+  await new Promise<void>((resolve, reject) =>
+    proxy.close((error) => (error ? reject(error) : resolve())),
+  );
 }
