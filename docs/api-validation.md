@@ -21,3 +21,7 @@ Created gram unit and product with purchase/consume pack, stock gram. Grocy crea
 ## Open
 
 Test cleanup not confirmed. Authentication of frontend on TIMBERHOME, real mobile scanner, arbitrary conversions and failure recovery remain open. Subsequent operator-confirmed network checks: existing Grocy 4.7.1 container `Grocy`, external network `grocy_default`, internal `http://grocy:80` reachable, expected 401 without API key, host port 8102 free. See [TIMBERHOME deployment](timberhome-deployment.md). Automated application tests are recorded separately in [testing.md](testing.md).
+
+## v0.3.0 safety gate (2026-12-12)
+
+Implementation is blocked before feature changes because the supported Grocy 4.7.1 writes do not protect the required shared-list operations from silent concurrent native edits. See the [source evidence, fault models, unblocking criteria and future acceptance checklist](v0.3.0-blocker.md). Existing v0.2 behavior, timeout logging fix and deployments are preserved; no 0.3 image is published.

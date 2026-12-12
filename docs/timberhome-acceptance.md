@@ -56,3 +56,7 @@ Die Anwendungsabnahme ist noch nicht ausgeführt. Netzwerkvoraussetzungen wurden
 ## v0.2.0-rc.1 extension
 
 See [RC implementation, verification, deployment and acceptance](v0.2.0-rc.1.md) for issues #8, #9 and #10. Existing v0.1.0 booking and security requirements continue to apply. This is a draft test candidate; household acceptance remains pending.
+
+## v0.3.0 safety gate (2026-12-12)
+
+Implementation is blocked before feature changes because the supported Grocy 4.7.1 writes do not protect the required shared-list operations from silent concurrent native edits. See the [source evidence, fault models, unblocking criteria and future acceptance checklist](v0.3.0-blocker.md). Existing v0.2 behavior, timeout logging fix and deployments are preserved; no 0.3 image is published.

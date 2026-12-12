@@ -109,3 +109,7 @@ docker compose -f compose.timberhome.yaml stop
 Den HTTPS-Reverse-Proxy für `grocyflow.timberserver.synology.me` auf `http://127.0.0.1:8102` auf TIMBERHOME richten. Gültiges Zertifikat verwenden. Der Port bleibt nur an Loopback gebunden. Falls der Reverse-Proxy selbst in einem anderen Container läuft, ist dessen `127.0.0.1` nicht der TIMBERHOME-Host; die hier vorgegebene Host-Anbindung muss dazu passend hergestellt werden, ohne den Port ungeschützt ins LAN zu öffnen.
 
 Erst nach Prüfung des Proxy-Ziels `https://grocyflow.timberserver.synology.me` öffnen und mit dem lokalen Haushaltspasswort anmelden. `Secure`-Cookies nicht abschwächen. Erst isolierte Testprodukte verwenden; bei unklaren Buchungsantworten vor einem weiteren Scan in Grocy nachsehen. Keine automatischen Wiederholungen und keine automatische Bereinigung bestehender Grocy-Daten.
+
+## v0.3.0 safety gate (2026-12-12)
+
+Implementation is blocked before feature changes because the supported Grocy 4.7.1 writes do not protect the required shared-list operations from silent concurrent native edits. See the [source evidence, fault models, unblocking criteria and future acceptance checklist](v0.3.0-blocker.md). Existing v0.2 behavior, timeout logging fix and deployments are preserved; no 0.3 image is published.
