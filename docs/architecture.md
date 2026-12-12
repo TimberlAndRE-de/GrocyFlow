@@ -8,4 +8,8 @@ See [RC implementation, verification, deployment and acceptance](v0.2.0-rc.1.md)
 
 ## v0.3.0 safety gate (2026-12-12)
 
-Implementation is blocked before feature changes because the supported Grocy 4.7.1 writes do not protect the required shared-list operations from silent concurrent native edits. See the [source evidence, fault models, unblocking criteria and future acceptance checklist](v0.3.0-blocker.md). Existing v0.2 behavior, timeout logging fix and deployments are preserved; no 0.3 image is published.
+The original implementation safety gate stopped feature changes because the supported Grocy 4.7.1 writes do not protect the required shared-list operations from silent concurrent native edits. See the [source evidence, fault models, unblocking criteria and future acceptance checklist](v0.3.0-blocker.md). Existing v0.2 behavior, timeout logging fix and deployments are preserved; no 0.3 image is published.
+
+## Accepted writer ownership decision (2026-12-12)
+
+See [ADR: exclusive Grocy backend](adr-exclusive-grocy-backend.md). The operator explicitly excludes concurrent native writers. The specific scope blocker is resolved; implementation and remaining safety gates are pending. GrocyFlow is the sole supported application writer, not an API-enforced fence.
