@@ -141,3 +141,30 @@ Stop RC1 before starting RC2; never overlap writers. Back up backend plus .env a
 ## v0.3.0-rc.3 reliability update
 
 See [RC3 architecture, precision incident, compact durable protocol, signed row migration, verification, limitations and operator acceptance](v0.3.0-rc.3.md). Earlier release reports and exclusive-writer blocker evidence remain historical records. RC3 keeps the existing secrets/configuration and sole-writer contract; migration of owned shopping metadata is forward-only, so image-only RC2 rollback is unsupported.
+
+### Published RC3 deployment
+
+Use [the digest-pinned RC3 Compose](../compose.v0.3.0-rc.3.yaml), source `d12e1414626ce9970150abe7e9f07753c889eff0`, image digest `sha256:5e7f742df681b7eeb8a44189ebe4f7ca4ab224d8e33957447e6d24c21bdc6302`. Anonymous pull and downloaded-image runtime smoke succeeded; no GHCR login or visibility change is required. Update the existing Dockhand stack after stopping its old service; do not create an overlapping second writer. The earlier first-install userfield-provisioning description is historical: RC3 writes signed atomic notes and migrates legacy owned rows on first valid mutation, preserving their userfields. No new environment variable, secret rotation, stock migration, extra database or Grocy patch.
+
+Preserve the existing local values; placeholders below are documentation, not replacement credentials:
+
+```dotenv
+GROCY_URL=http://grocy:80
+GROCY_API_KEY=<unchanged local value>
+GROCYFLOW_PASSWORD=<unchanged local value>
+GROCYFLOW_SESSION_SECRET=<unchanged local value>
+GROCYFLOW_METADATA_SECRET=<unchanged stable independent value>
+GROCYFLOW_SHOPPING_LIST_ID=<unchanged native list ID>
+GROCYFLOW_EXCLUSIVE_WRITER=true
+ORIGIN=https://grocyflow.timberserver.synology.me
+GROCYFLOW_TIMEZONE=Europe/Berlin
+LOG_LEVEL=info
+GROCYFLOW_PRODUCT_DIAGNOSTICS=false
+```
+
+1. Stop the old service, quiesce backend requests, back up Grocy plus .env/secrets and inspect/resolve pending operations using the documented stopped maintenance procedure. Upgrading does not automatically clear the RC2 incident. Do not repair/archive while a server is running.
+2. Save the RC3 Compose and retain the same .env and existing Compose/Dockhand project. Pull explicitly: `docker compose --env-file .env -f compose.v0.3.0-rc.3.yaml pull`. Optional stopped read-only audit: `docker compose --env-file .env -f compose.v0.3.0-rc.3.yaml run --rm --no-deps grocyflow node scripts/recover-operation.mjs --audit`. Export plans only to a protected explicit mount; the container tmpfs is transient.
+3. Only after a clean audit and verified state, start exactly one updated service manually in Dockhand (or explicitly `docker compose --env-file .env -f compose.v0.3.0-rc.3.yaml up -d`). Keep external grocy_default,127.0.0.1:8102:3000, approved HTTPS ORIGIN and restart:no.
+4. Perform [RC3 household acceptance](v0.3.0-rc.3.md#deployment-and-manual-timberhome-acceptance), measure NAS latency and retain open issues/draft status. Forward-only shopping metadata means an image-only RC2 rollback is unsupported; restore a matching backend/config backup under maintenance and reconcile later bookings.
+
+These are operator instructions only; no commands were executed on TIMBERHOME.
