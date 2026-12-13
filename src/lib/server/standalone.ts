@@ -1,4 +1,6 @@
 import * as env from '$app/env/private';
+import { existsSync } from 'node:fs';
+import { join } from 'node:path';
 import { Database } from './database/database.ts';
 import { InventoryEngine } from './inventory/engine.ts';
 import { ShoppingEngine } from './shopping/engine.ts';
@@ -22,10 +24,33 @@ export function authConfig() {
   };
 }
 let services: ReturnType<typeof create> | undefined;
+let shuttingDown = false;
+process.on('SIGTERM', () => {
+  shuttingDown = true;
+});
+process.on('SIGINT', () => {
+  shuttingDown = true;
+});
+process.on('sveltekit:shutdown', () => {
+  shuttingDown = true;
+  void services?.database.close();
+});
+export function restorePending() {
+  return (
+    !!env.GF_IMAGE_DIR &&
+    existsSync(join(env.GF_IMAGE_DIR, 'RESTORE-ACK-REQUIRED'))
+  );
+}
+export async function readiness() {
+  return (
+    !shuttingDown && !restorePending() && (await standalone().database.ready())
+  );
+}
 function create() {
   if (!env.GF_DATABASE_URL || !env.GF_IMAGE_DIR)
     throw new Error('Standalone-Konfiguration fehlt');
-  const database = new Database(env.GF_DATABASE_URL);
+  const maximum = env.GF_POOL_MAX === undefined ? 4 : Number(env.GF_POOL_MAX);
+  const database = new Database(env.GF_DATABASE_URL, maximum);
   const catalog = new Catalog(
     database,
     new ImageStore(env.GF_IMAGE_DIR, (input, init) =>

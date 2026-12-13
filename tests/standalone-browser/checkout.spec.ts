@@ -88,6 +88,48 @@ test.beforeEach(async ({ page }) => {
   await camera(page);
   await login(page);
 });
+test('pre-restore browser reference requires explicit discard and a fresh page, never a replay', async ({
+  page,
+}) => {
+  let writes = 0;
+  page.on('request', (request) => {
+    if (request.url().endsWith('/api/standalone/command')) writes++;
+  });
+  await page.evaluate(() =>
+    sessionStorage.setItem(
+      'grocyflow-pending-v4',
+      JSON.stringify([
+        {
+          protocol: 1,
+          commandId: crypto.randomUUID(),
+          epoch: '00000000-0000-4000-8000-000000000001',
+          action: 'inventory.purchase',
+        },
+      ]),
+    ),
+  );
+  await page.reload();
+  await page.getByRole('button', { name: 'Abgleichen', exact: true }).click();
+  await expect(page.getByRole('status')).toContainText(
+    'Wiederhergestellter Stand',
+  );
+  expect(writes).toBe(0);
+  await Promise.all([
+    page.waitForEvent('framenavigated', (frame) => frame === page.mainFrame()),
+    page.getByRole('button', { name: 'Vorgang sicher verwerfen' }).click(),
+  ]);
+  await expect(
+    page.getByText('Offener Vorgang – Scanner pausiert', { exact: true }),
+  ).toHaveCount(0);
+  expect(writes).toBe(0);
+  expect(
+    await page.evaluate(
+      () =>
+        JSON.parse(sessionStorage.getItem('grocyflow-pending-v4') ?? '[]')
+          .length,
+    ),
+  ).toBe(0);
+});
 test('rapid checkbox intent is optimistic and coalesces while a write is pending', async ({
   page,
 }) => {

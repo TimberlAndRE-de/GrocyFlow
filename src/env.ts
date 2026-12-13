@@ -5,6 +5,10 @@ const optional = { schema: (value: string | undefined) => value };
 export const variables = defineEnvVars({
   GF_DATABASE_URL: optional,
   GF_IMAGE_DIR: optional,
+  GF_POOL_MAX: optional,
+  GF_BACKUP_ROOT: optional,
+  GF_BACKUP_ENABLED: optional,
+  GF_BACKUP_TIME: optional,
   GROCY_URL: optional,
   GROCY_API_KEY: optional,
   GROCYFLOW_PASSWORD: optional,

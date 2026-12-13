@@ -548,6 +548,16 @@
         await changed(result.receipt);
       } else if (result.status === 'cancelled') {
         notice('Vorgang verworfen; verspätete Anfragen sind gesperrt.');
+      } else if (result.status === 'stale_epoch') {
+        if (cancel) {
+          refs = pendingReferences();
+          location.reload();
+          return;
+        }
+        notice(
+          'Wiederhergestellter Stand: alten Vorgang mit dem Betreiber prüfen und ausdrücklich verwerfen. Nicht erneut buchen.',
+          true,
+        );
       } else notice('Status weiterhin offen. Bitte später abgleichen.', true);
       refs = pendingReferences();
     } catch {

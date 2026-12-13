@@ -1,0 +1,16 @@
+# Local/CI ONLY. Named disposable volumes replace the production bind targets.
+services:
+  app-m5:
+    volumes:
+      - images:/data/images
+      - ${GF_TEST_BACKUPS_DIR:?Test backup path required}:/backups
+  db-m5:
+    volumes:
+      - postgres:/var/lib/postgresql
+volumes:
+  postgres:
+    labels: { com.grocyflow.m5.disposable: 'true' }
+    name: ${GF_PROJECT}_postgres
+  images:
+    labels: { com.grocyflow.m5.disposable: 'true' }
+    name: ${GF_PROJECT}_images

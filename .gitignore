@@ -168,3 +168,4 @@ playwright-report/
 test-results/
 
 build-rc3
+!.env.m5.example
