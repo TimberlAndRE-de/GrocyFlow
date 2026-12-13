@@ -30,6 +30,8 @@ type Fields = {
   error_code?: 'timeout' | 'http_error' | 'unexpected';
   upstream?: 'grocy' | 'open_food_facts';
   timing_scope?: 'headers' | 'body';
+  sql_round_trips?: number;
+  durable_commits?: number;
   step?: string;
 };
 interface Context {
@@ -142,7 +144,11 @@ export function frontendRoute(path: string): string {
 export function log(
   level: LogLevel,
   event:
-    'operation.complete' | 'step.complete' | 'api.request' | 'request.failure',
+    | 'operation.complete'
+    | 'step.complete'
+    | 'api.request'
+    | 'request.failure'
+    | 'database.timing',
   fields: Fields = {},
 ) {
   if (levels.indexOf(level) > levels.indexOf(logLevel())) return;
@@ -224,6 +230,12 @@ export async function withOperation<T>(
   });
 }
 const steps = [
+  'database.pool',
+  'database.lock',
+  'database.transaction',
+  'database.commit',
+  'database.command',
+  'database.reconciliation',
   'conversion.plan',
   'journal.append',
   'type.preflight',
@@ -368,7 +380,11 @@ export async function upstream<T>(
 
 function safeField(key: string, value: unknown): boolean {
   if (value === undefined) return false;
-  if (['duration_ms', 'api_calls'].includes(key))
+  if (
+    ['duration_ms', 'api_calls', 'sql_round_trips', 'durable_commits'].includes(
+      key,
+    )
+  )
     return typeof value === 'number' && Number.isFinite(value) && value >= 0;
   if (key === 'status')
     return (

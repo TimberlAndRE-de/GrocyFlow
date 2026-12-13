@@ -26,7 +26,9 @@ async function check(name: string, work: () => Promise<void>) {
   checks++;
   console.log(`ok ${checks} - ${name}`);
 }
-const db = new Database(process.env.GF_TEST_RUNTIME_URL, 2);
+const db = new Database(process.env.GF_TEST_RUNTIME_URL, 2, {
+  schemaVersion: 1,
+});
 try {
   await check('fresh schema not ready', async () =>
     assert.equal(await db.ready(), false),
@@ -39,8 +41,8 @@ try {
   ).replace(/\r\n/g, '\n');
   assert.equal(createHash('sha256').update(sql).digest('hex'), SCHEMA_SHA256);
   await check('explicit migration and repeat are safe', async () => {
-    assert.equal((await migrate(migrationURL)).length, 1);
-    assert.equal((await migrate(migrationURL)).length, 0);
+    assert.equal((await migrate(migrationURL, 1)).length, 1);
+    assert.equal((await migrate(migrationURL, 1)).length, 0);
     assert.equal(await db.ready(), true);
   });
   await check('only system data seeded', async () => {
@@ -64,7 +66,7 @@ try {
   await check(
     'runtime refuses privileged credentials; backup cannot mutate or migrate',
     async () => {
-      const unsafe = new Database(adminURL);
+      const unsafe = new Database(adminURL, 4, { schemaVersion: 1 });
       try {
         assert.equal(await unsafe.ready(), false);
       } finally {
@@ -278,7 +280,7 @@ try {
   await check('schema version/checksum/new migration refusal', async () => {
     await admin.query('UPDATE gf.schema_contract SET version=2');
     assert.equal(await db.ready(), false);
-    await assert.rejects(migrate(migrationURL));
+    await assert.rejects(migrate(migrationURL, 1));
     await assert.rejects(db.read('SELECT 1'));
     await admin.query('UPDATE gf.schema_contract SET version=1');
     await admin.query(
@@ -440,7 +442,7 @@ try {
   await check('durability configuration refusal', async () => {
     const url = new URL(process.env.GF_TEST_RUNTIME_URL!);
     url.searchParams.set('options', '-c synchronous_commit=off');
-    const unsafe = new Database(url.toString());
+    const unsafe = new Database(url.toString(), 4, { schemaVersion: 1 });
     try {
       assert.equal(await unsafe.ready(), false);
     } finally {

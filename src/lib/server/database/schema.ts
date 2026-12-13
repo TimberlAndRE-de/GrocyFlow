@@ -1,3 +1,12 @@
 // Canonical LF migration SQL digest.
 export const SCHEMA_SHA256 =
   'e725095691844c453541de935d086b946feeabf0ef435bca68cd1fe5ed4475af';
+export const INVENTORY_SHA256 =
+  'ab9313bf48f0012e522268f8085ec582bc94bfad2e5d6c71c4567a05de1fa22c';
+export const MIGRATIONS = [
+  '1797120000000_foundation',
+  '1797120000001_inventory',
+] as const;
+export function schemaDigest(version: 1 | 2): string {
+  return version === 1 ? SCHEMA_SHA256 : INVENTORY_SHA256;
+}

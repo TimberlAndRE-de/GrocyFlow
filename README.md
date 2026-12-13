@@ -1,6 +1,10 @@
 # GrocyFlow 0.3.0-rc.3
 
-> This branch develops **v0.4.0 Standalone M0/M1 only**. See the
+> Standalone M2 now adds the [atomic inventory engine](docs/standalone-m2.md),
+> descending from the unmerged M0/M1 PR #32. Existing RC3 routes remain unchanged;
+> this is not a production deployment or authorization for later milestones.
+
+> The **v0.4.0 Standalone M0/M1 foundation** is documented in the
 > [foundation contract and development instructions](docs/adr-standalone-foundation.md).
 > The existing RC3 runtime and deployment instructions below are retained for
 > regression testing; they are not a standalone deployment. Do not use production
