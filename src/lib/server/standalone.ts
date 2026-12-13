@@ -116,7 +116,7 @@ export async function initialView() {
       s.shopping.list(),
       s.shopping.types(),
       s.database.read(
-        'SELECT id::text,name,code,dimension FROM gf.quantity_units ORDER BY id',
+        'SELECT id::text,name,code,dimension,scale_n::text,scale_d::text FROM gf.quantity_units ORDER BY id',
       ),
       s.database.read(
         'SELECT id::text,name FROM gf.locations WHERE archived_at IS NULL ORDER BY id',

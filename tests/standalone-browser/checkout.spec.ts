@@ -88,6 +88,207 @@ test.beforeEach(async ({ page }) => {
   await camera(page);
   await login(page);
 });
+
+test('v041 floating scan actions, product menu and separate OFF popup are accessible', async ({
+  page,
+}) => {
+  if (test.info().project.name === 'mobile')
+    await page.setViewportSize({ width: 320, height: 740 });
+  const plus = page.getByRole('button', { name: 'Einlagern', exact: true }),
+    minus = page.getByRole('button', { name: 'Verbrauchen', exact: true });
+  const a = await plus.boundingBox(),
+    b = await minus.boundingBox();
+  expect(a!.width).toBeGreaterThanOrEqual(48);
+  expect(a!.y).toBeLessThan(b!.y);
+  await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+  expect((await minus.boundingBox())!.y).toBe(b!.y);
+  await page.getByLabel('Suche', { exact: true }).fill('Browser second');
+  const card = page.locator('article').filter({
+    has: page.getByRole('heading', {
+      name: 'Browser second product',
+      exact: true,
+    }),
+  });
+  await card
+    .locator('summary')
+    .filter({ hasText: 'Chargen und Produkt' })
+    .click();
+  await expect(card.getByText('Zutaten', { exact: true })).toHaveCount(0);
+  await card.getByLabel('Produktaktionen für Browser second product').focus();
+  const menuBox = await card
+    .getByLabel('Produktaktionen für Browser second product')
+    .boundingBox();
+  expect(
+    menuBox!.y + menuBox!.height < a!.y || menuBox!.x + menuBox!.width < a!.x,
+  ).toBe(true);
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= innerWidth,
+    ),
+  ).toBe(true);
+  await page.keyboard.press('Enter');
+  await card
+    .getByRole('button', { name: 'OFF-Daten einsehen', exact: true })
+    .click();
+  await expect(page.getByRole('dialog')).toBeVisible();
+  await expect(
+    page.getByRole('dialog').getByText('Zutaten', { exact: true }),
+  ).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await card.getByLabel('Produktaktionen für Browser second product').focus();
+  await page.keyboard.press('Enter');
+  await page.evaluate(() =>
+    window.scrollTo(0, document.documentElement.scrollHeight),
+  );
+  const lastAction = await card
+    .getByRole('button', { name: /^Charge .* vollständig verbrauchen$/ })
+    .last()
+    .boundingBox();
+  expect(lastAction!.y + lastAction!.height).toBeLessThan(
+    (await plus.boundingBox())!.y,
+  );
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await page.screenshot({
+    path: `test-results/v041-stock-${test.info().project.name}.png`,
+    fullPage: false,
+  });
+});
+
+test('v041 whole batch action has no dialog, guards double clicks and refreshes only its product', async ({
+  page,
+}) => {
+  await page.getByLabel('Suche', { exact: true }).fill('Browser second');
+  const card = page.locator('article').filter({
+    has: page.getByRole('heading', {
+      name: 'Browser second product',
+      exact: true,
+    }),
+  });
+  await card
+    .locator('summary')
+    .filter({ hasText: 'Chargen und Produkt' })
+    .click();
+  const target = card
+      .getByRole('button', { name: /^Charge .* vollständig verbrauchen$/ })
+      .first(),
+    label = await target.getAttribute('aria-label');
+  let writes = 0,
+    dialogs = 0;
+  page.on('dialog', async (dialog) => {
+    dialogs++;
+    await dialog.dismiss();
+  });
+  await page.route('**/api/standalone/command', async (route) => {
+    if (route.request().postDataJSON().action === 'inventory.consume') {
+      writes++;
+      expect(route.request().postDataJSON().payload.target.kind).toBe('batch');
+      await new Promise((r) => setTimeout(r, 200));
+    }
+    await route.continue();
+  });
+  await target.evaluate((button: HTMLButtonElement) => {
+    button.click();
+    button.click();
+  });
+  await expect(
+    card.getByRole('button', { name: label!, exact: true }),
+  ).toBeDisabled();
+  await expect(
+    card.getByRole('button', { name: label!, exact: true }),
+  ).toHaveCount(0);
+  expect(writes).toBe(1);
+  expect(dialogs).toBe(0);
+});
+
+test('v041 optional category and new 500 ml type require no explicit conversion', async ({
+  page,
+}) => {
+  await page.getByRole('button', { name: 'Einlagern', exact: true }).click();
+  await manual(
+    page,
+    test.info().project.name === 'desktop' ? '0000000000123' : '0000000000130',
+  );
+  const dialog = page.getByRole('dialog');
+  await expect(dialog).toBeVisible();
+  await expect(page.locator('[data-feedback="unknown"]')).toHaveCount(1);
+  await dialog
+    .getByLabel('Produktname', { exact: true })
+    .fill('Browser ketchup ' + test.info().project.name);
+  await dialog.getByLabel('Gesamtinhalt je Packung').fill('500');
+  await dialog
+    .getByLabel('Einheit', { exact: true })
+    .selectOption({ label: 'Milliliter' });
+  await dialog.getByLabel('Produktart', { exact: true }).selectOption('__new');
+  await dialog
+    .getByLabel('Name der neuen Produktart')
+    .fill('Browser ketchup type ' + test.info().project.name);
+  await dialog
+    .getByLabel('Einheit der Produktart')
+    .selectOption({ label: 'Milliliter' });
+  await expect(dialog.getByLabel('Kategorie', { exact: true })).toHaveValue('');
+  await expect(
+    dialog.getByText('Automatische Umrechnung:', { exact: false }),
+  ).toBeVisible();
+  await expect(dialog.getByLabel(/^Umrechnung:/)).toHaveCount(0);
+  await dialog
+    .getByRole('button', { name: 'Bestätigen und eine Packung einlagern' })
+    .click();
+  await confirmed(page, 1);
+  await expect(dialog).toHaveCount(0);
+  const stock = await (await page.request.get('/api/standalone/stock')).json();
+  expect(
+    stock.products.find(
+      (p: { name: string }) =>
+        p.name === 'Browser ketchup ' + test.info().project.name,
+    ).amount,
+  ).toBe('500');
+});
+
+test('v041 visual confirmation survives missing audio and throwing vibration; error never confirms', async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(window, 'AudioContext', {
+      value: undefined,
+      configurable: true,
+    });
+    Object.defineProperty(navigator, 'vibrate', {
+      value: () => {
+        throw Error('unsupported');
+      },
+      configurable: true,
+    });
+  });
+  await page.reload();
+  await page.getByRole('button', { name: 'Einlagern', exact: true }).click();
+  await manual(page, '0000000000024');
+  await confirmed(page, 1);
+  await expect(page.getByTestId('scan-feedback')).toContainText(
+    'Buchung bestätigt',
+  );
+  await page.route('**/api/standalone/command', async (route) => {
+    if (route.request().postDataJSON().action === 'inventory.purchase')
+      await route.fulfill({
+        status: 409,
+        contentType: 'application/json',
+        body: JSON.stringify({
+          status: 'rejected',
+          message: 'Synthetischer Konflikt',
+        }),
+      });
+    else await route.continue();
+  });
+  await manual(page, '0000000000024');
+  await expect(page.locator('[data-feedback="error"]')).toBeVisible();
+  await confirmed(page, 1);
+  expect(
+    await page.evaluate(
+      () =>
+        performance.getEntriesByName('grocyflow:scan-confirmed-beep').length,
+    ),
+  ).toBe(1);
+});
 test('pre-restore browser reference requires explicit discard and a fresh page, never a replay', async ({
   page,
 }) => {
@@ -401,9 +602,12 @@ test('batch date editing, themes, sort persistence, shopping feedback and keyboa
       exact: true,
     }),
   });
-  await card.locator('summary').click();
   await card
-    .getByRole('button', { name: 'Datum bearbeiten', exact: true })
+    .locator('summary')
+    .filter({ hasText: 'Chargen und Produkt' })
+    .click();
+  await card
+    .getByRole('button', { name: /^MHD bearbeiten/ })
     .first()
     .click();
   const dialog = page.getByRole('dialog');
@@ -421,7 +625,7 @@ test('batch date editing, themes, sort persistence, shopping feedback and keyboa
   await page.getByRole('tab', { name: 'Bestand', exact: true }).focus();
   await page.keyboard.press('ArrowRight');
   await expect(
-    page.getByRole('tab', { name: 'MHD', exact: true }),
+    page.getByRole('tab', { name: 'Fälligkeit', exact: true }),
   ).toHaveAttribute('aria-selected', 'true');
   await page.keyboard.press('ArrowRight');
   await expect(
