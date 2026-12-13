@@ -778,6 +778,11 @@ test('incomplete unknown product focused clarification, explicit unassigned, aut
   await manual(page, code);
   const dialog = page.getByRole('dialog');
   await expect(dialog).toBeVisible();
+  // The full fast suite can exhaust the real per-process OFF rate limit.
+  // Manual clarification must work even when no provider name is available.
+  await dialog
+    .getByLabel('Produktname', { exact: true })
+    .fill('Browser manual bottle');
   await dialog.getByLabel('Gesamtinhalt je Packung').fill('237');
   await dialog.getByLabel(/^Einheit/).selectOption({ label: 'Milliliter' });
   await dialog
