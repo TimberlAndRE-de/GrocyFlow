@@ -1,5 +1,8 @@
 # Security
 
+Standalone M2 adds the [command, epoch, role and reconciliation boundaries](standalone-m2.md)
+without exposing a new HTTP route or changing the existing authentication.
+
 The standalone M0/M1 foundation uses the new
 [role, migration, exact-value and lifecycle boundaries](adr-standalone-foundation.md).
 It is not yet wired to HTTP routes. The historical Grocy security contract below

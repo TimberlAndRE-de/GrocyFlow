@@ -3,8 +3,16 @@ import { runner } from 'node-pg-migrate';
 import { fileURLToPath } from 'node:url';
 import { readFile } from 'node:fs/promises';
 import { createHash } from 'node:crypto';
-import { SCHEMA_SHA256 } from '../src/lib/server/database/schema.ts';
-export async function migrate(connectionString: string) {
+import {
+  SCHEMA_SHA256,
+  INVENTORY_SHA256,
+  MIGRATIONS,
+  schemaDigest,
+} from '../src/lib/server/database/schema.ts';
+export async function migrate(
+  connectionString: string,
+  targetVersion: 1 | 2 = 2,
+) {
   const client = new pg.Client({
     connectionString,
     connectionTimeoutMillis: 5000,
@@ -21,6 +29,18 @@ export async function migrate(connectionString: string) {
     ).replace(/\r\n/g, '\n');
     if (createHash('sha256').update(sql).digest('hex') !== SCHEMA_SHA256)
       throw new Error('Migration file checksum mismatch');
+    const inventory = (
+      await readFile(
+        new URL('../db/migrations/002_inventory.sql', import.meta.url),
+        'utf8',
+      )
+    ).replace(/\r\n/g, '\n');
+    if (
+      createHash('sha256')
+        .update(sql + '\n' + inventory)
+        .digest('hex') !== INVENTORY_SHA256
+    )
+      throw new Error('Inventory migration checksum mismatch');
     const server = await client.query(
       "SELECT current_setting('server_version_num')::integer AS version,current_setting('fsync') AS fsync,current_setting('full_page_writes') AS full_page_writes,current_setting('synchronous_commit') AS synchronous_commit,to_regclass('gf.schema_contract') AS contract",
     );
@@ -39,8 +59,9 @@ export async function migrate(connectionString: string) {
       );
       if (
         state.rows.length !== 1 ||
-        state.rows[0].version !== 1 ||
-        state.rows[0].migration_sha256 !== SCHEMA_SHA256
+        ![1, 2].includes(state.rows[0].version) ||
+        state.rows[0].version > targetVersion ||
+        state.rows[0].migration_sha256 !== schemaDigest(state.rows[0].version)
       )
         throw new Error(
           'Incompatible schema contract; operator review required',
@@ -50,13 +71,15 @@ export async function migrate(connectionString: string) {
       );
       if (
         JSON.stringify(history.rows.map((r) => r.name)) !==
-        JSON.stringify(['1797120000000_foundation'])
+        JSON.stringify(MIGRATIONS.slice(0, state.rows[0].version))
       )
         throw new Error('Unknown migration history');
+      if (state.rows[0].version === targetVersion) return [];
     }
     const applied = await runner({
       dbClient: client,
       direction: 'up',
+      count: targetVersion === 1 ? 1 : Infinity,
       dir: fileURLToPath(new URL('../db/migrations/', import.meta.url)),
       migrationsTable: 'schema_migrations',
       migrationsSchema: 'gf',

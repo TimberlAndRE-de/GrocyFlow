@@ -1,5 +1,15 @@
 # Agent instructions
 
+## Standalone M2 scope
+
+The operator now authorizes issues #23, #24 and #25, descending from reviewed
+M0/M1 commit bcf4713fe44c606d1e22d7735850de9a8381e915 on feat/standalone-m2.
+PR #32 remains an explicit unmerged dependency; do not merge or rebase it.
+Implement the atomic server-side inventory engine, not later milestone features.
+Keep production/RC3 routes unchanged. Synthetic disposable PG18 fixtures only.
+Do not access household data or run the external bootstrap. No merge, publishing,
+deployment or issue closure. See docs/standalone-m2.md for the command contract.
+
 ## Standalone M0/M1 scope (this branch)
 
 The operator authorizes only issues #21 and #22 against pinned RC3

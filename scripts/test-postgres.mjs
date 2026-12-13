@@ -75,10 +75,11 @@ try {
       `\nCREATE ROLE test_runtime LOGIN PASSWORD '${password}';\nGRANT gf_runtime TO test_runtime;\nCREATE ROLE test_migration LOGIN PASSWORD '${password}';\nGRANT gf_migration TO test_migration;\nCREATE ROLE test_backup LOGIN PASSWORD '${password}';\nGRANT gf_backup TO test_backup;\n`,
   );
   const port = docker(['port', name, '5432/tcp']).split(':').at(-1);
-  const result = spawnSync(
-    process.execPath,
-    ['tests/standalone/postgres.mts'],
-    {
+  for (const test of [
+    'tests/standalone/postgres.mts',
+    'tests/standalone/inventory.mts',
+  ]) {
+    const result = spawnSync(process.execPath, [test], {
       stdio: 'inherit',
       env: {
         ...process.env,
@@ -88,9 +89,10 @@ try {
         GF_TEST_MIGRATION_URL: `postgres://test_migration:${password}@127.0.0.1:${port}/grocyflow_test`,
         GF_TEST_BACKUP_URL: `postgres://test_backup:${password}@127.0.0.1:${port}/grocyflow_test`,
       },
-    },
-  );
-  process.exitCode = result.status ?? 1;
+    });
+    process.exitCode = result.status ?? 1;
+    if (process.exitCode) break;
+  }
 } finally {
   if (created) {
     if (

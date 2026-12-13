@@ -1,6 +1,24 @@
 import pg from 'pg';
 import type { PoolClient, QueryResultRow } from 'pg';
-import { SCHEMA_SHA256 } from './schema.ts';
+import { schemaDigest, MIGRATIONS } from './schema.ts';
+export type DatabaseTiming = {
+  phase: 'pool' | 'transaction' | 'commit';
+  durationMs: number;
+  outcome: 'success' | 'failure';
+};
+export type DatabaseObserver = (timing: DatabaseTiming) => void;
+function report(
+  observer: DatabaseObserver | undefined,
+  phase: DatabaseTiming['phase'],
+  start: number,
+  outcome: DatabaseTiming['outcome'],
+) {
+  try {
+    observer?.({ phase, durationMs: performance.now() - start, outcome });
+  } catch {
+    /* No observer may alter a committed outcome. */
+  }
+}
 
 export class SchemaUnavailable extends Error {
   constructor() {
@@ -14,6 +32,11 @@ export class CommitUnknown extends Error {
     );
   }
 }
+export class DatabaseBusy extends Error {
+  constructor() {
+    super('Database admission limit reached; retain the command key');
+  }
+}
 // Per-pool parsers, never mutate global pg type handlers. NUMERIC/int8/DATE remain strings.
 const exactTypes = {
   getTypeParser(oid: number, format?: string) {
@@ -25,7 +48,13 @@ export class Database {
   readonly pool: pg.Pool;
   private closing = false;
   private endPromise?: Promise<void>;
-  constructor(connectionString: string, maximum = 4) {
+  readonly schemaVersion: 1 | 2;
+  constructor(
+    connectionString: string,
+    maximum = 4,
+    options: { schemaVersion?: 1 | 2 } = {},
+  ) {
+    this.schemaVersion = options.schemaVersion ?? 2;
     if (!Number.isInteger(maximum) || maximum < 1 || maximum > 10)
       throw new RangeError('Pool must have 1–10 clients');
     this.pool = new pg.Pool({
@@ -36,6 +65,7 @@ export class Database {
       statement_timeout: 10000,
       lock_timeout: 3000,
       idle_in_transaction_session_timeout: 15000,
+      options: '-c transaction_timeout=15000',
       application_name: 'grocyflow-standalone',
       types: exactTypes,
     });
@@ -45,6 +75,7 @@ export class Database {
   }
   private async checkout(): Promise<PoolClient> {
     if (this.closing) throw new Error('Database closing');
+    if (this.pool.waitingCount >= 32) throw new DatabaseBusy();
     return this.pool.connect();
   }
   private async verify(client: PoolClient): Promise<void> {
@@ -69,10 +100,10 @@ export class Database {
       row.fsync !== 'on' ||
       row.full_page_writes !== 'on' ||
       row.synchronous_commit !== 'on' ||
-      row.contract?.version !== 1 ||
-      row.contract?.digest !== SCHEMA_SHA256 ||
+      row.contract?.version !== this.schemaVersion ||
+      row.contract?.digest !== schemaDigest(this.schemaVersion) ||
       JSON.stringify(row.migrations) !==
-        JSON.stringify(['1797120000000_foundation'])
+        JSON.stringify(MIGRATIONS.slice(0, this.schemaVersion))
     )
       throw new SchemaUnavailable();
   }
@@ -105,8 +136,16 @@ export class Database {
   async transaction<T>(
     work: (client: PoolClient) => Promise<T>,
     readOnly = false,
+    observe?: DatabaseObserver,
   ): Promise<T> {
-    const client = await this.checkout();
+    const poolStart = performance.now();
+    const client = await this.checkout().catch((error) => {
+      report(observe, 'pool', poolStart, 'failure');
+      throw error;
+    });
+    report(observe, 'pool', poolStart, 'success');
+    const transactionStart = performance.now();
+    let commitStart = 0;
     let committing = false,
       discard = false;
     try {
@@ -116,9 +155,14 @@ export class Database {
       await this.verify(client);
       const result = await work(client);
       committing = true;
+      commitStart = performance.now();
       await client.query('COMMIT');
+      report(observe, 'commit', commitStart, 'success');
+      report(observe, 'transaction', transactionStart, 'success');
       return result;
     } catch (error) {
+      if (committing) report(observe, 'commit', commitStart, 'failure');
+      report(observe, 'transaction', transactionStart, 'failure');
       if (committing) {
         discard = true;
         // A server-reported constraint/serialization failure confirms rejection.
