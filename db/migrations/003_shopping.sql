@@ -1,4 +1,7 @@
 -- Explicit v3; no stock, catalog, history or manual demand is replaced.
+DO $$ BEGIN
+ IF NOT EXISTS(SELECT 1 FROM gf.shopping_lists WHERE active) AND EXISTS(SELECT 1 FROM gf.shopping_entries) THEN RAISE EXCEPTION 'inactive shopping data requires operator review; refusing empty replacement list'; END IF;
+END $$;
 INSERT INTO gf.shopping_lists(active) SELECT true WHERE NOT EXISTS(SELECT 1 FROM gf.shopping_lists WHERE active);
 INSERT INTO gf.shopping_entries(list_id,kind,type_id)
  SELECT l.id,'type',t.id FROM gf.product_types t CROSS JOIN gf.shopping_lists l

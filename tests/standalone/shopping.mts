@@ -162,6 +162,29 @@ try {
     'explicit v3 migration preserves v2 stock, receipts and schema boundaries',
     async () => {
       const before = await inventory();
+      const active = (
+        await admin.query('SELECT id::text FROM gf.shopping_lists WHERE active')
+      ).rows[0].id;
+      await admin.query(
+        'UPDATE gf.shopping_lists SET active=false WHERE id=$1',
+        [active],
+      );
+      try {
+        await assert.rejects(
+          migrate(process.env.GF_TEST_MIGRATION_URL!),
+          /inactive shopping data/,
+        );
+        assert.equal(
+          (await admin.query('SELECT version FROM gf.schema_contract')).rows[0]
+            .version,
+          2,
+        );
+      } finally {
+        await admin.query(
+          'UPDATE gf.shopping_lists SET active=true WHERE id=$1',
+          [active],
+        );
+      }
       assert.equal(
         (await migrate(process.env.GF_TEST_MIGRATION_URL!)).length,
         1,
@@ -731,6 +754,36 @@ try {
       assert.deepEqual(await state(), before);
       assert.deepEqual(await stock.execute(replay), replayResult);
       assert.deepEqual(await state(), before);
+    },
+  );
+  await check(
+    'observable missing active list refuses readiness and reads without startup repair',
+    async () => {
+      const active = (
+        await admin.query('SELECT id::text FROM gf.shopping_lists WHERE active')
+      ).rows[0].id;
+      await admin.query(
+        'UPDATE gf.shopping_lists SET active=false WHERE id=$1',
+        [active],
+      );
+      try {
+        assert.equal(await database.ready(), false);
+        await assert.rejects(shopping.list());
+        assert.equal(
+          (
+            await admin.query(
+              'SELECT count(*)::text AS n FROM gf.shopping_lists WHERE active',
+            )
+          ).rows[0].n,
+          '0',
+        );
+      } finally {
+        await admin.query(
+          'UPDATE gf.shopping_lists SET active=true WHERE id=$1',
+          [active],
+        );
+      }
+      assert.equal(await database.ready(), true);
     },
   );
   await check(

@@ -4,11 +4,11 @@
 
 | Operation | Samples | p50 ms | p95 ms | Maximum ms | SQL round trips / operation | Effect-bearing commits |
 | --------- | ------: | -----: | -----: | ---------: | --------------------------: | ---------------------: |
-| list      |      30 |   8.73 |  12.77 |      17.20 |                           8 |                      0 |
-| check     |      30 |  13.35 |  53.15 |      84.60 |                          11 |                     30 |
-| manual    |      30 |  20.12 | 142.49 |     331.25 |                          16 |                     30 |
-| purchase  |      30 |  34.36 | 118.58 |     408.76 |                          31 |                     30 |
-| aggregate |      30 |   7.19 |   9.57 |      11.03 |                           7 |                      0 |
+| list      |      30 |  10.61 |  12.49 |      12.85 |                           8 |                      0 |
+| check     |      30 |  15.66 |  51.21 |     196.49 |                          11 |                     30 |
+| manual    |      30 |  22.69 | 102.36 |     177.63 |                          16 |                     30 |
+| purchase  |      30 |  41.63 | 109.00 |     153.48 |                          31 |                     30 |
+| aggregate |      30 |   9.08 |  10.53 |      10.77 |                           7 |                      0 |
 
 Thirty samples per path, nearest-rank percentiles. Mutation totals are one confirmed business COMMIT per sample; reads introduce no business effects. Counts include helper BEGIN/schema verification/COMMIT, exclude connection handshake and trigger-internal server SQL. Service timings exclude HTTP/browser rendering. M2 physical inventory and M3 typed/shopping effects share one transaction and receipt.
 
@@ -17,3 +17,5 @@ All list/aggregate membership reads use a fixed number of bulk queries, regardle
 This small synthetic test is not a household inventory or NAS performance acceptance. VM scheduling/storage tails and isolated sample counts limit conclusions. CI uploads independently generated evidence; do not compare these numbers directly with historical tmpfs M2 results.
 
 [Raw sanitized JSON](standalone-m3-raw.json). [Protocol, fault matrix, limitations and owner checklist](../standalone-m3.md).
+
+Local verification: 352 unit tests, 20 M1 + 25 M2 + 23 M3 real PostgreSQL integration cases, 62 retained Grocy 4.7.1 checks and 48 desktop/mobile browser tests passed. Typecheck, lint, build and dependency audit passed; final CI links are recorded in Draft PR #34.

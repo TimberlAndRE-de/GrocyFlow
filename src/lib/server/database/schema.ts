@@ -9,7 +9,7 @@ export const MIGRATIONS = [
   '1797120000002_shopping',
 ] as const;
 export const SHOPPING_SHA256 =
-  'f2400ae6fc4d43ff5bb9b73ff16cf2785af8dafb6ee131394bd20ce4c52b47df';
+  'b63245a92b8f55ec950c2defd2f70609da11b95800611216b55c77666911a454';
 export function schemaDigest(version: 1 | 2 | 3): string {
   return version === 1
     ? SCHEMA_SHA256

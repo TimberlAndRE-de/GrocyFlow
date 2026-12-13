@@ -147,6 +147,10 @@ limits, DTO error mapping, scanner/pending-intent lifecycle and targeted read up
 Never expose raw PostgreSQL errors to clients or enable the constructor fault hook
 from an HTTP body/environment. Preparing an unknown scan remains transient; inline
 type selection for a new draft is future adapter work, not an implicit assignment.
+Until an atomic first-purchase/type-selection extension is separately authorized,
+first purchases remain unassigned; assigning already-owned stock never retroactively
+fulfills manual shopping requests. M4 must not emulate that with post-purchase
+demand reductions or a second independently committed reconciliation.
 
 ## Lock order and schema v3
 
@@ -167,6 +171,8 @@ schema contract v3 with a cumulative canonical-LF checksum. v1/v2 SQL is unchang
 It ensures one active list and interaction rows for pre-existing positive minima,
 preserving all existing entries/manual demand/history. Reads never materialize or
 clean rows. Inactive-list or existing unrelated entries are not discarded.
+If entries already exist but there is no active list, migration refuses for operator
+review rather than hiding them behind a newly created empty list.
 
 The supported receipt-action constraint admits the new catalog/shopping actions.
 The deferred receipt validator keeps strict envelope/epoch checks; inventory actions
@@ -175,7 +181,9 @@ object result and must have no inventory operation. Inventory movement/balance/
 receipt-effect constraints remain intact. Existing generic historical receipts are
 preserved via NOT VALID history policy, with checks applying to every new receipt.
 No role/DDL privilege is granted to runtime; existing least-privilege table rights
-suffice. No legacy tables, signed shopping-note fields or journals are introduced.
+suffice. Schema-v3 readiness also requires exactly one active household list;
+observable loss of that state refuses service without silently recreating it.
+No legacy tables, signed shopping-note fields or journals are introduced.
 
 ## Verification, performance and owner acceptance
 
