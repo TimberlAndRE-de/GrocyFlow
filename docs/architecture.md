@@ -1,5 +1,11 @@
 # Architecture
 
+The [v0.4.2 draft](v0.4.2-review.md) reuses schema-4 type aggregates/commands for
+visible minimums, adds an optional atomic initial minimum, coordinates scanning
+and clarification in one modal, separates OFF taxonomy evidence from bounded owner
+category suggestions and presents existing shopping quantities without changing
+allocation. No migration, new service, persistent cache or per-product read is added.
+
 M5 adds the [deployment and consistent recovery contract](standalone-m5.md):
 two permanent services, explicit migrations, exported PostgreSQL snapshots with
 immutable referenced images, authenticated atomic backup sets and restored-epoch

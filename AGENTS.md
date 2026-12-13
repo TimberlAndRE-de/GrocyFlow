@@ -1,5 +1,16 @@
 # Agent instructions
 
+## Official v0.4.2 app-only release authorization
+
+The owner approved PR #49 at 679bee5074a44494da49a4c4431ff786d0bcb0b1.
+Finalize release documentation and app-only publishing gates, merge through develop
+and a release PR to main, then publish v0.4.2 and its immutable AMD64 app image.
+Keep PostgreSQL/operator at their existing 0.4.0 digests and #42/#45–#48 open until
+productive acceptance. No TIMBERHOME access or household import. Preserve schema 4, manifest 1,
+all data/secrets/receipts and existing exact transaction/quantity semantics.
+App-only update; no structural Compose/env change, new services or dependencies.
+Use disposable synthetic test environments only. Keep #42 open for production retest.
+
 ## Official v0.4.1 app-only release authorization
 
 The owner approved PR #43 and reviewed implementation 47dda59dac7e496f083fb04dcbba47e28c59709f.

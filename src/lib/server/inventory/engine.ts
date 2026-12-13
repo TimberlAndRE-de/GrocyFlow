@@ -301,8 +301,8 @@ export class InventoryEngine {
         const t = p.draft.type;
         if ('create' in t) {
           const rows = await s.query(
-            'INSERT INTO gf.product_types(name,unit_id) VALUES($1,$2) RETURNING id::text,unit_id::text',
-            [t.create.name, t.create.unitId],
+            'INSERT INTO gf.product_types(name,unit_id,minimum) VALUES($1,$2,$3) RETURNING id::text,unit_id::text',
+            [t.create.name, t.create.unitId, t.create.minimum ?? '0'],
           );
           selected = rows[0] as { id: string; unit_id: string };
         } else {

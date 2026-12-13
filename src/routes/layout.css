@@ -74,7 +74,10 @@
   left: 50%;
   transform: translate(-50%, -50%);
   width: min(94vw, 480px);
-  max-height: 90dvh;
+  max-height: min(
+    90dvh,
+    calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 1rem)
+  );
   overflow-y: auto;
   overscroll-behavior: contain;
   background: white;

@@ -1,5 +1,12 @@
 # Security
 
+The [v0.4.2 draft](v0.4.2-review.md) preserves authentication, roles, epochs and
+receipt hashes for existing drafts. Category validation remains bounded; only
+allowlisted category/minimum validation messages are exposed, never SQL/provider
+exceptions. Background UI is inert while dialogs are active; clarification pauses
+scan acceptance without losing the mounted camera or ambiguous command reference.
+No production access or release publication is authorized by this draft.
+
 M5 separates runtime, read-only backup and operator credentials. Read the
 [backup integrity, secret escrow and restore interlock requirements](standalone-m5.md).
 Recovery sets contain private household data and require protected external storage.

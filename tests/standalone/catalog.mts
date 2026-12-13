@@ -772,6 +772,202 @@ try {
     },
   );
   await check(
+    'v042 long OFF evidence creates ketchup with atomic initial minimum; old invalid category list leaves no rows',
+    async () => {
+      metadata = {
+        product_name: 'Synthetic v042 ketchup',
+        quantity: '500 ml',
+        categories_tags: [
+          'en:plant-based-foods-and-beverages',
+          ...Array.from({ length: 60 }, (_, i) => `en:ketchup-${i}`),
+        ],
+      };
+      const proposal = await catalog.stage('0000000000161');
+      assert.equal(proposal.categories.length, 61);
+      assert.deepEqual(proposal.categorySuggestions, []);
+      const draft = {
+        name: proposal.name,
+        stockUnitId: units.ml,
+        packageUnitId: units.ml,
+        packageAmount: '500',
+        locationId: mini,
+        ownerConfirmed: true,
+        type: {
+          create: {
+            name: 'Synthetic v042 ketchup type',
+            unitId: units.ml,
+            minimum: '1000',
+          },
+        },
+      };
+      const before = (
+        await admin.query(
+          'SELECT (SELECT count(*) FROM gf.products)::text AS p, (SELECT count(*) FROM gf.product_types)::text AS t, (SELECT count(*) FROM gf.inventory_movements)::text AS m',
+        )
+      ).rows[0];
+      await assert.rejects(
+        stock.execute(
+          command('inventory.purchase', {
+            barcode: '0000000000161',
+            draft: { ...draft, ownerCategories: proposal.categories },
+            enrichmentToken: proposal.token,
+            locationId: mini,
+            due: { date: null, kind: 'unknown' },
+          }),
+        ),
+        /Kategorie:/,
+      );
+      const after = (
+        await admin.query(
+          'SELECT (SELECT count(*) FROM gf.products)::text AS p, (SELECT count(*) FROM gf.product_types)::text AS t, (SELECT count(*) FROM gf.inventory_movements)::text AS m',
+        )
+      ).rows[0];
+      assert.deepEqual(after, before);
+      const c = command('inventory.purchase', {
+        barcode: '0000000000161',
+        draft: { ...draft, ownerCategories: [] },
+        enrichmentToken: proposal.token,
+        locationId: mini,
+        due: { date: null, kind: 'unknown' },
+      });
+      const r = await stock.execute(c);
+      assert.deepEqual(await stock.execute(c), r);
+      const product = (await stock.lookup('0000000000161'))!;
+      let t = (await shopping.types()).find((t) => t.id === product.typeId)!;
+      assert.deepEqual(t.minimum, { numerator: '1000', denominator: '1' });
+      assert.deepEqual(t.automatic, { numerator: '500', denominator: '1' });
+      const snapshot = (
+        await admin.query(
+          'SELECT response FROM gf.product_external_snapshots WHERE product_id=$1',
+          [r.productId],
+        )
+      ).rows[0];
+      assert.equal(snapshot.response.product.categories_tags.length, 61);
+      await shopping.execute(
+        command('type.minimum', {
+          typeId: t.id,
+          version: t.version,
+          minimum: '0',
+        }),
+      );
+      await assert.rejects(
+        shopping.execute(
+          command('type.minimum', {
+            typeId: t.id,
+            version: t.version,
+            minimum: '100',
+          }),
+        ),
+      );
+      t = (await shopping.types()).find((x) => x.id === t.id)!;
+      assert.deepEqual(t.minimum, { numerator: '0', denominator: '1' });
+    },
+  );
+  await check(
+    'v042 two ketchup products aggregate 1250 ml and consume exactly to 500 ml shortage',
+    async () => {
+      const first = (await stock.lookup('0000000000161'))!;
+      let t = (await shopping.types()).find((x) => x.id === first.typeId)!;
+      await shopping.execute(
+        command('type.minimum', {
+          typeId: t.id,
+          version: t.version,
+          minimum: '1000',
+        }),
+      );
+      t = (await shopping.types()).find((x) => x.id === first.typeId)!;
+      const r = await stock.execute(
+        command('inventory.purchase', {
+          barcode: 'v042-second-ketchup',
+          draft: {
+            name: 'Synthetic second ketchup',
+            stockUnitId: units.ml,
+            packageUnitId: units.ml,
+            packageAmount: '750',
+            locationId: mini,
+            ownerConfirmed: true,
+            type: { id: t.id, version: t.version },
+          },
+          locationId: mini,
+          due: { date: null, kind: 'unknown' },
+        }),
+      );
+      t = (await shopping.types()).find((x) => x.id === first.typeId)!;
+      assert.deepEqual(t.available, { numerator: '1250', denominator: '1' });
+      assert.deepEqual(t.automatic, { numerator: '0', denominator: '1' });
+      const b = (await stock.batches(r.productId))[0];
+      await stock.execute(
+        command('inventory.consume', {
+          target: {
+            kind: 'batch',
+            productId: r.productId,
+            batchId: b.id,
+            version: b.version,
+          },
+        }),
+      );
+      t = (await shopping.types()).find((x) => x.id === first.typeId)!;
+      assert.deepEqual(t.available, { numerator: '500', denominator: '1' });
+      assert.deepEqual(t.automatic, { numerator: '500', denominator: '1' });
+    },
+  );
+  await check(
+    'v042 invalid initial minimum or manual category never persists partial catalog rows',
+    async () => {
+      const before = (
+        await admin.query(
+          'SELECT (SELECT count(*) FROM gf.products)::text AS p,(SELECT count(*) FROM gf.product_types)::text AS t,(SELECT count(*) FROM gf.inventory_movements)::text AS m',
+        )
+      ).rows[0];
+      for (const extra of [
+        {
+          type: {
+            create: {
+              name: 'Invalid minimum',
+              unitId: units.ml,
+              minimum: '-1',
+            },
+          },
+        },
+        { ownerCategories: ['local:' + 'x'.repeat(121)] },
+      ]) {
+        await assert.rejects(
+          stock.execute(
+            command('inventory.purchase', {
+              barcode: 'v042-invalid',
+              draft: {
+                name: 'Never created',
+                stockUnitId: units.ml,
+                packageUnitId: units.ml,
+                packageAmount: '500',
+                locationId: mini,
+                ownerConfirmed: true,
+                type: {
+                  create: {
+                    name: 'Never type',
+                    unitId: units.ml,
+                    minimum: '1000',
+                  },
+                },
+                ...extra,
+              },
+              locationId: mini,
+              due: { date: null, kind: 'unknown' },
+            }),
+          ),
+        );
+      }
+      assert.deepEqual(
+        (
+          await admin.query(
+            'SELECT (SELECT count(*) FROM gf.products)::text AS p,(SELECT count(*) FROM gf.product_types)::text AS t,(SELECT count(*) FROM gf.inventory_movements)::text AS m',
+          )
+        ).rows[0],
+        before,
+      );
+    },
+  );
+  await check(
     'catalog replay retains the shared active-epoch fence after rotation',
     async () => {
       const location = (
