@@ -1,0 +1,12 @@
+ALTER TABLE gf.idempotency_records DROP CONSTRAINT supported_actions;
+ALTER TABLE gf.idempotency_records ADD CONSTRAINT supported_actions CHECK(action IN ('inventory.purchase','inventory.consume','inventory.initial_balance','type.create','type.minimum','type.assign','shopping.demand','shopping.text','shopping.check','shopping.finish','catalog.profile','catalog.rule','catalog.image','batch.date')) NOT VALID;
+CREATE TABLE gf.command_cancellations(command_id uuid PRIMARY KEY,epoch uuid NOT NULL REFERENCES gf.command_epoch(epoch),action text NOT NULL,created_at timestamptz NOT NULL DEFAULT now());
+GRANT SELECT,INSERT ON gf.command_cancellations TO gf_runtime;
+GRANT SELECT ON gf.command_cancellations TO gf_backup;
+CREATE INDEX cancellations_epoch ON gf.command_cancellations(epoch);
+GRANT INSERT ON gf.categories TO gf_runtime;
+GRANT UPDATE(labels,taxonomy_revision) ON gf.categories TO gf_runtime;
+ALTER TABLE gf.application_settings DROP CONSTRAINT application_settings_key_check;
+ALTER TABLE gf.application_settings ADD CONSTRAINT application_settings_key_check CHECK(key IN ('timezone','scan_location_id'));
+INSERT INTO gf.application_settings(key,value) SELECT 'scan_location_id',to_jsonb(id::text) FROM gf.locations WHERE name='Mini-Lädchen' AND archived_at IS NULL ORDER BY id LIMIT 1;
+DO $$ BEGIN IF NOT EXISTS(SELECT 1 FROM gf.application_settings WHERE key='scan_location_id') THEN RAISE EXCEPTION 'Mini-Lädchen location missing; operator review required'; END IF; END $$;

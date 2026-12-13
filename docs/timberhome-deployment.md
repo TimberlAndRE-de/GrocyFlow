@@ -1,5 +1,7 @@
 # TIMBERHOME test deployments
 
+Standalone M4 is an isolated review milestone, not a TIMBERHOME deployment. See [configuration and M5 gates](standalone-m4.md). Existing RC3 Compose files and the running installation remain unchanged; do not use them to perform a standalone cutover.
+
 Current candidate: **0.3.0-rc.2**. Use the [digest-pinned Dockhand Compose](../compose.v0.3.0-rc.2.yaml) and [current delivery/recovery requirements](v0.3.0-rc.2.md). Stop the old writer before starting exactly one new server; RC1 list/metadata/exclusivity settings remain required and unchanged. No household installation was changed by this task. Earlier deployment records below remain historical.
 
 ## Original 0.1.0-rc.1 preparation

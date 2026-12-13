@@ -7,13 +7,19 @@ export const MIGRATIONS = [
   '1797120000000_foundation',
   '1797120000001_inventory',
   '1797120000002_shopping',
+  '1797120000003_catalog',
 ] as const;
 export const SHOPPING_SHA256 =
   'b63245a92b8f55ec950c2defd2f70609da11b95800611216b55c77666911a454';
-export function schemaDigest(version: 1 | 2 | 3): string {
+export function schemaDigest(version: 1 | 2 | 3 | 4): string {
   return version === 1
     ? SCHEMA_SHA256
     : version === 2
       ? INVENTORY_SHA256
-      : SHOPPING_SHA256;
+      : version === 3
+        ? SHOPPING_SHA256
+        : CATALOG_SHA256;
 }
+
+export const CATALOG_SHA256 =
+  '03fb430b900a23f28236e492d0225cca25257b1ef129215cc0441a4c8eb3a845';

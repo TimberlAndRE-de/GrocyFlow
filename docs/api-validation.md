@@ -1,5 +1,7 @@
 # API validation
 
+Standalone M4 uses a versioned direct OFF adapter and real isolated PostgreSQL 18 validation; the preserved Grocy findings below are historical RC3 evidence. See [M4 contracts, exact evidence, and limitations](standalone-m4.md). No household API/data access is used for M4 validation.
+
 Manual tests on Grocy 4.7.1, 2026-12-11. API key header GROCY-API-KEY: unauthenticated requests 401, authenticated system/info and stock 200. Same-origin Grocy session reads also work; not selected architecture.
 
 ## Reads

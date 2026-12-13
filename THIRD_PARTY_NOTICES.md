@@ -28,4 +28,18 @@ SOFTWARE.
 
 ## Open Food Facts
 
-Product information and JPEG images are imported on demand from Open Food Facts through the server, or suggested by Grocy's external lookup. Source: [Open Food Facts](https://world.openfoodfacts.org/). Review source data and image licensing when reusing imported content outside the household. Grocy remains the only persistent store for product data and pictures.
+Standalone M4 reads product information directly from the versioned server-side
+[Open Food Facts API](https://openfoodfacts.github.io/openfoodfacts-server/api/).
+Database information is attributed under ODbL 1.0 / Database Contents License 1.0;
+product images carry CC-BY-SA 3.0 attribution to Open Food Facts contributors and
+the retained source URL. Review these terms before reusing data outside the household.
+The standalone persistent stores are PostgreSQL and immutable local image files.
+Grocy-mediated lookup applies only to the historical RC3 reference build.
+
+## Standalone catalog dependencies
+
+- `lossless-json` 4.3.4: MIT, Jos de Jong and contributors. Exact source numerical lexemes.
+- `sharp` 0.35.6: Apache-2.0, Lovell Fuller and contributors. Actual decoded image validation/re-encoding.
+  Its native packages include libvips and codec notices in the dependency distribution;
+  libvips is LGPL-2.1-or-later. Retain the bundled dependency notices.
+- `@zxing/library` 0.21.3: MIT, ZXing contributors; used with the existing ZXing browser adapter.

@@ -6,7 +6,7 @@ import {
   loginLimiter,
   SESSION_SECONDS,
 } from '#lib/server/auth.js';
-import { config } from '#lib/server/config.js';
+import { authConfig as config } from '#lib/server/standalone.js';
 export const load = ({ locals }: import('./$types').PageServerLoadEvent) => {
   if (locals.authenticated) redirect(303, '/');
 };

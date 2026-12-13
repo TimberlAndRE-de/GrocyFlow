@@ -8,14 +8,14 @@ import {spawn} from 'node:child_process';
 import {existsSync} from 'node:fs';
 assert.notEqual(process.getuid(),0);
 assert.equal(existsSync('/usr/local/bin/npm'),false);
-assert.equal(typeof (await import('./ops/journal.ts')).journal,'function');
+assert.equal(existsSync('./ops/journal.ts'),false);
 const app=spawn(process.execPath,['build'],{stdio:'inherit'});
 try {
  let ready=false;
  for(let i=0;i<100;i++){try{if((await fetch('http://localhost:3000/login')).status===200){ready=true;break;}}catch{} await new Promise(r=>setTimeout(r,100));}
  assert.ok(ready);
  const base='http://localhost:3000';
- for(const path of ['/api/stock','/api/pictures/1'])assert.equal((await fetch(base+path)).status,401);
+ for(const path of ['/api/standalone/stock','/api/images/'+ 'a'.repeat(64)])assert.equal((await fetch(base+path)).status,401);
  const login=await fetch(base+'/login',{method:'POST',headers:{Origin:base,Accept:'text/html','Content-Type':'application/x-www-form-urlencoded'},body:'password=smoke-test-only',redirect:'manual'});
  assert.equal(login.status,303);
  const value=login.headers.get('set-cookie');
@@ -24,7 +24,7 @@ try {
  assert.equal((await fetch(base+'/',{headers:{Cookie:cookie},redirect:'manual'})).status,200);
  assert.equal((await fetch(base+'/api/add',{method:'POST',headers:{Origin:'https://evil.test',Cookie:cookie,'Content-Type':'application/json'},body:'{}'})).status,403);
  assert.equal((await fetch(base+'/logout',{method:'POST',headers:{Origin:base,Cookie:cookie},redirect:'manual'})).status,303);
- assert.equal((await fetch(base+'/api/stock',{headers:{Cookie:cookie}})).status,401);
+ assert.equal((await fetch(base+'/api/standalone/stock',{headers:{Cookie:cookie}})).status,401);
  console.log('Container smoke passed: non-root, login, cookies, private routes, CSRF and logout.');
 }finally{app.kill();}
 `;

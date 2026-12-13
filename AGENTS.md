@@ -1,5 +1,22 @@
 # Agent instructions
 
+## Standalone M4 scope and continuous scanner amendment
+
+The operator authorizes issues #27/#28 on feat/standalone-m4 descending from
+reviewed M3 2a232d567ca4ac089f9aecfafbe5c364a6da3c93. Preserve the unmerged
+M0–M3 dependency stack. PostgreSQL 18 is the standalone source of truth.
+Implement direct OFF, durable private images, conservative owner-confirmed
+classification, atomic first purchase/type selection and the standalone mobile UI.
+The mandatory amendment supersedes the historical scanner-stop instruction:
+keep the camera mounted, accept one intentional scan at a time, book one package
+in Mini-Lädchen with no due date, and signal success only after confirmed commit.
+Consumption scans use Mini-Lädchen FEFO with undated FIFO. Require observed
+barcode absence to rearm; pause acceptance for ambiguous outcomes and reconcile
+the same durable command. Batch date edits are versioned metadata operations.
+Use only synthetic isolated fixtures. No private inventory files, bootstrap,
+production deployment, M5 backup/cutover, merge, issue closure or publishing.
+Stop after M4 for owner review.
+
 ## Standalone M3 scope
 
 The operator authorizes only issue #26 on feat/standalone-m3 descending from

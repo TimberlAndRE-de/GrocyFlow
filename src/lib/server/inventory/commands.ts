@@ -144,6 +144,16 @@ export class CommandExecutor {
           );
           const prior = await this.existing<R>(s, command, hash);
           if (prior) return prior;
+          if (
+            this.database.schemaVersion >= 4 &&
+            (
+              await s.query(
+                'SELECT 1 FROM gf.command_cancellations WHERE command_id=$1',
+                [command.commandId],
+              )
+            ).length
+          )
+            throw new InventoryError('conflict');
           wrote = true;
           const receipt = await work(s);
           await this.fault('before_receipt', client);

@@ -8,6 +8,7 @@ export default ts.config(
       '.svelte-kit/**',
       '.cache/**',
       'build/**',
+      'build-rc3/**',
       'node_modules/**',
       'playwright-report/**',
       'test-results/**',

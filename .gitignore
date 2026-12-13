@@ -166,3 +166,5 @@ build/
 coverage/
 playwright-report/
 test-results/
+
+build-rc3

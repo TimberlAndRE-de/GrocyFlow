@@ -19,10 +19,12 @@ jobs:
       - run: npm run check
       - run: npm run lint
       - run: npm test
+      - run: npm run build
+      - run: npm run build:reference
+      - run: npx playwright install --with-deps chromium
       - name: Real isolated PostgreSQL 18 foundation
         run: npm run test:postgres
       - run: npm audit --audit-level=moderate
-      - run: npm run build
       - name: Validate development and Dockhand Compose files
         run: |
           docker compose --env-file .env.example -f compose.yaml config --no-env-resolution --quiet
@@ -63,6 +65,8 @@ jobs:
             test-results/rc3-*.png
             test-results/standalone-m2-performance.json
             test-results/standalone-m3-performance.json
+            test-results/standalone-m4-*.json
+            test-results/m4-*.png
           if-no-files-found: ignore
   container:
     runs-on: ubuntu-latest

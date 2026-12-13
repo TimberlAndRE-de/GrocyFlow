@@ -8,7 +8,7 @@ import {
   elapsed,
   log,
 } from '#lib/server/logging.js';
-import { config } from '#lib/server/config.js';
+import { authConfig as config } from '#lib/server/standalone.js';
 import { COOKIE, verifySession } from '#lib/server/auth.js';
 export const handle: Handle = async ({ event, resolve }) => {
   const start = performance.now();
@@ -46,7 +46,8 @@ export const handle: Handle = async ({ event, resolve }) => {
         markStatus(response.status);
         response.headers.set('X-Correlation-ID', correlation);
         response.headers.set('Server-Timing', `app;dur=${elapsed(start)}`);
-        response.headers.set('Cache-Control', 'no-store');
+        if (!event.url.pathname.startsWith('/api/images/'))
+          response.headers.set('Cache-Control', 'no-store');
         response.headers.set('X-Content-Type-Options', 'nosniff');
         response.headers.set('Referrer-Policy', 'same-origin');
         response.headers.set(

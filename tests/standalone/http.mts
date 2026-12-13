@@ -1,0 +1,435 @@
+import assert from 'node:assert/strict';
+import { randomUUID } from 'node:crypto';
+import { spawn } from 'node:child_process';
+import { mkdtemp, rm, mkdir, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { once } from 'node:events';
+import { Database } from '../../src/lib/server/database/database.ts';
+import { InventoryEngine } from '../../src/lib/server/inventory/engine.ts';
+import { ShoppingEngine } from '../../src/lib/server/shopping/engine.ts';
+import { Catalog } from '../../src/lib/server/catalog/catalog.ts';
+import { ImageStore } from '../../src/lib/server/catalog/images.ts';
+if (process.env.GF_PG_DISPOSABLE !== '1' || !process.env.GF_TEST_RUNTIME_URL)
+  throw Error('Isolated fixture required');
+const database = new Database(process.env.GF_TEST_RUNTIME_URL),
+  stock = new InventoryEngine(database),
+  shopping = new ShoppingEngine(database);
+const root = await mkdtemp(join(tmpdir(), 'grocyflow-m4-http-')),
+  epoch = await stock.epoch();
+const units = await database.read(
+  'SELECT id::text,code FROM gf.quantity_units',
+);
+const g = units.find((u) => u.code === 'g')!.id;
+const mini = (
+  await database.read(
+    "SELECT value#>>'{}' AS id FROM gf.application_settings WHERE key='scan_location_id'",
+  )
+)[0].id;
+const cmd = (action: string, payload: unknown) => ({
+  protocol: 1,
+  commandId: randomUUID(),
+  epoch,
+  action,
+  payload,
+});
+for (const code of ['0000000000024', '0000000000048']) {
+  const draft = {
+    name: code.endsWith('24')
+      ? 'Browser known spaghetti'
+      : 'Browser second product',
+    stockUnitId: g,
+    packageUnitId: g,
+    packageAmount: '500',
+    locationId: mini,
+    ownerConfirmed: true,
+  };
+  await stock.execute(
+    cmd('inventory.purchase', {
+      barcode: code,
+      draft,
+      due: { date: null, kind: 'unknown' },
+    }),
+  );
+  for (let i = 0; i < 30; i++)
+    await stock.execute(
+      cmd('inventory.purchase', {
+        barcode: code,
+        barcodeVersion: '1',
+        due: { date: null, kind: 'unknown' },
+      }),
+    );
+}
+const types = await shopping.types();
+const type = types.find((t) => t.name === 'M4 Synthetic spaghetti')!;
+// Dedicated browser-auto rule excludes no variants; the prior M4 rule already applies.
+assert.ok(type);
+await shopping.execute(
+  cmd('shopping.text', { text: 'Browser synthetic checklist' }),
+);
+const catalog = new Catalog(database, new ImageStore(root));
+void catalog;
+let output = '';
+const app = spawn(
+  process.execPath,
+  ['--import', './tests/standalone/off-fixture.mjs', 'build/index.js'],
+  {
+    env: {
+      ...process.env,
+      PORT: '4273',
+      HOST: '127.0.0.1',
+      ORIGIN: 'http://localhost:4273',
+      GF_DATABASE_URL: process.env.GF_TEST_RUNTIME_URL,
+      GF_IMAGE_DIR: root,
+      GROCYFLOW_PASSWORD: 'synthetic-m4-password',
+      GROCYFLOW_SESSION_SECRET:
+        'synthetic-m4-session-secret-at-least-32-characters',
+      LOG_LEVEL: 'debug',
+    },
+    stdio: ['ignore', 'pipe', 'pipe'],
+  },
+);
+app.stdout.on('data', (d) => (output += String(d)));
+app.stderr.on('data', (d) => (output += String(d)));
+const base = 'http://localhost:4273';
+let checks = 0;
+async function check(name: string, work: () => Promise<void>) {
+  await work();
+  console.log(`ok M4 HTTP ${++checks} - ${name}`);
+}
+try {
+  let ready = false;
+  for (let i = 0; i < 100; i++) {
+    try {
+      if ((await fetch(base + '/login')).ok) {
+        ready = true;
+        break;
+      }
+    } catch {
+      /* Wait for the isolated application listener. */
+    }
+    await new Promise((r) => setTimeout(r, 100));
+  }
+  if (!ready) throw Error('Standalone startup failed: ' + output);
+  let cookie = '';
+  await check(
+    'all data and image endpoints require authentication',
+    async () => {
+      for (const path of [
+        '/api/standalone/stock',
+        '/api/standalone/lookup?barcode=0000000000024',
+        '/api/images/' + 'a'.repeat(64),
+      ])
+        assert.equal((await fetch(base + path)).status, 401);
+    },
+  );
+  await check(
+    'login keeps secure HttpOnly host-only cookie and origin validation',
+    async () => {
+      assert.equal(
+        (
+          await fetch(base + '/login', {
+            method: 'POST',
+            headers: { Origin: 'https://evil.invalid' },
+            body: new URLSearchParams({ password: 'synthetic-m4-password' }),
+          })
+        ).status,
+        403,
+      );
+      const response = await fetch(base + '/login', {
+        method: 'POST',
+        headers: { Origin: base, Accept: 'text/html' },
+        body: new URLSearchParams({ password: 'synthetic-m4-password' }),
+        redirect: 'manual',
+      });
+      assert.equal(response.status, 303);
+      const value = response.headers.get('set-cookie')!;
+      assert.match(value, /HttpOnly/i);
+      assert.match(value, /Secure/i);
+      assert.match(value, /SameSite=Lax/i);
+      cookie = value.split(';')[0];
+    },
+  );
+  async function api(path: string, body?: unknown) {
+    return fetch(base + '/api/standalone/' + path, {
+      method: body === undefined ? 'GET' : 'POST',
+      headers: {
+        Cookie: cookie,
+        Origin: base,
+        ...(body === undefined ? {} : { 'Content-Type': 'application/json' }),
+      },
+      ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+    });
+  }
+  await check(
+    'CSRF, media type and streamed body limits remain enforced',
+    async () => {
+      assert.equal(
+        (
+          await fetch(base + '/api/standalone/command', {
+            method: 'POST',
+            headers: {
+              Cookie: cookie,
+              Origin: 'https://evil.invalid',
+              'Content-Type': 'application/json',
+            },
+            body: '{}',
+          })
+        ).status,
+        403,
+      );
+      assert.equal(
+        (
+          await fetch(base + '/api/standalone/command', {
+            method: 'POST',
+            headers: { Cookie: cookie, Origin: base },
+            body: '{}',
+          })
+        ).status,
+        415,
+      );
+      assert.equal(
+        (await api('command', { junk: 'a'.repeat(40000) })).status,
+        413,
+      );
+    },
+  );
+  await check(
+    'known zero-stock products remain discoverable; no raw metadata or SQL in stock DTO',
+    async () => {
+      const r = await api('stock'),
+        text = await r.text();
+      assert.equal(r.status, 200);
+      assert.ok(!text.includes('imageSource'));
+      assert.ok(!text.includes('response_sha'));
+      const known = await (await api('lookup?barcode=0000000000024')).json();
+      assert.ok(known.known);
+    },
+  );
+  await check(
+    'unknown complete OFF evidence auto proposal uses an exact approved rule',
+    async () => {
+      const p = (await (await api('lookup?barcode=0000000000031')).json())
+        .proposal;
+      assert.equal(p.automatic, true);
+      assert.equal(p.packageAmount, '500');
+      assert.equal(p.suggestions.length, 1);
+    },
+  );
+  await check(
+    'safe cancellation fences a late original HTTP mutation',
+    async () => {
+      const c = cmd('inventory.purchase', {
+        barcode: '0000000000024',
+        barcodeVersion: '1',
+        locationId: mini,
+        due: { date: null, kind: 'unknown' },
+        scan: true,
+      });
+      const ref = { ...c };
+      delete (ref as { payload?: unknown }).payload;
+      assert.equal(
+        (await (await api('cancel', ref)).json()).status,
+        'cancelled',
+      );
+      assert.equal((await (await api('command', c)).json()).status, 'rejected');
+      assert.equal(
+        (await (await api('receipt', ref)).json()).status,
+        'cancelled',
+      );
+    },
+  );
+  const report: Record<string, unknown> = {
+    environment: `${process.platform} host / disposable PG18 Docker VM; synthetic OFF fixture. Not TIMBERHOME.`,
+    operations: {},
+  };
+  const operations = report.operations as Record<string, unknown>;
+  const unknownTimes: number[] = [],
+    offTimes: number[] = [];
+  let imageProduct = '';
+  for (let i = 0; i < 5; i++) {
+    const code = '900000000000' + i,
+      start = performance.now();
+    const p = (await (await api('lookup?barcode=' + code)).json()).proposal;
+    assert.equal(p.automatic, true);
+    offTimes.push(p.offMs);
+    const response = await api(
+      'command',
+      cmd('inventory.purchase', {
+        barcode: code,
+        draft: {
+          name: p.name,
+          stockUnitId: p.unitId,
+          packageUnitId: p.unitId,
+          packageAmount: p.packageAmount,
+          locationId: mini,
+          ownerConfirmed: true,
+          type: {
+            id: p.suggestions[0].typeId,
+            version: p.suggestions[0].version,
+          },
+        },
+        enrichmentToken: p.token,
+        locationId: mini,
+        due: { date: null, kind: 'unknown' },
+        scan: true,
+      }),
+    );
+    assert.equal(response.status, 200);
+    imageProduct = (await response.json()).receipt.productId;
+    unknownTimes.push(performance.now() - start);
+  }
+  unknownTimes.sort((a, b) => a - b);
+  operations.unknown_purchase = {
+    samples: 5,
+    p50_ms: unknownTimes[2],
+    p95_ms: unknownTimes[4],
+    maximum_ms: unknownTimes[4],
+    off_ms: offTimes,
+    source:
+      'Injected synthetic OFF; not real network latency. Rate limit remains active.',
+  };
+  const imageVersion = (await stock.lookup('9000000000004'))!.productVersion;
+  const prepared = await api(
+    'command',
+    cmd('catalog.image', { productId: imageProduct, version: imageVersion }),
+  );
+  if (process.platform === 'win32') {
+    assert.equal((await prepared.json()).status, 'rejected');
+    operations.image = {
+      unavailable:
+        'Directory fsync fails closed on Windows; successful durable storage and delivery measured in Linux CI.',
+    };
+  } else {
+    assert.equal(prepared.status, 200);
+    const hash = (
+        await database.read(
+          'SELECT i.sha256 FROM gf.products p JOIN gf.product_images i ON i.id=p.image_id WHERE p.id=$1',
+          [imageProduct],
+        )
+      )[0].sha256,
+      times: number[] = [];
+    for (let i = 0; i < 30; i++) {
+      const start = performance.now(),
+        response = await fetch(base + '/api/images/' + hash, {
+          headers: { Cookie: cookie },
+        });
+      assert.equal(response.status, 200);
+      assert.equal(response.headers.get('cache-control'), 'private, no-cache');
+      await response.arrayBuffer();
+      times.push(performance.now() - start);
+    }
+    assert.equal(
+      (
+        await fetch(base + '/api/images/' + hash, {
+          headers: { Cookie: cookie, 'If-None-Match': '"' + hash + '"' },
+        })
+      ).status,
+      304,
+    );
+    assert.equal(
+      (
+        await fetch(base + '/api/images/' + hash, {
+          headers: { 'If-None-Match': '"' + hash + '"' },
+        })
+      ).status,
+      401,
+    );
+    times.sort((a, b) => a - b);
+    operations.image = {
+      samples: 30,
+      p50_ms: times[14],
+      p95_ms: times[28],
+      maximum_ms: times[29],
+    };
+  }
+  for (const name of [
+    'lookup',
+    'purchase',
+    'consume',
+    'stock',
+    'shopping',
+    'checkbox',
+  ]) {
+    const times: number[] = [];
+    for (let i = 0; i < 30; i++) {
+      const path =
+        name === 'lookup'
+          ? 'lookup?barcode=0000000000024'
+          : name === 'stock' || name === 'shopping'
+            ? name
+            : 'command';
+      let body: unknown;
+      if (name === 'purchase')
+        body = cmd('inventory.purchase', {
+          barcode: '0000000000024',
+          barcodeVersion: '1',
+          locationId: mini,
+          due: { date: null, kind: 'unknown' },
+          scan: true,
+        });
+      if (name === 'consume')
+        body = cmd('inventory.consume', {
+          target: {
+            kind: 'barcode',
+            barcode: '0000000000024',
+            barcodeVersion: '1',
+          },
+          locationId: mini,
+          scan: true,
+        });
+      if (name === 'checkbox') {
+        const list = await (await api('shopping')).json();
+        const row = list.items.find(
+          (r: { text?: string }) => r.text === 'Browser synthetic checklist',
+        );
+        body = cmd('shopping.check', {
+          entryId: row.id,
+          version: row.version,
+          done: !row.done,
+        });
+      }
+      const start = performance.now(),
+        response = await api(path, body);
+      assert.equal(response.status, 200);
+      await response.arrayBuffer();
+      times.push(performance.now() - start);
+    }
+    times.sort((a, b) => a - b);
+    operations[name] = {
+      samples: times.length,
+      p50_ms: times[14],
+      p95_ms: times[28],
+      maximum_ms: times[29],
+    };
+  }
+  await mkdir('test-results', { recursive: true });
+  await writeFile(
+    'test-results/standalone-m4-http-performance.json',
+    JSON.stringify(report, null, 2),
+  );
+  console.log(JSON.stringify(report));
+  const browser = spawn(
+    process.execPath,
+    [
+      'node_modules/@playwright/test/cli.js',
+      'test',
+      '--config',
+      'playwright.standalone.config.ts',
+    ],
+    { stdio: 'inherit', env: { ...process.env, GF_PG_DISPOSABLE: '1' } },
+  );
+  const [code] = await once(browser, 'exit');
+  assert.equal(code, 0, 'Standalone browser regression');
+  console.log(
+    `${checks} M4 real HTTP security/cancellation cases and browser suite passed`,
+  );
+} catch (e) {
+  console.error(output.slice(-8000));
+  throw e;
+} finally {
+  app.kill();
+  await once(app, 'exit').catch(() => {});
+  await database.close();
+  await rm(root, { recursive: true, force: true });
+}

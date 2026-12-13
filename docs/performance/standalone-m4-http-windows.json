@@ -1,0 +1,55 @@
+{
+  "environment": "win32 host / disposable PG18 Docker VM; synthetic OFF fixture. Not TIMBERHOME.",
+  "operations": {
+    "unknown_purchase": {
+      "samples": 5,
+      "p50_ms": 73.57839999999987,
+      "p95_ms": 125.81269999999995,
+      "maximum_ms": 125.81269999999995,
+      "off_ms": [
+        1.146199999999908, 0.5830000000000837, 0.6059999999999945,
+        0.4458999999999378, 0.4318999999998141
+      ],
+      "source": "Injected synthetic OFF; not real network latency. Rate limit remains active."
+    },
+    "image": {
+      "unavailable": "Directory fsync fails closed on Windows; successful durable storage and delivery measured in Linux CI."
+    },
+    "lookup": {
+      "samples": 30,
+      "p50_ms": 6.228599999999915,
+      "p95_ms": 7.974199999999655,
+      "maximum_ms": 8.25590000000011
+    },
+    "purchase": {
+      "samples": 30,
+      "p50_ms": 30.560199999999895,
+      "p95_ms": 68.39720000000034,
+      "maximum_ms": 105.41429999999991
+    },
+    "consume": {
+      "samples": 30,
+      "p50_ms": 31.556900000000496,
+      "p95_ms": 159.01759999999922,
+      "maximum_ms": 871.5297
+    },
+    "stock": {
+      "samples": 30,
+      "p50_ms": 10.439499999999498,
+      "p95_ms": 11.999000000000706,
+      "maximum_ms": 12.19340000000011
+    },
+    "shopping": {
+      "samples": 30,
+      "p50_ms": 10.031199999999444,
+      "p95_ms": 12.585799999999836,
+      "maximum_ms": 12.619300000000294
+    },
+    "checkbox": {
+      "samples": 30,
+      "p50_ms": 16.57629999999972,
+      "p95_ms": 54.383199999999306,
+      "maximum_ms": 212.92360000000008
+    }
+  }
+}

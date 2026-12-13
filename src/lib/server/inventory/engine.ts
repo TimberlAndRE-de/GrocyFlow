@@ -68,6 +68,7 @@ export class InventoryEngine {
       client: PoolClient | null,
     ) => void | Promise<void>;
     allowInitialBalance?: boolean;
+    enrich?: (s: Session, receipt: Receipt, command: Command) => Promise<void>;
   };
   constructor(database: Database, options: InventoryEngine['options'] = {}) {
     this.database = database;
@@ -138,14 +139,25 @@ export class InventoryEngine {
     return new CommandExecutor(this.database, this.options).execute(
       command,
       async (s) => {
+        if (command.payload.scan) {
+          if (this.database.schemaVersion < 4)
+            throw new InventoryError('invalid');
+          const mini = await s.query(
+            "SELECT value#>>'{}' AS id FROM gf.application_settings WHERE key='scan_location_id'",
+          );
+          if (mini[0]?.id !== command.payload.locationId)
+            throw new InventoryError('invalid');
+        }
         if (
           command.action === 'inventory.initial_balance' &&
           !this.options.allowInitialBalance
         )
           throw new InventoryError('initial_balance_disabled');
-        return command.action === 'inventory.consume'
+        const receipt = await (command.action === 'inventory.consume'
           ? this.consume(s, command)
-          : this.purchase(s, command);
+          : this.purchase(s, command));
+        await this.options.enrich?.(s, receipt, command);
+        return receipt;
       },
     );
   }
@@ -282,7 +294,75 @@ export class InventoryEngine {
       product: Product;
     if (p.draft) {
       if (pack) throw new InventoryError('conflict');
+      let selected: { id: string; unit_id: string } | undefined;
+      if (p.draft.type) {
+        if (this.database.schemaVersion < 4)
+          throw new InventoryError('invalid');
+        const t = p.draft.type;
+        if ('create' in t) {
+          const rows = await s.query(
+            'INSERT INTO gf.product_types(name,unit_id) VALUES($1,$2) RETURNING id::text,unit_id::text',
+            [t.create.name, t.create.unitId],
+          );
+          selected = rows[0] as { id: string; unit_id: string };
+        } else {
+          const rows = await this.lock(
+            s,
+            'SELECT id::text,unit_id::text,version::text FROM gf.product_types WHERE id=$1 AND archived_at IS NULL FOR UPDATE',
+            [t.id],
+          );
+          if (rows.length !== 1 || rows[0].version !== t.version)
+            throw new InventoryError('conflict');
+          selected = rows[0] as { id: string; unit_id: string };
+        }
+      }
       product = await this.create(s, p.draft);
+      if (selected) {
+        const c = p.draft.type!.conversion;
+        if (c) {
+          if (
+            c.fromUnitId !== product.stock_unit_id ||
+            c.toUnitId !== selected.unit_id ||
+            c.fromUnitId === c.toUnitId
+          )
+            throw new InventoryError('invalid');
+          const asc = BigInt(c.fromUnitId) < BigInt(c.toUnitId),
+            factor = asc
+              ? Quantity.fromJSON(c.factor)
+              : new Quantity(1n).divide(Quantity.fromJSON(c.factor));
+          const from = asc ? c.fromUnitId : c.toUnitId,
+            to = asc ? c.toUnitId : c.fromUnitId;
+          const existing = await s.query(
+            'SELECT numerator::text,denominator::text FROM gf.quantity_conversions WHERE product_id=$1 AND from_unit_id=$2 AND to_unit_id=$3',
+            [product.id, from, to],
+          );
+          if (existing.length) {
+            if (
+              new Quantity(
+                BigInt(existing[0].numerator),
+                BigInt(existing[0].denominator),
+              ).compare(factor) !== 0
+            )
+              throw new InventoryError('invalid');
+          } else
+            await s.query(
+              'INSERT INTO gf.quantity_conversions(product_id,from_unit_id,to_unit_id,numerator,denominator,evidence) VALUES($1,$2,$3,$4,$5,$6::jsonb)',
+              [
+                product.id,
+                from,
+                to,
+                factor.numerator.toString(),
+                factor.denominator.toString(),
+                JSON.stringify({ source: 'owner_confirmed_first_purchase' }),
+              ],
+            );
+        }
+        await s.query('UPDATE gf.products SET type_id=$1 WHERE id=$2', [
+          selected.id,
+          product.id,
+        ]);
+        product.type_id = selected.id;
+      }
       const rows = await s.query(
         'INSERT INTO gf.barcodes(code,product_id,unit_id,package_amount) VALUES($1,$2,$3,$4) RETURNING id::text,product_id::text,unit_id::text,package_amount::text,version::text,archived_at',
         [p.barcode, product.id, p.draft.packageUnitId, p.draft.packageAmount],
@@ -463,8 +543,8 @@ export class InventoryEngine {
           [p.batch.id, product.id],
         )
       : await s.query<Batch>(
-          `WITH candidates AS MATERIALIZED(SELECT id FROM gf.stock_batches WHERE product_id=$1 AND remaining>0 ORDER BY due_date ASC NULLS LAST,received_at,id LIMIT 257) SELECT b.id::text,b.remaining::text,b.version::text,b.due_date::text,to_char(b.received_at AT TIME ZONE 'UTC','YYYY-MM-DD"T"HH24:MI:SS.US') AS received FROM gf.stock_batches b JOIN candidates c ON c.id=b.id ORDER BY b.id FOR UPDATE OF b`,
-          [product.id],
+          `WITH candidates AS MATERIALIZED(SELECT id FROM gf.stock_batches WHERE product_id=$1 AND remaining>0 AND ($2::bigint IS NULL OR location_id=$2) ORDER BY due_date ASC NULLS LAST,received_at,id LIMIT 257) SELECT b.id::text,b.remaining::text,b.version::text,b.due_date::text,to_char(b.received_at AT TIME ZONE 'UTC','YYYY-MM-DD"T"HH24:MI:SS.US') AS received FROM gf.stock_batches b JOIN candidates c ON c.id=b.id ORDER BY b.id FOR UPDATE OF b`,
+          [product.id, p.locationId ?? null],
         );
     if (p.batch && (!rows.length || rows[0].version !== p.batch.version))
       throw new InventoryError('conflict');

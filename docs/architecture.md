@@ -1,5 +1,7 @@
 # Architecture
 
+The current [M4 contract](standalone-m4.md) adds prepared OFF evidence, content-addressed images, atomic first-purchase/type selection and the standalone HTTP/mobile runtime. It supersedes the earlier milestone runtime boundaries below; historical RC3 uses a separate compile-time reference build.
+
 The [standalone M3 contract](standalone-m3.md) extends the same atomic executor
 with exact type aggregation, shared shopping and transactional purchase allocation.
 The RC3 HTTP/UI runtime remains unchanged.

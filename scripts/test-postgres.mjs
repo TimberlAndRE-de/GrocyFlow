@@ -84,12 +84,14 @@ try {
     readFileSync(new URL('../db/bootstrap.sql', import.meta.url), 'utf8') +
       `\nCREATE ROLE test_runtime LOGIN PASSWORD '${password}';\nGRANT gf_runtime TO test_runtime;\nCREATE ROLE test_migration LOGIN PASSWORD '${password}';\nGRANT gf_migration TO test_migration;\nCREATE ROLE test_backup LOGIN PASSWORD '${password}';\nGRANT gf_backup TO test_backup;\n`,
   );
-  const port = docker(['port', name, '5432/tcp']).split(':').at(-1);
   for (const test of [
     'tests/standalone/postgres.mts',
     'tests/standalone/inventory.mts',
     'tests/standalone/shopping.mts',
+    'tests/standalone/catalog.mts',
+    'tests/standalone/http.mts',
   ]) {
+    const port = docker(['port', name, '5432/tcp']).split(':').at(-1);
     const result = spawnSync(process.execPath, [test], {
       stdio: 'inherit',
       env: {

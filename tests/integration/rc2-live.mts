@@ -163,7 +163,7 @@ await new Promise<void>((r) => proxy.listen(4186, '127.0.0.1', r));
 const origin = 'http://localhost:4185';
 let logs = '';
 function start() {
-  const p = spawn(process.execPath, ['build'], {
+  const p = spawn(process.execPath, ['build-rc3'], {
     stdio: ['ignore', 'pipe', 'pipe'],
     env: {
       ...process.env,
