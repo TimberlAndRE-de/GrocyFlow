@@ -1,0 +1,509 @@
+import assert from 'node:assert/strict';
+import { spawnSync, spawn } from 'node:child_process';
+import { mkdtemp, readFile, writeFile, mkdir, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join, resolve } from 'node:path';
+import { randomBytes, randomUUID } from 'node:crypto';
+const prefix = 'grocyflow-m5-test-' + randomBytes(5).toString('hex'),
+  root = await mkdtemp(join(tmpdir(), prefix + '-')),
+  repo = process.cwd();
+const app = process.env.GF_M5_APP_IMAGE || 'grocyflow:m5-local',
+  databaseImage =
+    process.env.GF_M5_DATABASE_IMAGE || 'grocyflow:m5-postgres-local',
+  operator = process.env.GF_M5_OPERATOR_IMAGE || 'grocyflow:m5-operator-local';
+const projects = [prefix + '-source', prefix + '-restore'];
+let checks = 0,
+  restorationStart = 0;
+function docker(args, options = {}) {
+  const fixtureEnvironment = { ...process.env };
+  for (const key of Object.keys(fixtureEnvironment))
+    if (key.startsWith('GF_') || key.startsWith('COMPOSE_'))
+      delete fixtureEnvironment[key];
+  const r = spawnSync('docker', args, {
+    env: fixtureEnvironment,
+    encoding: 'utf8',
+    maxBuffer: 10 * 1024 * 1024,
+    ...options,
+  });
+  if (r.status !== 0)
+    throw Error(
+      'Disposable Docker command failed: ' +
+        (r.stderr || r.stdout).slice(-2000),
+    );
+  return r.stdout.trim();
+}
+function compose(project, args) {
+  return docker([
+    'compose',
+    '--project-name',
+    project,
+    '--env-file',
+    join(root, project + '.env'),
+    '-f',
+    'compose.m5.yaml',
+    '-f',
+    'compose.m5.disposable.yaml',
+    ...args,
+  ]);
+}
+function opArguments(project, args, worker = false) {
+  const secret = worker
+    ? 'operator'
+    : args[0] === 'bootstrap'
+      ? 'operator'
+      : args[0] === 'migrate'
+        ? 'migration'
+        : args[0] === 'backup' || args[0] === 'verify'
+          ? 'backup'
+          : 'restore';
+  return [
+    'run',
+    '--rm',
+    '--network',
+    project + '_database',
+    '--mount',
+    `type=bind,source=${root}/secrets/${secret}.json,target=/run/secrets/operator.json,readonly`,
+    '--mount',
+    `type=volume,source=${project}_images,target=/images`,
+    '--mount',
+    `type=bind,source=${root}/backups,target=/backups`,
+    '--mount',
+    `type=bind,source=${repo}/src,target=/app/src,readonly`,
+    '--mount',
+    `type=bind,source=${repo}/tests,target=/app/tests,readonly`,
+    '--tmpfs',
+    '/tmp:size=64m',
+    '--env',
+    'GF_PG_DISPOSABLE=1',
+    ...(worker ? ['--entrypoint', 'node'] : []),
+    operator,
+    ...(worker ? ['tests/standalone/m5-worker.mts'] : []),
+    ...args,
+  ];
+}
+function op(project, args, worker = false) {
+  return docker(opArguments(project, args, worker));
+}
+function readFixtureFile(name) {
+  assert.ok(['seed.json', 'status.json'].includes(name));
+  return docker([
+    'run',
+    '--rm',
+    '--entrypoint',
+    'cat',
+    '--mount',
+    `type=bind,source=${root}/backups,target=/backups,readonly`,
+    operator,
+    '/backups/' + name,
+  ]);
+}
+async function wait(project) {
+  for (let i = 0; i < 100; i++) {
+    try {
+      const id = compose(project, ['ps', '-q', 'db-m5']);
+      if (
+        JSON.parse(docker(['inspect', id]))[0].State.Health.Status === 'healthy'
+      )
+        return;
+    } catch {
+      /* Starting fixture. */
+    }
+    await new Promise((r) => setTimeout(r, 200));
+  }
+  throw Error('PG fixture unavailable');
+}
+async function check(name, work) {
+  await work();
+  console.log(`ok M5 ${++checks} - ${name}`);
+}
+try {
+  await mkdir(join(root, 'backups'), { mode: 0o700 });
+  const generated = spawnSync(
+    process.execPath,
+    ['ops/operator.mts', 'secrets', join(root, 'secrets')],
+    { encoding: 'utf8' },
+  );
+  assert.equal(generated.status, 0, generated.stderr);
+  // Test-only bind readability across host/container UIDs. The parent stays private.
+  docker([
+    'run',
+    '--rm',
+    '--mount',
+    `type=bind,source=${root}/secrets,target=/secrets`,
+    '--entrypoint',
+    'sh',
+    operator,
+    '-c',
+    'chmod 444 /secrets/runtime.json /secrets/backup.json /secrets/postgres-password',
+  ]);
+  docker([
+    'run',
+    '--rm',
+    '--mount',
+    `type=bind,source=${root}/backups,target=/backups`,
+    '--entrypoint',
+    'sh',
+    operator,
+    '-c',
+    'chown 1000:1000 /backups',
+  ]);
+  for (const [i, project] of projects.entries()) {
+    await writeFile(
+      join(root, project + '.env'),
+      `GF_PROJECT=${project}\nGF_APP_IMAGE=${app}\nGF_DATABASE_IMAGE=${databaseImage}\nGF_SECRETS_DIR=${root}/secrets\nGF_APP_PORT=${i ? 4282 : 4281}\nGF_BACKUP_ENABLED=false\nGF_TEST_BACKUPS_DIR=${root}/backups\nGF_DATA_DIR=${root}/unused\nGF_ORIGIN=http://localhost:${i ? 4282 : 4281}\nGF_DISPOSABLE=true\n`,
+    );
+    if (i === 0) {
+      compose(project, ['up', '-d', 'db-m5']);
+      await wait(project);
+      compose(project, ['create', 'app-m5']);
+      op(project, ['bootstrap']);
+    }
+  }
+  const source = projects[0],
+    target = projects[1];
+  op(source, ['migrate']);
+  op(source, ['seed'], true);
+  compose(source, ['start', 'app-m5']);
+  await check(
+    'exactly two services, private database/no DB port, app-only secrets and health',
+    async () => {
+      const config = JSON.parse(
+        compose(source, ['config', '--format', 'json']),
+      );
+      assert.deepEqual(Object.keys(config.services).sort(), [
+        'app-m5',
+        'db-m5',
+      ]);
+      assert.equal(config.services['db-m5'].ports, undefined);
+      assert.equal(config.networks.database.internal, true);
+      assert.equal(config.services['app-m5'].restart, 'no');
+      assert.equal(config.services['app-m5'].user, '1000:1000');
+      assert.ok(
+        !JSON.stringify(config.services['app-m5']).includes('operator.json'),
+      );
+      for (let i = 0; i < 100; i++) {
+        try {
+          if ((await fetch('http://localhost:4281/healthz')).status === 200)
+            return;
+        } catch {
+          /* Wait for the isolated listener. */
+        }
+        await new Promise((r) => setTimeout(r, 200));
+      }
+      throw Error('Application not ready');
+    },
+  );
+  let backupPath;
+  await check('live consistent exported-snapshot DB/image backup', async () => {
+    const id = compose(source, ['ps', '-q', 'app-m5']),
+      time = new Intl.DateTimeFormat('sv-SE', {
+        timeZone: 'Europe/Berlin',
+        hour: '2-digit',
+        minute: '2-digit',
+        hourCycle: 'h23',
+      }).format(new Date());
+    const output = docker([
+      'exec',
+      '-e',
+      'GF_BACKUP_TIME=' + time,
+      id,
+      'node',
+      '--input-type=module',
+      '-e',
+      "import {startScheduler,stopScheduler} from './ops/scheduler.mts';await startScheduler();stopScheduler();",
+    ]);
+    backupPath = JSON.parse(
+      output.split('\n').find((line) => line.includes('backup.complete')),
+    ).result;
+    op(source, ['verify', backupPath]);
+  });
+  op(source, ['post-backup'], true);
+  let rehearsal;
+  await check(
+    'complete fresh-volume restore plus new epoch, never auto-accepted',
+    async () => {
+      const start = performance.now();
+      restorationStart = start;
+      compose(target, ['up', '-d', 'db-m5']);
+      await wait(target);
+      compose(target, ['create', 'app-m5']);
+      op(target, ['bootstrap']);
+      rehearsal = JSON.parse(
+        op(target, ['restore', backupPath, '--fresh']).split('\n').at(-1),
+      ).result;
+      rehearsal.operatorElapsedMs = performance.now() - start;
+      assert.equal(rehearsal.accepted, false);
+      compose(target, ['start', 'app-m5']);
+      for (let i = 0; i < 100; i++) {
+        try {
+          const r = await fetch('http://localhost:4282/healthz');
+          if (r.status === 503) {
+            rehearsal.toGatedAppMs = performance.now() - restorationStart;
+            return;
+          }
+        } catch {
+          /* Wait for the isolated listener. */
+        }
+        await new Promise((r) => setTimeout(r, 200));
+      }
+      throw Error('Restore gate not enforced');
+    },
+  );
+  await check(
+    'restore gate refuses HTTP writes and old-epoch references remain explicit',
+    async () => {
+      const config = JSON.parse(
+          await readFile(join(root, 'secrets/runtime.json'), 'utf8'),
+        ),
+        origin = 'http://localhost:4282';
+      const login = await fetch(origin + '/login', {
+        method: 'POST',
+        headers: { Origin: origin, Accept: 'text/html' },
+        body: new URLSearchParams({ password: config.GROCYFLOW_PASSWORD }),
+        redirect: 'manual',
+      });
+      assert.equal(login.status, 303);
+      const cookie = login.headers.get('set-cookie').split(';')[0],
+        seed = JSON.parse(readFixtureFile('seed.json'));
+      const headers = {
+        Cookie: cookie,
+        Origin: origin,
+        'Content-Type': 'application/json',
+      };
+      assert.equal(
+        (
+          await fetch(origin + '/api/standalone/command', {
+            method: 'POST',
+            headers,
+            body: JSON.stringify(seed.original),
+          })
+        ).status,
+        503,
+      );
+      const ref = {
+        protocol: 1,
+        commandId: seed.original.commandId,
+        epoch: seed.epoch,
+        action: seed.original.action,
+      };
+      const stale = await fetch(origin + '/api/standalone/receipt', {
+        method: 'POST',
+        headers,
+        body: JSON.stringify(ref),
+      });
+      assert.equal((await stale.json()).status, 'stale_epoch');
+    },
+  );
+  await check(
+    'wrong acknowledgement and nonempty restore refused',
+    async () => {
+      assert.throws(() =>
+        op(target, ['ack', 'wrong', '--accept-restored-state']),
+      );
+      assert.throws(() => op(target, ['restore', backupPath, '--fresh']));
+    },
+  );
+  await check(
+    'all recovered data/epochs and no duplicate stock after replay',
+    async () => {
+      op(target, ['verify-restored'], true);
+    },
+  );
+  await check('explicit owner acknowledgement enables readiness', async () => {
+    op(target, ['ack', rehearsal.backupId, '--accept-restored-state']);
+    let ready = false;
+    for (let i = 0; i < 30; i++) {
+      try {
+        if (
+          (
+            await fetch('http://localhost:4282/healthz', {
+              headers: { Connection: 'close' },
+            })
+          ).status === 200
+        ) {
+          ready = true;
+          break;
+        }
+      } catch {
+        /* Read-only readiness may race an idle TCP close. */
+      }
+      await new Promise((r) => setTimeout(r, 200));
+    }
+    assert.equal(ready, true);
+    rehearsal.toReadyMs = performance.now() - restorationStart;
+    rehearsal.scriptedAcknowledgement = true;
+  });
+  await check(
+    'authenticated manifest and image failure injection',
+    async () => {
+      op(source, ['faults', backupPath], true);
+    },
+  );
+  await check(
+    'graceful shutdown drains an in-flight stock command exactly once',
+    async () => {
+      const requestId = randomUUID();
+      const child = spawn(
+        'docker',
+        opArguments(target, ['hold', requestId], true),
+        { stdio: ['ignore', 'pipe', 'pipe'] },
+      );
+      const exited = new Promise((ok, fail) => {
+        child.once('exit', (code) =>
+          code === 0 ? ok(code) : fail(Error('Lock fixture failed')),
+        );
+        child.once('error', fail);
+      });
+      await new Promise((ok, fail) => {
+        let output = '';
+        child.stdout.on('data', (d) => {
+          output += String(d);
+          if (output.includes('locked')) ok(true);
+        });
+        setTimeout(() => fail(Error('Lock fixture timeout')), 10000).unref();
+      });
+      const runtime = JSON.parse(
+          await readFile(join(root, 'secrets/runtime.json'), 'utf8'),
+        ),
+        origin = 'http://localhost:4282';
+      const login = await fetch(origin + '/login', {
+          method: 'POST',
+          headers: { Origin: origin, Accept: 'text/html', Connection: 'close' },
+          body: new URLSearchParams({ password: runtime.GROCYFLOW_PASSWORD }),
+          redirect: 'manual',
+        }),
+        cookie = login.headers.get('set-cookie').split(';')[0];
+      const seed = JSON.parse(readFixtureFile('seed.json'));
+      const command = {
+        protocol: 1,
+        commandId: requestId,
+        epoch: rehearsal.epoch,
+        action: 'inventory.purchase',
+        payload: {
+          barcode: 'm5-synthetic',
+          barcodeVersion: '1',
+          locationId: seed.mini,
+          due: { date: null, kind: 'unknown' },
+          scan: true,
+        },
+      };
+      const response = fetch(origin + '/api/standalone/command', {
+        method: 'POST',
+        headers: {
+          Origin: origin,
+          Cookie: cookie,
+          'Content-Type': 'application/json',
+          Connection: 'close',
+        },
+        body: JSON.stringify(command),
+      }).then(async (r) => ({ status: r.status, result: await r.json() }));
+      await new Promise((r) => setTimeout(r, 300));
+      compose(target, ['stop', 'app-m5']);
+      await exited;
+      assert.equal((await response).result.status, 'confirmed');
+      op(target, ['verify-shutdown', requestId], true);
+      const id = compose(target, ['ps', '-a', '-q', 'app-m5']);
+      assert.notEqual(
+        JSON.parse(docker(['inspect', id]))[0].State.ExitCode,
+        137,
+      );
+    },
+  );
+  await mkdir('test-results', { recursive: true });
+  await writeFile(
+    'test-results/standalone-m5-restore.json',
+    JSON.stringify(
+      {
+        checks,
+        environment:
+          'Disposable PG18 Docker named volumes on local Docker host; not TIMBERHOME representative storage',
+        restore: rehearsal,
+        physicalDevices: 'not tested',
+        rtoClaim:
+          'Synthetic elapsed time only; 2h RTO remains operator acceptance target',
+      },
+      null,
+      2,
+    ),
+  );
+  console.log(
+    `${checks} M5 deployment/backup/restore checks passed; restoration ${Math.round(rehearsal.operatorElapsedMs)} ms (synthetic only)`,
+  );
+} finally {
+  for (const project of projects) {
+    const containers = docker([
+      'ps',
+      '-a',
+      '-q',
+      '--filter',
+      'label=com.docker.compose.project=' + project,
+    ])
+      .split('\n')
+      .filter(Boolean);
+    const volumes = docker([
+      'volume',
+      'ls',
+      '-q',
+      '--filter',
+      'label=com.docker.compose.project=' + project,
+    ])
+      .split('\n')
+      .filter(Boolean);
+    const networks = docker([
+      'network',
+      'ls',
+      '-q',
+      '--filter',
+      'label=com.docker.compose.project=' + project,
+    ])
+      .split('\n')
+      .filter(Boolean);
+    for (const id of containers)
+      assert.equal(
+        JSON.parse(docker(['inspect', id]))[0].Config.Labels[
+          'com.grocyflow.m5.disposable'
+        ],
+        'true',
+      );
+    for (const id of volumes)
+      assert.equal(
+        JSON.parse(docker(['volume', 'inspect', id]))[0].Labels[
+          'com.grocyflow.m5.disposable'
+        ],
+        'true',
+      );
+    for (const id of networks)
+      assert.equal(
+        JSON.parse(docker(['network', 'inspect', id]))[0].Labels[
+          'com.grocyflow.m5.disposable'
+        ],
+        'true',
+      );
+    if (containers.length) docker(['rm', '-f', ...containers]);
+    if (volumes.length) docker(['volume', 'rm', ...volumes]);
+    if (networks.length) docker(['network', 'rm', ...networks]);
+  }
+  if (
+    resolve(root).startsWith(
+      resolve(tmpdir()) + (process.platform === 'win32' ? '\\' : '/'),
+    ) &&
+    root.includes(prefix)
+  ) {
+    if (process.getuid && process.getgid) {
+      const uid = process.getuid(),
+        gid = process.getgid();
+      docker([
+        'run',
+        '--rm',
+        '--mount',
+        `type=bind,source=${root},target=/fixture`,
+        '--entrypoint',
+        'sh',
+        operator,
+        '-c',
+        `chown -R ${uid}:${gid} /fixture && chmod -R u+rwX /fixture`,
+      ]);
+    }
+    await rm(root, { recursive: true, force: true });
+  }
+}

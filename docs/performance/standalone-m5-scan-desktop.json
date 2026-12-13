@@ -1,0 +1,13 @@
+{
+  "environment": "Synthetic canvas camera, local browser, disposable PG18; not a physical phone or TIMBERHOME.",
+  "samples": 10,
+  "p50_ms": 57.89999997615814,
+  "p95_ms": 195.09999999403954,
+  "maximum_ms": 195.09999999403954,
+  "scanner_startup_ms": [39.900000005960464],
+  "barcode_lookup_ms": [
+    24.69999998807907, 33.19999998807907, 24.400000005960464,
+    17.299999982118607, 13, 9.800000011920929, 30.5, 7.399999976158142,
+    14.199999988079071, 18.299999982118607
+  ]
+}

@@ -1,2 +1,83 @@
 # Agent instructions
-Target v0.1.0. SvelteKit/Svelte 5, TypeScript, mobile-first PWA, Tailwind/shadcn-svelte, Lucide, ZXing. Grocy is the only persistent data source. Never expose API keys to browsers. No database, OCR, batch photos or user management. Require authenticated access before any API operation. Never retry ambiguous writes automatically. Stop scanner before booking. Use Grocy conversion factors and stock units; fail closed on missing conversion. Delegate FEFO to Grocy. Test before release; do not publish from develop.
+
+## Official v0.4.0 release authorization
+
+The owner's final release assignment supersedes historical milestone restrictions
+on integration, publication and issue closure. Merge reviewed PRs #32–#36 in
+dependency order, fix the concrete backup publication/status finding, release
+exact version 0.4.0 through develop/main and publish only its three versioned
+AMD64 app/PostgreSQL/operator images. Close #21–#28 after release; keep #29–#31
+open. No TIMBERHOME access/deployment, Grocy database changes or private inventory
+bootstrap. Physical-device and NAS performance acceptance remain owner gates.
+
+## Standalone M5 scope
+
+The operator authorizes issues #29/#30 from reviewed M4
+9a4f078fbc73972207ff87ac327dc3f63ed94422 on feat/standalone-m5.
+Keep PRs #32–#35 as unmerged stacked dependencies. Implement two permanent
+services, private PG18, explicit migrations, consistent authenticated DB/image
+backups and isolated restore rehearsal. Rotate restored command epochs and require
+explicit operator acknowledgement; never replay pre-restore commands. Use synthetic
+isolated credentials/volumes only. No TIMBERHOME access, private inventory files,
+bootstrap/import, production/proxy changes, publishing, merge or issue closure.
+Report hardware/storage and physical-device acceptance gaps honestly. Stop at M5.
+
+## Standalone M4 scope and continuous scanner amendment
+
+The operator authorizes issues #27/#28 on feat/standalone-m4 descending from
+reviewed M3 2a232d567ca4ac089f9aecfafbe5c364a6da3c93. Preserve the unmerged
+M0–M3 dependency stack. PostgreSQL 18 is the standalone source of truth.
+Implement direct OFF, durable private images, conservative owner-confirmed
+classification, atomic first purchase/type selection and the standalone mobile UI.
+The mandatory amendment supersedes the historical scanner-stop instruction:
+keep the camera mounted, accept one intentional scan at a time, book one package
+in Mini-Lädchen with no due date, and signal success only after confirmed commit.
+Consumption scans use Mini-Lädchen FEFO with undated FIFO. Require observed
+barcode absence to rearm; pause acceptance for ambiguous outcomes and reconcile
+the same durable command. Batch date edits are versioned metadata operations.
+Use only synthetic isolated fixtures. No private inventory files, bootstrap,
+production deployment, M5 backup/cutover, merge, issue closure or publishing.
+Stop after M4 for owner review.
+
+## Standalone M3 scope
+
+The operator authorizes only issue #26 on feat/standalone-m3 descending from
+reviewed M2 307305a3e628f1c5035ba1a22b2cdd7353ac804a. PRs #32/#33 remain
+unmerged stacked dependencies. Preserve RC3 routes, production and all existing
+branches. Use the M1 exact kernel and shared M2 command executor. Type assignment,
+minimums, manual demand, cart/finish and typed stock effects must obey the same
+type-first lock order and transaction/receipt boundary. No OFF, images, frontend
+switch, bootstrap, deployment, merge, publishing or issue closure. Synthetic PG18
+fixtures only; no private inventory access. Stop after M3 for owner review.
+
+## Standalone M2 scope
+
+The operator now authorizes issues #23, #24 and #25, descending from reviewed
+M0/M1 commit bcf4713fe44c606d1e22d7735850de9a8381e915 on feat/standalone-m2.
+PR #32 remains an explicit unmerged dependency; do not merge or rebase it.
+Implement the atomic server-side inventory engine, not later milestone features.
+Keep production/RC3 routes unchanged. Synthetic disposable PG18 fixtures only.
+Do not access household data or run the external bootstrap. No merge, publishing,
+deployment or issue closure. See docs/standalone-m2.md for the command contract.
+
+## Standalone M0/M1 scope (this branch)
+
+The operator authorizes only issues #21 and #22 against pinned RC3
+627db116f7647862e8c4a1199866e7332c8a10d5. The approved standalone contract
+in docs/adr-standalone-foundation.md supersedes the historical Grocy-only/no-database
+rules below for this foundation. PostgreSQL 18 is the standalone source of truth.
+Keep the RC3 application paths functioning as an explicitly transitional regression
+baseline; do not connect them to PostgreSQL or implement later milestone workflows.
+Never access production credentials, networks, volumes, SMB data or private inventory
+exports. Use synthetic isolated fixtures only. No publishing, merge, issue closure,
+bootstrap/import tooling, OFF requests or production deployment in M0/M1.
+
+All database migrations are explicit operator actions, never startup effects. Preserve
+parameterized access, exact numeric strings/fractions, least privilege and no blind
+mutation retries. No JavaScript floating-point authority for business quantities.
+
+Target v0.3.0 (issues #11–#15), preserving accepted v0.2.0 functionality. Preserve draft PR #7 and the running TIMBERHOME installation. SvelteKit/Svelte 5, TypeScript, mobile-first PWA, Tailwind/shadcn-svelte, Lucide, ZXing. Grocy is the only persistent data source. Never expose API keys to browsers. No database, OCR, batch photos or user management. Require authenticated access before any API operation. Never retry ambiguous writes automatically. Stop scanner before booking. Use Grocy conversion factors and stock units; fail closed on missing conversion. Delegate FEFO to Grocy. Test before release; do not publish from develop.
+
+## Writer ownership
+
+Follow [the accepted exclusive Grocy backend ADR](docs/adr-exclusive-grocy-backend.md). Native concurrent writers are unsupported; all household writes go through one active GrocyFlow server. Preserve all remaining data integrity and recovery gates. Reassess before enabling any additional writer.

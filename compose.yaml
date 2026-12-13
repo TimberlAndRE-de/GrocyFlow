@@ -1,0 +1,22 @@
+services:
+  grocyflow:
+    build: .
+    platform: linux/amd64
+    env_file: .env
+    environment:
+      ORIGIN: ${ORIGIN:?HTTPS-Origin des Reverse-Proxys setzen}
+      BODY_SIZE_LIMIT: 16K
+    ports:
+      - '127.0.0.1:8102:3000'
+    networks:
+      - grocy
+    read_only: true
+    tmpfs:
+      - /tmp:size=16m,mode=1777
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    restart: 'no'
+networks:
+  grocy:
+    external: true
+    name: ${GROCY_DOCKER_NETWORK:-grocy_default}

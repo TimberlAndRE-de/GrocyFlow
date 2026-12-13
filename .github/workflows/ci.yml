@@ -1,0 +1,150 @@
+name: CI
+on:
+  pull_request:
+    branches: [develop, main, 'standalone/**']
+  push:
+    branches: [main, develop, 'feat/**', 'release/**', 'standalone/**']
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run check
+      - run: npm run check:ops
+      - run: npm run lint
+      - run: npm test
+      - run: npm run build
+      - run: npm run build:reference
+      - run: npx playwright install --with-deps chromium
+      - name: Real isolated PostgreSQL 18 foundation
+        run: npm run test:postgres
+      - run: npm audit --audit-level=moderate
+      - name: Validate development and Dockhand Compose files
+        run: |
+          docker compose --env-file .env.example -f compose.yaml config --no-env-resolution --quiet
+          docker compose --env-file .env.example -f compose.timberhome.yaml config --no-env-resolution --quiet
+          docker compose --env-file .env.example -f compose.v0.2.0-rc.1.yaml config --no-env-resolution --quiet
+          docker compose --env-file .env.example -f compose.v0.3.0-rc.1.yaml config --no-env-resolution --quiet
+          docker compose --env-file .env.example -f compose.v0.3.0-rc.2.yaml config --no-env-resolution --quiet
+          docker compose --env-file .env.example -f compose.v0.3.0-rc.3.yaml config --no-env-resolution --quiet
+          docker compose --env-file .env.production.example -f compose.production.yaml config --no-env-resolution --quiet
+      - name: Start disposable Grocy 4.7.1
+        run: |
+          docker run -d --name grocyflow-v03-tests --label com.grocyflow.disposable=true --platform linux/amd64 -p 127.0.0.1:4184:80 -e TZ=Europe/Berlin lscr.io/linuxserver/grocy:4.7.1@sha256:93975fb6e86b4580ed0306160e604ef32e05779ad4462175bbc28d6da88bef81
+          node scripts/bootstrap-disposable.mjs
+      - name: Real Grocy recovery and application integration
+        run: |
+          node tests/integration/grocy-recovery.mts
+          node tests/integration/app-live.mts
+          node tests/integration/rc2-live.mts
+          node tests/integration/rc3-live.mts
+        env:
+          GROCY_TEST_DISPOSABLE: '1'
+      - name: Remove disposable backend
+        if: always()
+        run: docker rm -fv grocyflow-v03-tests || true
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:e2e
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        if: failure()
+        with:
+          name: playwright-report
+          path: playwright-report
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        if: always()
+        with:
+          name: v03-ui-screenshots
+          path: |
+            test-results/v03-*.png
+            test-results/rc2-*.png
+            test-results/rc3-*.png
+            test-results/standalone-m2-performance.json
+            test-results/standalone-m3-performance.json
+            test-results/standalone-m4-*.json
+            test-results/m4-*.png
+          if-no-files-found: ignore
+  container:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+      - uses: docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f # v3
+      - uses: docker/build-push-action@10e90e3645eae34f1e60eeb005ba3a3d33f178e8 # v6
+        with:
+          context: .
+          platforms: linux/amd64
+          load: true
+          push: false
+          tags: grocyflow:ci
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: 24
+      - run: npm ci
+      - uses: docker/build-push-action@10e90e3645eae34f1e60eeb005ba3a3d33f178e8 # v6
+        with:
+          context: .
+          target: operator
+          platforms: linux/amd64
+          load: true
+          push: false
+          tags: grocyflow:m5-operator-ci
+      - uses: docker/build-push-action@10e90e3645eae34f1e60eeb005ba3a3d33f178e8 # v6
+        with:
+          context: .
+          target: database
+          platforms: linux/amd64
+          load: true
+          push: false
+          tags: grocyflow:m5-postgres-ci
+      - name: Consistent snapshot, fresh restore, epoch fencing and fault rehearsal
+        run: npm run test:m5
+        env:
+          GF_M5_APP_IMAGE: grocyflow:ci
+          GF_M5_OPERATOR_IMAGE: grocyflow:m5-operator-ci
+          GF_M5_DATABASE_IMAGE: grocyflow:m5-postgres-ci
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        if: always()
+        with:
+          name: standalone-m5-restore
+          path: test-results/standalone-m5-restore.json
+          if-no-files-found: ignore
+      - name: Check hardened container runtime
+        run: node scripts/container-smoke.mjs grocyflow:ci
+      - uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          image-ref: grocyflow:ci
+          version: v0.77.0
+          severity: HIGH,CRITICAL
+          exit-code: '1'
+          ignore-unfixed: true
+      - uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          image-ref: grocyflow:m5-operator-ci
+          version: v0.77.0
+          severity: HIGH,CRITICAL
+          exit-code: '1'
+          ignore-unfixed: true
+      - uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          image-ref: grocyflow:m5-postgres-ci
+          version: v0.77.0
+          severity: HIGH,CRITICAL
+          exit-code: '1'
+          ignore-unfixed: true
+  codeql:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      security-events: write
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+      - uses: github/codeql-action/init@89716f1c7b395d312f59b6b513cd0a36c87abca5 # v4
+        with:
+          languages: javascript-typescript
+      - uses: github/codeql-action/analyze@89716f1c7b395d312f59b6b513cd0a36c87abca5 # v4

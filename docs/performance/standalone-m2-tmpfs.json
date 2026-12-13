@@ -1,0 +1,31 @@
+{
+  "storage": "disposable Docker tmpfs; not TIMBERHOME HDD/Btrfs",
+  "postgres": "PostgreSQL 18.7 (Debian 18.7-1.pgdg13+5) on x86_64-pc-linux-gnu, compiled by gcc (Debian 14.2.0-19) 14.2.0, 64-bit",
+  "durability": {
+    "fsync": "on",
+    "synchronous_commit": "on",
+    "full_page_writes": "on"
+  },
+  "purchase": {
+    "samples": 30,
+    "p50_ms": 21.20380000000023,
+    "p95_ms": 35.02260000000024,
+    "maximum_ms": 38.037099999999555,
+    "sql_round_trips": [
+      21, 21, 21, 21, 21, 21, 21, 21, 21, 21, 21, 21, 21, 21, 21, 21, 21, 21,
+      21, 21, 21, 21, 21, 21, 21, 21, 21, 21, 21, 21
+    ],
+    "durable_commits": 30
+  },
+  "consume": {
+    "samples": 30,
+    "p50_ms": 17.63959999999952,
+    "p95_ms": 29.637800000000425,
+    "maximum_ms": 40.46950000000015,
+    "sql_round_trips": [
+      17, 17, 17, 17, 17, 17, 17, 17, 17, 17, 17, 17, 17, 17, 17, 17, 17, 17,
+      17, 17, 17, 17, 17, 17, 17, 17, 17, 17, 17, 17
+    ],
+    "durable_commits": 30
+  }
+}

@@ -1,0 +1,444 @@
+import { test, expect, type Page } from '@playwright/test';
+import { writeFile } from 'node:fs/promises';
+async function login(page: Page) {
+  await page.goto('/login');
+  await page.getByLabel('Passwort').fill('synthetic-m4-password');
+  await page.getByRole('button', { name: 'Anmelden', exact: true }).click();
+  await expect(
+    page.getByRole('heading', { name: 'GrocyFlow', exact: true }),
+  ).toBeVisible();
+}
+async function camera(page: Page) {
+  await page.addInitScript(() => {
+    const canvas = document.createElement('canvas');
+    canvas.width = 1280;
+    canvas.height = 720;
+    const context = canvas.getContext('2d')!;
+    const left = [
+      '0001101',
+      '0011001',
+      '0010011',
+      '0111101',
+      '0100011',
+      '0110001',
+      '0101111',
+      '0111011',
+      '0110111',
+      '0001011',
+    ];
+    const right = left.map((s) =>
+      s.replace(/[01]/g, (c) => (c === '0' ? '1' : '0')),
+    );
+    const draw = (code: string | null) => {
+      context.fillStyle = 'white';
+      context.fillRect(0, 0, 1280, 720);
+      if (!code) return;
+      const bars =
+        '101' +
+        code
+          .slice(1, 7)
+          .split('')
+          .map((d) => left[Number(d)])
+          .join('') +
+        '01010' +
+        code
+          .slice(7)
+          .split('')
+          .map((d) => right[Number(d)])
+          .join('') +
+        '101';
+      context.fillStyle = 'black';
+      [...bars].forEach((b, i) => {
+        if (b === '1') context.fillRect(330 + i * 6, 225, 6, 265);
+      });
+    };
+    draw(null);
+    const stream = canvas.captureStream(20);
+    const scope = window as unknown as {
+      testBarcode: typeof draw;
+      testCamera: MediaStream;
+    };
+    scope.testBarcode = draw;
+    scope.testCamera = stream;
+    Object.defineProperty(navigator, 'mediaDevices', {
+      configurable: true,
+      value: { getUserMedia: async () => stream },
+    });
+  });
+}
+async function show(page: Page, code: string | null) {
+  await page.evaluate(
+    (code) =>
+      (
+        window as unknown as { testBarcode: (code: string | null) => void }
+      ).testBarcode(code),
+    code,
+  );
+}
+async function confirmed(page: Page, n: number) {
+  await expect(
+    page.getByRole('heading', { name: new RegExp(`${n} bestätigte Scans`) }),
+  ).toBeVisible({ timeout: 15000 });
+}
+async function manual(page: Page, code: string) {
+  await page.getByLabel('Barcode eingeben').fill(code);
+  await page.getByRole('button', { name: 'Erfassen', exact: true }).click();
+}
+test.beforeEach(async ({ page }) => {
+  await camera(page);
+  await login(page);
+});
+test('pre-restore browser reference requires explicit discard and a fresh page, never a replay', async ({
+  page,
+}) => {
+  let writes = 0;
+  page.on('request', (request) => {
+    if (request.url().endsWith('/api/standalone/command')) writes++;
+  });
+  await page.evaluate(() =>
+    sessionStorage.setItem(
+      'grocyflow-pending-v4',
+      JSON.stringify([
+        {
+          protocol: 1,
+          commandId: crypto.randomUUID(),
+          epoch: '00000000-0000-4000-8000-000000000001',
+          action: 'inventory.purchase',
+        },
+      ]),
+    ),
+  );
+  await page.reload();
+  await page.getByRole('button', { name: 'Abgleichen', exact: true }).click();
+  await expect(page.getByRole('status')).toContainText(
+    'Wiederhergestellter Stand',
+  );
+  expect(writes).toBe(0);
+  await Promise.all([
+    page.waitForEvent('framenavigated', (frame) => frame === page.mainFrame()),
+    page.getByRole('button', { name: 'Vorgang sicher verwerfen' }).click(),
+  ]);
+  await expect(
+    page.getByText('Offener Vorgang – Scanner pausiert', { exact: true }),
+  ).toHaveCount(0);
+  expect(writes).toBe(0);
+  expect(
+    await page.evaluate(
+      () =>
+        JSON.parse(sessionStorage.getItem('grocyflow-pending-v4') ?? '[]')
+          .length,
+    ),
+  ).toBe(0);
+});
+test('rapid checkbox intent is optimistic and coalesces while a write is pending', async ({
+  page,
+}) => {
+  await page.getByRole('tab', { name: 'Einkauf', exact: true }).click();
+  const checkbox = page
+    .locator('label')
+    .filter({ hasText: 'Browser synthetic checklist' })
+    .getByRole('checkbox');
+  const before = await checkbox.isChecked();
+  let writes = 0;
+  await page.route('**/api/standalone/command', async (route) => {
+    if (route.request().postDataJSON().action === 'shopping.check') {
+      writes++;
+      await new Promise((r) => setTimeout(r, 500));
+    }
+    await route.continue();
+  });
+  await checkbox.click();
+  await expect(checkbox).toBeChecked({ checked: !before });
+  await checkbox.click();
+  await checkbox.click();
+  await expect(checkbox).toBeChecked({ checked: !before });
+  await expect.poll(() => writes).toBeGreaterThan(0);
+  await page.waitForTimeout(1000);
+  expect(writes).toBeLessThanOrEqual(2);
+  await page.reload();
+  await page.getByRole('tab', { name: 'Einkauf', exact: true }).click();
+  await expect(
+    page
+      .locator('label')
+      .filter({ hasText: 'Browser synthetic checklist' })
+      .getByRole('checkbox'),
+  ).toBeChecked({ checked: !before });
+});
+test('browser restart retains reference only and safely cancels an unsubmitted lost request', async ({
+  page,
+}) => {
+  let writes = 0;
+  await page.route('**/api/standalone/command', async (route) => {
+    writes++;
+    await route.abort('failed');
+  });
+  await page.route('**/api/standalone/receipt', (route) =>
+    route.fulfill({
+      status: 202,
+      contentType: 'application/json',
+      body: JSON.stringify({ status: 'unknown' }),
+    }),
+  );
+  await page.getByRole('button', { name: 'Einlagern', exact: true }).click();
+  await manual(page, '0000000000024');
+  await expect(
+    page.getByText('Offener Vorgang – Scanner pausiert', { exact: true }),
+  ).toBeVisible();
+  expect(writes).toBe(1);
+  const stored = await page.evaluate(() =>
+    sessionStorage.getItem('grocyflow-pending-v4'),
+  );
+  expect(stored).not.toContain('0000000000024');
+  expect(stored).not.toContain('payload');
+  await page.unroute('**/api/standalone/command');
+  await page.unroute('**/api/standalone/receipt');
+  page.on('dialog', (dialog) => dialog.accept());
+  await page.reload();
+  await page.getByRole('button', { name: 'Vorgang sicher verwerfen' }).click();
+  await expect(
+    page.getByText('Offener Vorgang – Scanner pausiert', { exact: true }),
+  ).toHaveCount(0);
+  await page.getByRole('button', { name: 'Einlagern', exact: true }).click();
+  await manual(page, '0000000000024');
+  await confirmed(page, 1);
+});
+test('ten known checkout purchases, five identical rearmed scans, continuous frames once, live camera', async ({
+  page,
+}) => {
+  await page.getByRole('button', { name: 'Einlagern', exact: true }).click();
+  await expect(
+    page.getByText('Barcode im mittleren Bereich erfassen'),
+  ).toBeVisible();
+  for (let i = 1; i <= 10; i++) {
+    await show(
+      page,
+      i <= 5 ? '0000000000024' : i % 2 ? '0000000000048' : '0000000000024',
+    );
+    await confirmed(page, i);
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+    if (i === 1) {
+      await page.waitForTimeout(700);
+      await confirmed(page, 1);
+    }
+    await show(page, null);
+    await page.waitForTimeout(550);
+  }
+  expect(
+    await page.evaluate(
+      () =>
+        (
+          window as unknown as { testCamera: MediaStream }
+        ).testCamera.getVideoTracks()[0].readyState,
+    ),
+  ).toBe('live');
+  expect(
+    await page.evaluate(
+      () =>
+        performance.getEntriesByName('grocyflow:scan-confirmed-beep').length,
+    ),
+  ).toBe(10);
+  const latency = await page.evaluate(() =>
+    performance
+      .getEntriesByName('grocyflow:scan-confirmed-beep')
+      .map((e) => e.duration)
+      .sort((a, b) => a - b),
+  );
+  await writeFile(
+    `test-results/standalone-m4-scan-${test.info().project.name}.json`,
+    JSON.stringify(
+      {
+        environment:
+          'Synthetic canvas camera, local browser, disposable PG18; not a physical phone or TIMBERHOME.',
+        samples: latency.length,
+        p50_ms: latency[4],
+        p95_ms: latency[9],
+        maximum_ms: latency[9],
+        scanner_startup_ms: await page.evaluate(() =>
+          performance
+            .getEntriesByName('grocyflow:scanner-startup')
+            .map((e) => e.duration),
+        ),
+        barcode_lookup_ms: await page.evaluate(() =>
+          performance
+            .getEntriesByName('grocyflow:barcode-lookup')
+            .map((e) => e.duration),
+        ),
+      },
+      null,
+      2,
+    ),
+  );
+  await page.screenshot({
+    path: `test-results/m4-checkout-${test.info().project.name}.png`,
+    fullPage: true,
+  });
+});
+test('confirmed rejection preserves clarification and requires another explicit submission', async ({
+  page,
+}) => {
+  const code =
+      test.info().project.name === 'desktop'
+        ? '0000000000086'
+        : '0000000000093',
+    keys: string[] = [];
+  await page.route('**/api/standalone/command', async (route) => {
+    const c = route.request().postDataJSON();
+    if (c.action === 'inventory.purchase') {
+      keys.push(c.commandId);
+      if (keys.length === 1) {
+        await route.fulfill({
+          status: 409,
+          contentType: 'application/json',
+          body: JSON.stringify({
+            status: 'rejected',
+            message: 'Synthetischer Versionskonflikt',
+          }),
+        });
+        return;
+      }
+    }
+    await route.continue();
+  });
+  await page.getByRole('button', { name: 'Einlagern', exact: true }).click();
+  await manual(page, code);
+  const dialog = page.getByRole('dialog');
+  await dialog.getByLabel('Gesamtinhalt je Packung').fill('237');
+  await dialog.getByLabel(/^Einheit/).selectOption({ label: 'Milliliter' });
+  await dialog
+    .getByLabel('Kategorie', { exact: true })
+    .fill('local:synthetisch');
+  await dialog.getByLabel(/^Produktart/).selectOption('');
+  await dialog
+    .getByRole('button', { name: 'Bestätigen und eine Packung einlagern' })
+    .click();
+  await expect(dialog.getByRole('alert')).toHaveText(
+    'Synthetischer Versionskonflikt',
+  );
+  await expect(dialog.getByLabel('Gesamtinhalt je Packung')).toHaveValue('237');
+  expect(keys).toHaveLength(1);
+  await dialog.getByLabel('Gesamtinhalt je Packung').fill('238');
+  await dialog
+    .getByRole('button', { name: 'Bestätigen und eine Packung einlagern' })
+    .click();
+  await confirmed(page, 1);
+  expect(keys).toHaveLength(2);
+  expect(keys[1]).not.toBe(keys[0]);
+});
+test('continuous consumption has no picker or date/quantity confirmation', async ({
+  page,
+}) => {
+  await page.getByRole('button', { name: 'Verbrauchen', exact: true }).click();
+  for (let i = 1; i <= 3; i++) {
+    await manual(page, '0000000000024');
+    await confirmed(page, i);
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+  }
+});
+test('complete unknown OFF product auto purchases without optional nutrition and resumes', async ({
+  page,
+}) => {
+  const code =
+    test.info().project.name === 'desktop' ? '0000000000031' : '0000000000055';
+  await page.getByRole('button', { name: 'Einlagern', exact: true }).click();
+  await manual(page, code);
+  await confirmed(page, 1);
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await manual(page, '0000000000024');
+  await confirmed(page, 2);
+});
+test('incomplete unknown product focused clarification, explicit unassigned, automatic resume', async ({
+  page,
+}) => {
+  const code =
+    test.info().project.name === 'desktop' ? '0000000000062' : '0000000000079';
+  await page.getByRole('button', { name: 'Einlagern', exact: true }).click();
+  await manual(page, code);
+  const dialog = page.getByRole('dialog');
+  await expect(dialog).toBeVisible();
+  await dialog.getByLabel('Gesamtinhalt je Packung').fill('237');
+  await dialog.getByLabel(/^Einheit/).selectOption({ label: 'Milliliter' });
+  await dialog
+    .getByLabel('Kategorie', { exact: true })
+    .fill('local:synthetisch');
+  await dialog.getByLabel(/^Produktart/).selectOption('');
+  await dialog
+    .getByRole('button', { name: 'Bestätigen und eine Packung einlagern' })
+    .click();
+  await confirmed(page, 1);
+  await expect(dialog).toHaveCount(0);
+  await manual(page, '0000000000024');
+  await confirmed(page, 2);
+});
+test('lost committed response reconciles receipt once, without a repeated business POST', async ({
+  page,
+}) => {
+  let writes = 0;
+  await page.route('**/api/standalone/command', async (route) => {
+    if (route.request().postDataJSON().action === 'inventory.purchase') {
+      writes++;
+      await route.fetch();
+      await route.abort('failed');
+    } else await route.continue();
+  });
+  await page.getByRole('button', { name: 'Einlagern', exact: true }).click();
+  await manual(page, '0000000000024');
+  await confirmed(page, 1);
+  expect(writes).toBe(1);
+  expect(
+    await page.evaluate(
+      () =>
+        performance.getEntriesByName('grocyflow:scan-confirmed-beep').length,
+    ),
+  ).toBe(1);
+});
+test('batch date editing, themes, sort persistence, shopping feedback and keyboard tabs', async ({
+  page,
+}) => {
+  await page.getByLabel('Suche', { exact: true }).fill('Browser second');
+  const card = page.locator('article').filter({
+    has: page.getByRole('heading', {
+      name: 'Browser second product',
+      exact: true,
+    }),
+  });
+  await card.locator('summary').click();
+  await card
+    .getByRole('button', { name: 'Datum bearbeiten', exact: true })
+    .first()
+    .click();
+  const dialog = page.getByRole('dialog');
+  await dialog.getByLabel('Datum, leer = ohne Datum').fill('2031-02-03');
+  await dialog.getByLabel('Datumsart').selectOption('use_by');
+  await dialog.getByRole('button', { name: 'Speichern', exact: true }).click();
+  await expect(dialog).toHaveCount(0);
+  await expect(
+    card.getByText('2031-02-03', { exact: false }).first(),
+  ).toBeVisible();
+  await page.getByLabel('Sortierung').selectOption('name-desc');
+  await page.getByRole('button', { name: 'Farbschema wechseln' }).click();
+  await page.reload();
+  await expect(page.getByLabel('Sortierung')).toHaveValue('name-desc');
+  await page.getByRole('tab', { name: 'Bestand', exact: true }).focus();
+  await page.keyboard.press('ArrowRight');
+  await expect(
+    page.getByRole('tab', { name: 'MHD', exact: true }),
+  ).toHaveAttribute('aria-selected', 'true');
+  await page.keyboard.press('ArrowRight');
+  await expect(
+    page.getByRole('tab', { name: 'Einkauf', exact: true }),
+  ).toHaveAttribute('aria-selected', 'true');
+  const row = page
+      .locator('label')
+      .filter({ hasText: 'Browser synthetic checklist' }),
+    checkbox = row.getByRole('checkbox');
+  const before = await checkbox.isChecked();
+  await checkbox.click();
+  await expect(checkbox).toBeChecked({ checked: !before });
+  await expect(page.getByText('Status offen.', { exact: false })).toHaveCount(
+    0,
+  );
+  await page.screenshot({
+    path: `test-results/m4-shopping-${test.info().project.name}.png`,
+    fullPage: true,
+  });
+});

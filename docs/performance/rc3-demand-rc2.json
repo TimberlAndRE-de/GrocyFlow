@@ -1,0 +1,179 @@
+{
+  "grocy": "4.7.1",
+  "label": "rc2-matched",
+  "method": "Supplemental first quantified demand-row creation, using the15 types created by the completed main benchmark; same native backend,10 native/5 slow samples. Does not conflate free-text row creation with product demand. Post-submit verification reads excluded from operation timing/counts.",
+  "results": [
+    {
+      "label": "rc2-matched",
+      "mode": "native",
+      "operation": "manual-product-demand-create",
+      "elapsed_ms": 860.447,
+      "reads": 10,
+      "writes": 10,
+      "journal_writes": 8,
+      "journal_bytes": 5351
+    },
+    {
+      "label": "rc2-matched",
+      "mode": "native",
+      "operation": "manual-product-demand-create",
+      "elapsed_ms": 593.8584000000001,
+      "reads": 10,
+      "writes": 10,
+      "journal_writes": 8,
+      "journal_bytes": 5351
+    },
+    {
+      "label": "rc2-matched",
+      "mode": "native",
+      "operation": "manual-product-demand-create",
+      "elapsed_ms": 613.8451,
+      "reads": 10,
+      "writes": 10,
+      "journal_writes": 8,
+      "journal_bytes": 5351
+    },
+    {
+      "label": "rc2-matched",
+      "mode": "native",
+      "operation": "manual-product-demand-create",
+      "elapsed_ms": 577.5697999999998,
+      "reads": 10,
+      "writes": 10,
+      "journal_writes": 8,
+      "journal_bytes": 5351
+    },
+    {
+      "label": "rc2-matched",
+      "mode": "native",
+      "operation": "manual-product-demand-create",
+      "elapsed_ms": 670.6815000000001,
+      "reads": 10,
+      "writes": 10,
+      "journal_writes": 8,
+      "journal_bytes": 5351
+    },
+    {
+      "label": "rc2-matched",
+      "mode": "native",
+      "operation": "manual-product-demand-create",
+      "elapsed_ms": 472.84830000000056,
+      "reads": 10,
+      "writes": 10,
+      "journal_writes": 8,
+      "journal_bytes": 5351
+    },
+    {
+      "label": "rc2-matched",
+      "mode": "native",
+      "operation": "manual-product-demand-create",
+      "elapsed_ms": 630.7489000000005,
+      "reads": 10,
+      "writes": 10,
+      "journal_writes": 8,
+      "journal_bytes": 5351
+    },
+    {
+      "label": "rc2-matched",
+      "mode": "native",
+      "operation": "manual-product-demand-create",
+      "elapsed_ms": 895.3597,
+      "reads": 10,
+      "writes": 10,
+      "journal_writes": 8,
+      "journal_bytes": 5351
+    },
+    {
+      "label": "rc2-matched",
+      "mode": "native",
+      "operation": "manual-product-demand-create",
+      "elapsed_ms": 552.8776000000007,
+      "reads": 10,
+      "writes": 10,
+      "journal_writes": 8,
+      "journal_bytes": 5351
+    },
+    {
+      "label": "rc2-matched",
+      "mode": "native",
+      "operation": "manual-product-demand-create",
+      "elapsed_ms": 896.0243999999993,
+      "reads": 10,
+      "writes": 10,
+      "journal_writes": 8,
+      "journal_bytes": 5351
+    },
+    {
+      "label": "rc2-matched",
+      "mode": "slow-1-2s",
+      "operation": "manual-product-demand-create",
+      "elapsed_ms": 15378.902499999998,
+      "reads": 10,
+      "writes": 10,
+      "journal_writes": 8,
+      "journal_bytes": 5351
+    },
+    {
+      "label": "rc2-matched",
+      "mode": "slow-1-2s",
+      "operation": "manual-product-demand-create",
+      "elapsed_ms": 16026.272199999996,
+      "reads": 10,
+      "writes": 10,
+      "journal_writes": 8,
+      "journal_bytes": 5351
+    },
+    {
+      "label": "rc2-matched",
+      "mode": "slow-1-2s",
+      "operation": "manual-product-demand-create",
+      "elapsed_ms": 18422.1198,
+      "reads": 10,
+      "writes": 10,
+      "journal_writes": 8,
+      "journal_bytes": 5351
+    },
+    {
+      "label": "rc2-matched",
+      "mode": "slow-1-2s",
+      "operation": "manual-product-demand-create",
+      "elapsed_ms": 22233.465300000003,
+      "reads": 10,
+      "writes": 10,
+      "journal_writes": 8,
+      "journal_bytes": 5351
+    },
+    {
+      "label": "rc2-matched",
+      "mode": "slow-1-2s",
+      "operation": "manual-product-demand-create",
+      "elapsed_ms": 16483.6734,
+      "reads": 10,
+      "writes": 10,
+      "journal_writes": 8,
+      "journal_bytes": 5351
+    }
+  ],
+  "summaries": [
+    {
+      "mode": "native",
+      "operation": "manual-product-demand-create",
+      "n": 10,
+      "p50_ms": 613.8451,
+      "p95_ms": 896.0243999999993,
+      "reads": 10,
+      "writes": 10,
+      "journal_writes": 8
+    },
+    {
+      "mode": "slow-1-2s",
+      "operation": "manual-product-demand-create",
+      "n": 5,
+      "p50_ms": 16483.6734,
+      "p95_ms": 22233.465300000003,
+      "reads": 10,
+      "writes": 10,
+      "journal_writes": 8
+    }
+  ]
+}
