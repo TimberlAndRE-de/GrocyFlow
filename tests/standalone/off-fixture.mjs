@@ -35,6 +35,15 @@ const fixtureFetch = async (input, init) => {
       product.product_name = 'Synthetic ketchup';
       Object.assign(product, { quantity: '500 ml', categories_tags: [] });
     }
+    if (['0000000000147', '0000000000154'].includes(code))
+      Object.assign(product, {
+        product_name: 'Synthetic v042 ketchup',
+        quantity: '500 ml',
+        categories_tags: [
+          'en:plant-based-foods-and-beverages',
+          ...Array.from({ length: 60 }, (_, i) => `en:ketchup-${i}`),
+        ],
+      });
     return new Response(JSON.stringify({ status: 'success', product }), {
       headers: { 'Content-Type': 'application/json' },
     });

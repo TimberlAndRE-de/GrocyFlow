@@ -11,6 +11,11 @@
     LogOut,
     MoreVertical,
   } from '@lucide/svelte';
+  import { manualCategories } from '#lib/catalog-categories.js';
+  import {
+    shortUnit,
+    shoppingPresentation,
+  } from '#lib/shopping-presentation.js';
   import ProductImage from './ProductImage.svelte';
   import Button from './ui/button/button.svelte';
   import Modal from './Modal.svelte';
@@ -74,8 +79,58 @@
     selectedType = $state('__choose'),
     newTypeName = $state(''),
     newTypeUnit = $state(''),
+    newMinimum = $state('0'),
     factor = $state(''),
     categoryText = $state('');
+  let managing = $state(false);
+  let clarificationElement: HTMLFormElement;
+  let scannerSection: HTMLElement;
+  $effect(() => {
+    const clarifying = !!clarify;
+    if (scanning)
+      requestAnimationFrame(() => {
+        (clarifying ? clarificationElement : scannerSection)
+          ?.querySelector('input')
+          ?.focus();
+      });
+  });
+  let scanOpener: HTMLElement | null = null;
+  let scanScroll = 0;
+  function restoreScanFocus() {
+    requestAnimationFrame(() => {
+      scanOpener?.focus({ preventScroll: true });
+      window.scrollTo(0, scanScroll);
+    });
+  }
+  function categoryLabel(tag: string) {
+    return (
+      categories.find((c) => c.tag === tag)?.labels?.default ??
+      tag.split(':').slice(1).join(':').replaceAll('-', ' ')
+    );
+  }
+  function minimumValue(input: string) {
+    try {
+      return Q.decimal(decimal(input || '0'))
+        .nonnegative()
+        .toDecimal();
+    } catch {
+      throw Error('Mindestbestand: Bitte eine Menge ab 0 eingeben.');
+    }
+  }
+  function selectMinimum(id: string) {
+    chosen = id;
+    const t = types.find((t) => t.id === id);
+    if (edit) edit.typeVersion = t?.version;
+    value = t ? Q.fromJSON(t.minimum).toDecimal().replace('.', ',') : '';
+  }
+  function editMinimum(p: (typeof products)[number]) {
+    if (!p.type_id) {
+      openEdit('type', p);
+      return;
+    }
+    openEdit('minimum', p);
+    selectMinimum(p.type_id);
+  }
   let clarificationSending = $state(false);
   let offProduct = $state<(typeof products)[number] | null>(null);
   const consumingBatches = new SvelteSet<string>();
@@ -129,10 +184,11 @@
   let clarificationResolve:
     ((value: Record<string, unknown> | null) => void) | undefined;
   let edit = $state<{
-    kind: 'batch' | 'type' | 'demand' | 'free' | 'profile' | 'rule';
+    kind: 'batch' | 'type' | 'minimum' | 'demand' | 'free' | 'profile' | 'rule';
     id?: string;
     product?: (typeof products)[number];
     batch?: (typeof batches)[number];
+    typeVersion?: string;
   } | null>(null);
   let value = $state(''),
     second = $state(''),
@@ -344,7 +400,7 @@
     );
     return receipt;
   }
-  function openScan(next: typeof mode) {
+  function openScan(next: typeof mode, opener: HTMLElement) {
     try {
       sessionStorage.setItem('grocyflow-storage-probe', '1');
       sessionStorage.removeItem('grocyflow-storage-probe');
@@ -355,7 +411,11 @@
       );
       return;
     }
+    scanOpener = opener;
+    scanScroll = window.scrollY;
     mode = next;
+    failed = false;
+    message = '';
     clearTimeout(feedbackTimer);
     feedback = null;
     count = 0;
@@ -518,7 +578,8 @@
           name = p.name;
           amount = p.packageAmount;
           unit = p.unitId;
-          categoryText = p.categories.join(', ');
+          categoryText = p.categorySuggestions.join(', ');
+          newMinimum = '0';
           selectedType = '__choose';
           newTypeName = '';
           newTypeUnit = p.unitId;
@@ -579,20 +640,18 @@
         packageAmount: amountValue,
         locationId: data.mini,
         ownerConfirmed: true,
-        ownerCategories: categoryText
-          .split(',')
-          .filter((t) => t.trim())
-          .map((t) => {
-            const value = t.trim();
-            return value.includes(':')
-              ? value
-              : `local:${value.toLocaleLowerCase('de').replace(/[^\p{L}\p{N}]+/gu, '-')}`;
-          }),
+        ownerCategories: manualCategories(categoryText),
       };
       if (selectedType) {
         const target =
           selectedType === '__new'
-            ? { create: { name: newTypeName, unitId: newTypeUnit } }
+            ? {
+                create: {
+                  name: newTypeName,
+                  unitId: newTypeUnit,
+                  minimum: minimumValue(newMinimum),
+                },
+              }
             : {
                 id: selectedType,
                 version: types.find((t) => t.id === selectedType)!.version,
@@ -725,6 +784,8 @@
     product?: (typeof products)[number],
     batch?: (typeof batches)[number],
   ) {
+    failed = false;
+    message = '';
     edit = { kind, product, batch };
     value =
       kind === 'batch'
@@ -733,6 +794,7 @@
           ? (product?.name ?? '')
           : '';
     second = '';
+    newMinimum = '0';
     chosen = product?.type_id ?? '';
     dateKind =
       batch?.date_kind === 'unknown'
@@ -758,6 +820,15 @@
           version: p!.version,
           overrides: { name: value, ...(second ? { brands: second } : {}) },
         });
+      if (edit.kind === 'minimum') {
+        const t = types.find((t) => t.id === chosen);
+        if (!t) throw Error('Bitte eine Produktart zuordnen.');
+        await mutate('type.minimum', {
+          typeId: t.id,
+          version: edit.typeVersion,
+          minimum: minimumValue(value),
+        });
+      }
       if (edit.kind === 'type') {
         if (
           p &&
@@ -794,14 +865,14 @@
         else if (chosen)
           await mutate('type.minimum', {
             typeId: chosen,
-            version: types.find((t) => t.id === chosen)!.version,
-            minimum: decimal(value),
+            version: edit.typeVersion,
+            minimum: minimumValue(value),
           });
         else
           await mutate('type.create', {
             name: value,
             unitId: second,
-            minimum: '0',
+            minimum: minimumValue(newMinimum),
           });
       }
       if (edit.kind === 'free') await mutate('shopping.text', { text: value });
@@ -889,7 +960,7 @@
       t.clientY,
       innerWidth,
       performance.now(),
-      scanning || !!edit || !!clarify || !!offProduct,
+      scanning || managing || !!edit || !!clarify || !!offProduct,
       event.target instanceof Element &&
         !!event.target.closest('button,input,select,a,summary'),
     );
@@ -901,7 +972,7 @@
         t.clientX,
         t.clientY,
         performance.now(),
-        scanning || !!edit || !!clarify || !!offProduct,
+        scanning || managing || !!edit || !!clarify || !!offProduct,
       );
     if (direction) {
       const tabs = ['stock', 'due', 'shopping'] as const,
@@ -959,6 +1030,7 @@
 
 <svelte:head><title>GrocyFlow · Standalone</title></svelte:head>
 <main
+  inert={scanning || managing || !!edit || !!offProduct}
   class="mx-auto max-w-3xl p-4 pb-48"
   style="padding-bottom:calc(12rem + env(safe-area-inset-bottom))"
   ontouchstart={touchStart}
@@ -998,7 +1070,7 @@
     </div>
   </header>
   {#if data.loadError}<p class="notice" role="alert">{data.loadError}</p>{/if}
-  {#if message}<p
+  {#if message && !scanning}<p
       class:!text-red-700={failed}
       class="notice mb-3"
       role="status"
@@ -1016,42 +1088,27 @@
         >Vorgang sicher verwerfen</button
       >
     </section>{/each}
-  {#if scanning}<section class="mb-5 space-y-3">
-      <div class="flex items-center justify-between">
-        <h2>
-          {mode === 'purchase' ? 'Einlagern' : 'Verbrauchen'} · {count} bestätigte
-          Scans
-        </h2>
-        <button
-          class="min-h-12 rounded-xl border-2 border-emerald-700 bg-emerald-700 px-5 font-semibold text-white"
-          disabled={busy || !!refs.length}
-          onclick={() => (scanning = false)}>Scanner schließen</button
-        >
-      </div>
-      <p aria-live="polite">Zuletzt: {last || '–'}</p>
-      <ContinuousScanner
-        accepting={!busy && !refs.length && !clarify && !edit && !offProduct}
-        onscan={scan}
-        {feedback}
-      />
-    </section>{:else}<div
-      class="fixed z-20 flex flex-col gap-3"
-      style="right:max(1rem,env(safe-area-inset-right));bottom:max(1rem,env(safe-area-inset-bottom))"
-      aria-label="Bestand per Barcode ändern"
-      role="group"
+  <div
+    class="fixed z-20 flex flex-col gap-3"
+    class:!hidden={scanning}
+    style="right:max(1rem,env(safe-area-inset-right));bottom:max(1rem,env(safe-area-inset-bottom))"
+    aria-label="Bestand per Barcode ändern"
+    role="group"
+  >
+    <button
+      class="flex h-14 w-14 items-center justify-center rounded-full bg-emerald-700 text-white shadow-lg disabled:opacity-50"
+      aria-label="Einlagern"
+      disabled={!!refs.length || !data.epoch}
+      onclick={(event) => openScan('purchase', event.currentTarget)}
+      ><Plus size={28} /></button
+    ><button
+      class="flex h-14 w-14 items-center justify-center rounded-full bg-red-700 text-white shadow-lg disabled:opacity-50"
+      aria-label="Verbrauchen"
+      disabled={!!refs.length || !data.epoch}
+      onclick={(event) => openScan('consume', event.currentTarget)}
+      ><Minus size={28} /></button
     >
-      <button
-        class="flex h-14 w-14 items-center justify-center rounded-full bg-emerald-700 text-white shadow-lg disabled:opacity-50"
-        aria-label="Einlagern"
-        disabled={!!refs.length || !data.epoch}
-        onclick={() => openScan('purchase')}><Plus size={28} /></button
-      ><button
-        class="flex h-14 w-14 items-center justify-center rounded-full bg-red-700 text-white shadow-lg disabled:opacity-50"
-        aria-label="Verbrauchen"
-        disabled={!!refs.length || !data.epoch}
-        onclick={() => openScan('consume')}><Minus size={28} /></button
-      >
-    </div>{/if}
+  </div>
   <div>
     <div
       role="tablist"
@@ -1082,7 +1139,11 @@
           }}>{title}</button
         >{/each}
     </div>
-    {#if tab !== 'shopping'}<div class="mb-4 grid gap-2 sm:grid-cols-3">
+    {#if tab !== 'shopping'}<button
+        class="mb-3 min-h-12 underline"
+        onclick={() => (managing = true)}>Produktarten verwalten</button
+      >
+      <div class="mb-4 grid gap-2 sm:grid-cols-3">
         <label
           >Suche<input
             bind:value={search}
@@ -1092,7 +1153,7 @@
           >Kategorie<select bind:value={category}
             ><option value="">Alle Kategorien</option
             >{#each [...new Set(categories.map((c) => c.tag))].sort() as tag (tag)}<option
-                value={tag}>{tag}</option
+                value={tag}>{categoryLabel(tag)}</option
               >{/each}</select
           ></label
         ><label
@@ -1126,6 +1187,15 @@
                   {#if p.type_name}<p class="muted">
                       Produktart: {p.type_name}
                     </p>{/if}
+                  {#if p.type_id}{@const t = types.find(
+                      (t) => t.id === p.type_id,
+                    )}{#if t}<p class="muted text-sm">
+                        Mindestbestand: {display(t.minimum)}
+                        {shortUnit(t.unit.name)} · Bestand der Art: {display(
+                          t.available,
+                        )}
+                        {shortUnit(t.unit.name)}
+                      </p>{/if}{/if}
                   <p class="muted">
                     {firstDate(p.id)
                       ? `Frühestes Datum: ${firstDate(p.id)}`
@@ -1145,6 +1215,11 @@
                       class="min-h-12 rounded-lg px-3 text-left"
                       onclick={() => openEdit('type', p)}
                       >Produktart zuordnen</button
+                    >
+                    <button
+                      class="min-h-12 rounded-lg px-3 text-left"
+                      onclick={() => editMinimum(p)}
+                      >Mindestbestand bearbeiten</button
                     >
                     <button
                       class="min-h-12 rounded-lg px-3 text-left"
@@ -1224,14 +1299,7 @@
         {:else}
           <div class="mb-3 flex flex-wrap gap-2">
             <Button onclick={() => openEdit('demand')}>Bedarf ergänzen</Button
-            ><Button onclick={() => openEdit('free')}>Freitext</Button><button
-              class="min-h-12 px-2 underline"
-              onclick={() => openEdit('type')}>Produktarten / Minimum</button
-            ><button
-              class="min-h-12 px-2 underline"
-              onclick={() => openEdit('rule')}
-              >Bestätigte Zuordnungsregel</button
-            >
+            ><Button onclick={() => openEdit('free')}>Freitext</Button>
           </div>
           {#each shopping.reviewTypes as t (t.id)}<p
               class="notice"
@@ -1239,24 +1307,39 @@
             >
               {t.name}: Mengenumrechnung prüfen.
             </p>{/each}
-          {#each [...shopping.items].sort((a, b) => Number(desired[a.id] ?? a.done) - Number(desired[b.id] ?? b.done)) as item (item.id)}<label
-              class="surface mb-2 flex min-h-16 items-center gap-3 p-3"
-              ><input
-                class="!m-0 !w-6"
-                type="checkbox"
-                checked={desired[item.id] ?? item.done}
-                disabled={!!refs.length}
-                onchange={(e) => void check(item.id, e.currentTarget.checked)}
-              /><span
-                ><strong>{item.text ?? item.type?.name}</strong
-                >{#if item.type}<span class="muted block"
-                    >Automatisch: {display(item.type.automatic)} · zusätzlich: {display(
-                      item.manual,
-                    )}
-                    {item.type.unit.name} · {item.packages} Packungswünsche</span
-                  >{/if}</span
-              ></label
-            >{/each}
+          {#each [...shopping.items].sort((a, b) => Number(desired[a.id] ?? a.done) - Number(desired[b.id] ?? b.done)) as item (item.id)}
+            {@const presentation = shoppingPresentation(item)}
+            {@const done = desired[item.id] ?? item.done}
+            <article class="surface mb-2 p-3" class:opacity-60={done}>
+              <label class="flex min-h-12 items-center gap-3">
+                <input
+                  class="!m-0 !w-6 shrink-0"
+                  type="checkbox"
+                  checked={done}
+                  disabled={!!refs.length}
+                  onchange={(e) => void check(item.id, e.currentTarget.checked)}
+                />
+                <span class="min-w-0 flex-1"
+                  ><strong class="block break-words" class:line-through={done}
+                    >{item.text ?? item.type?.name}</strong
+                  ><span class="muted block text-sm">{presentation.origin}</span
+                  ></span
+                >
+                <strong class="max-w-[45%] text-right" class:line-through={done}
+                  >{presentation.quantity}</strong
+                >
+              </label>
+              {#if presentation.review}<p role="alert">
+                  Mengenumrechnung bitte prüfen.
+                </p>{/if}
+              {#if presentation.breakdown.length}<details class="ml-9 text-sm">
+                  <summary class="min-h-11">Aufschlüsselung</summary
+                  >{#each presentation.breakdown as line (line)}<p>
+                      {line}
+                    </p>{/each}
+                </details>{/if}
+            </article>
+          {/each}
           <Button
             disabled={checkboxRunning ||
               !!refs.length ||
@@ -1267,8 +1350,8 @@
       </div>{/key}
   </div>
 </main>
-<Modal open={!!clarify} title="Produkt klären" busy={true}
-  ><form
+{#snippet clarificationForm()}<form
+    bind:this={clarificationElement}
     onsubmit={(e) => {
       e.preventDefault();
       clarifySubmit();
@@ -1294,7 +1377,7 @@
     ><label
       >Kategorie<input
         bind:value={categoryText}
-        placeholder="Optional, z. B. local:sonstiges"
+        placeholder="Optional, z. B. Saucen"
       /></label
     ><label
       >Produktart<select aria-label="Produktart" bind:value={selectedType}
@@ -1321,9 +1404,13 @@
             >{/each}</select
         ></label
       >
-      <p>
-        Neuer Mindestbestand: 0
-      </p>{/if}{#if needsFactor && !incompatible(unit, targetUnit)}<label
+      <label
+        >Mindestbestand ({labelUnit(newTypeUnit)}), optional<input
+          bind:value={newMinimum}
+          inputmode="decimal"
+          placeholder="0"
+        /></label
+      >{/if}{#if needsFactor && !incompatible(unit, targetUnit)}<label
         >Umrechnung: Eine {labelUnit(unit)} entspricht wie viel {labelUnit(
           targetUnit,
         )}?<input
@@ -1350,8 +1437,43 @@
       disabled={clarificationSending}
       onclick={() => clarificationResolve?.(null)}>Abbrechen</button
     >
-  </form></Modal
+  </form>{/snippet}
+<Modal
+  bind:open={scanning}
+  title={clarify
+    ? 'Produkt klären'
+    : mode === 'purchase'
+      ? 'Einlagern'
+      : 'Verbrauchen'}
+  busy={busy || !!clarify}
+  restoreFocus={restoreScanFocus}
+  ><section bind:this={scannerSection} class="space-y-3">
+    <div class="flex items-center justify-between">
+      <h2 class="font-semibold">
+        {mode === 'purchase' ? 'Einlagern' : 'Verbrauchen'} · {count} bestätigte Scans
+      </h2>
+      <button
+        class="min-h-12 rounded-xl border-2 border-emerald-700 bg-emerald-700 px-5 font-semibold text-white"
+        disabled={busy || !!clarify}
+        onclick={() => (scanning = false)}>Scanner schließen</button
+      >
+    </div>
+    <p aria-live="polite">Zuletzt: {last || '–'}</p>
+    <div hidden={!!clarify}>
+      <ContinuousScanner
+        accepting={!busy && !refs.length && !clarify && !edit && !offProduct}
+        onscan={scan}
+        {feedback}
+      />
+    </div>
+    {#if failed && !clarify}<p role="alert">{message}</p>{/if}
+    {#each refs as reference (reference.commandId)}<p>Offener Vorgang</p>
+      <Button onclick={() => resolvePending(reference)}>Abgleichen</Button
+      >{/each}
+    {#if clarify}{@render clarificationForm()}{/if}
+  </section></Modal
 >
+
 <Modal
   bind:open={
     () => !!edit,
@@ -1363,9 +1485,11 @@
     ? 'Chargendatum bearbeiten'
     : edit?.kind === 'profile'
       ? 'Produkt bearbeiten'
-      : edit?.kind === 'rule'
-        ? 'Zuordnungsregel bestätigen'
-        : 'Einkauf und Produktarten'}
+      : edit?.kind === 'minimum'
+        ? 'Mindestbestand bearbeiten'
+        : edit?.kind === 'rule'
+          ? 'Zuordnungsregel bestätigen'
+          : 'Einkauf und Produktarten'}
   busy={editing}
   ><form
     class="space-y-3"
@@ -1374,6 +1498,7 @@
       void saveEdit();
     }}
   >
+    {#if failed}<p role="alert">{message}</p>{/if}
     {#if edit?.kind === 'batch'}<label
         >Datum, leer = ohne Datum<input type="date" bind:value /></label
       ><label
@@ -1390,7 +1515,15 @@
         >Produktname<input bind:value required /></label
       ><label>Marke, optional<input bind:value={second} /></label>
     {:else}<label
-        >Produktart<select bind:value={chosen}
+        >Produktart<select
+          bind:value={chosen}
+          onchange={(event) => {
+            if (
+              edit?.kind === 'minimum' ||
+              (edit?.kind === 'type' && !edit.product)
+            )
+              selectMinimum(event.currentTarget.value);
+          }}
           ><option value=""
             >{edit?.kind === 'type'
               ? edit.product
@@ -1414,7 +1547,7 @@
             Gramm und Milliliter sind nicht allgemein umrechenbar. Bitte eine
             Produktart mit passender Einheit wählen.
           </p>{/if}
-      {:else if edit?.kind === 'type'}<label
+      {:else if edit?.kind === 'type' || edit?.kind === 'minimum'}<label
           >{chosen
             ? 'Mindestbestand in ' +
               labelUnit(types.find((t) => t.id === chosen)?.unit.id ?? '')
@@ -1426,6 +1559,12 @@
                   >{u.name}</option
                 >{/each}</select
             ></label
+          ><label
+            >Mindestbestand ({labelUnit(second)}), optional<input
+              bind:value={newMinimum}
+              inputmode="decimal"
+              placeholder="0"
+            /></label
           >{/if}
       {:else if edit?.kind === 'rule'}<label
           >Enger Variantenbegriff<input
@@ -1488,3 +1627,34 @@
         </div>{/each}
     </dl>{/if}</Modal
 >
+
+<Modal bind:open={managing} title="Produktarten verwalten">
+  <div class="space-y-3">
+    <Button
+      onclick={() => {
+        managing = false;
+        openEdit('type');
+      }}>Neue Produktart</Button
+    >
+    <button
+      class="min-h-12 underline"
+      onclick={() => {
+        managing = false;
+        openEdit('rule');
+      }}>Bestätigte Zuordnungsregel</button
+    >
+    {#each types as t (t.id)}<section class="rounded-lg border p-3">
+        <h3 class="font-bold">{t.name}</h3>
+        <p>Mindestbestand: {display(t.minimum)} {shortUnit(t.unit.name)}</p>
+        <p>Bestand: {display(t.available)} {shortUnit(t.unit.name)}</p>
+        <button
+          class="min-h-12 underline"
+          onclick={() => {
+            managing = false;
+            openEdit('minimum');
+            selectMinimum(t.id);
+          }}>Mindestbestand bearbeiten: {t.name}</button
+        >
+      </section>{/each}
+  </div>
+</Modal>

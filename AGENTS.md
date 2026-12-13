@@ -1,5 +1,14 @@
 # Agent instructions
 
+## v0.4.2 draft scope
+
+The current owner assignment authorizes #45–#48 only, based on released v0.4.1
+and current develop. Create one draft PR against develop; no merge, tag, release,
+image publication, issue closure or TIMBERHOME access. Preserve schema 4, manifest 1,
+all data/secrets/receipts and existing exact transaction/quantity semantics.
+App-only update; no structural Compose/env change, new services or dependencies.
+Use disposable synthetic test environments only. Keep #42 open for production retest.
+
 ## Official v0.4.1 app-only release authorization
 
 The owner approved PR #43 and reviewed implementation 47dda59dac7e496f083fb04dcbba47e28c59709f.

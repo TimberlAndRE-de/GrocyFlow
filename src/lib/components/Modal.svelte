@@ -7,11 +7,13 @@
     title,
     children,
     busy = false,
+    restoreFocus,
   }: {
     open: boolean;
     title: string;
     children: Snippet;
     busy?: boolean;
+    restoreFocus?: () => void;
   } = $props();
 </script>
 
@@ -20,6 +22,12 @@
     <Dialog.Overlay class="fixed inset-0 z-30 bg-black/55 backdrop-blur-sm" />
     <Dialog.Content
       class="modal"
+      onCloseAutoFocus={(event) => {
+        if (restoreFocus) {
+          event.preventDefault();
+          restoreFocus();
+        }
+      }}
       onEscapeKeydown={(event) => {
         if (busy) event.preventDefault();
       }}

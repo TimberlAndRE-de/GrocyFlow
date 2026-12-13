@@ -17,6 +17,7 @@ import {
 } from '../inventory/contract.ts';
 import { label } from '../shopping/contract.ts';
 import { OffClient, type OffEvidence } from './off.ts';
+import { suggestedCategories } from '../../catalog-categories.ts';
 import { ImageStore, type StoredImage } from './images.ts';
 type Prepared = { evidence: OffEvidence | null; code: string; expires: number };
 export class Catalog {
@@ -70,6 +71,9 @@ export class Catalog {
       unitId: unitId ?? '',
       reason: evidence?.package.reason ?? 'Produktdaten fehlen.',
       categories: evidence?.profile.categories ?? [],
+      categorySuggestions: suggestedCategories(
+        evidence?.profile.categories ?? [],
+      ),
       suggestions,
       automatic: !!(
         evidence?.profile.name.state === 'value' &&

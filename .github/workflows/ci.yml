@@ -70,6 +70,7 @@ jobs:
             test-results/standalone-m4-*.json
             test-results/m4-*.png
             test-results/v041-*.png
+            test-results/v042-*.png
           if-no-files-found: ignore
   container:
     runs-on: ubuntu-latest
