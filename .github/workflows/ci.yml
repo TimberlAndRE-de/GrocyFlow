@@ -93,11 +93,20 @@ jobs:
           load: true
           push: false
           tags: grocyflow:m5-operator-ci
+      - uses: docker/build-push-action@10e90e3645eae34f1e60eeb005ba3a3d33f178e8 # v6
+        with:
+          context: .
+          target: database
+          platforms: linux/amd64
+          load: true
+          push: false
+          tags: grocyflow:m5-postgres-ci
       - name: Consistent snapshot, fresh restore, epoch fencing and fault rehearsal
         run: npm run test:m5
         env:
           GF_M5_APP_IMAGE: grocyflow:ci
           GF_M5_OPERATOR_IMAGE: grocyflow:m5-operator-ci
+          GF_M5_DATABASE_IMAGE: grocyflow:m5-postgres-ci
       - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
         if: always()
         with:
@@ -116,6 +125,13 @@ jobs:
       - uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
         with:
           image-ref: grocyflow:m5-operator-ci
+          version: v0.77.0
+          severity: HIGH,CRITICAL
+          exit-code: '1'
+          ignore-unfixed: true
+      - uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          image-ref: grocyflow:m5-postgres-ci
           version: v0.77.0
           severity: HIGH,CRITICAL
           exit-code: '1'

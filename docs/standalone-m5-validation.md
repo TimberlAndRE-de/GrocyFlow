@@ -7,6 +7,24 @@ deployment contract; no parallel TIMBERHOME stack is required.
 
 ## Local results
 
+Reproduce the local candidate without publishing:
+
+```sh
+npm ci
+npm run check
+npm run check:ops
+npm run lint
+npm test
+npm run build
+npm run build:reference
+docker build --platform linux/amd64 --target database -t grocyflow:m5-postgres-local .
+docker build --platform linux/amd64 --target operator -t grocyflow:m5-operator-local .
+docker build --platform linux/amd64 -t grocyflow:m5-local .
+npm run test:m5
+npm run test:postgres
+npm audit --audit-level=moderate
+```
+
 | Check                                                       | Result                                        |
 | ----------------------------------------------------------- | --------------------------------------------- |
 | Unit/security/fault suite                                   | 399 passed, including 13 scheduling/DST cases |
@@ -68,6 +86,11 @@ URL, removed the test race. The full repeated suite passed 48/48. The initial
 container scan found fixable OS packages and an unused upstream gosu Go binary;
 application/operator builds now apply OS security updates and remove that unused
 privilege-switching/entrypoint code. No vulnerability suppression was added.
+The separate database target also applies those fixes and uses the original
+PostgreSQL entrypoint as UID 999 without gosu. CI scans all three local image
+artifacts; there are still only two permanent services. A final recovery review
+added an atomically published verified flag: interrupted restore cannot be
+acknowledged, even when its backup ID/epoch happen to match.
 
 ## Local performance and honest limits
 

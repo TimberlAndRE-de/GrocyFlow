@@ -9,10 +9,18 @@ COPY vite.config.ts tsconfig.json ./
 RUN npm run check && npm run build && npm prune --omit=dev --ignore-scripts --no-audit --no-fund
 
 FROM node:24-bookworm-slim@sha256:115c0283a4266dd3efe6c0cd3841738842d8fd66fb8b4fd2eebbaee2ff7d27b8 AS operator-node
-FROM postgres:18@sha256:64c8b0d31e4ab6ea665e8426ea406a94bf52de3c05b3a4a8bf713704eefa9328 AS pg-tools
+FROM postgres:18@sha256:64c8b0d31e4ab6ea665e8426ea406a94bf52de3c05b3a4a8bf713704eefa9328 AS postgres-upstream
+FROM postgres-upstream AS pg-tools
 # App/operator need only client tools, never the upstream root entrypoint/gosu.
 RUN apt-get update && apt-get upgrade -y && rm -rf /var/lib/apt/lists/* \
     && rm -f /usr/local/bin/gosu /usr/local/bin/docker-entrypoint.sh /usr/local/bin/docker-enforce-initdb.sh /usr/local/bin/docker-ensure-initdb.sh
+FROM pg-tools AS database
+# Run upstream initialization directly as postgres: no privilege-switch helper needed.
+COPY --from=postgres-upstream /usr/local/bin/docker-entrypoint.sh /usr/local/bin/docker-entrypoint.sh
+RUN chown -R postgres:postgres /var/lib/postgresql /var/run/postgresql
+USER postgres
+ENTRYPOINT ["docker-entrypoint.sh"]
+CMD ["postgres"]
 FROM pg-tools AS operator
 COPY --from=operator-node /usr/local/bin/node /usr/local/bin/node
 WORKDIR /app

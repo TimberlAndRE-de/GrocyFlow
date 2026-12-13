@@ -70,6 +70,7 @@ export async function startScheduler() {
       },
     });
     const child = running;
+    const workerStarted = performance.now();
     let force: ReturnType<typeof setTimeout> | undefined;
     const timeout = setTimeout(() => {
       console.error('{"event":"backup.timeout"}');
@@ -84,6 +85,7 @@ export async function startScheduler() {
           lastScheduledDate: date,
           lastDeadline: new Date(deadline).toISOString(),
           failure: 'backup_worker_failed',
+          lastDurationMs: performance.now() - workerStarted,
           deadlineExceeded: Date.now() > deadline,
         });
         console.error(

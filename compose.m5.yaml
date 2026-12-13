@@ -59,7 +59,9 @@ services:
       driver: json-file
       options: { max-size: '5m', max-file: '3' }
     labels: { com.grocyflow.m5.disposable: '${GF_DISPOSABLE:-false}' }
-    image: postgres:18@sha256:64c8b0d31e4ab6ea665e8426ea406a94bf52de3c05b3a4a8bf713704eefa9328
+    image: ${GF_DATABASE_IMAGE:-grocyflow:m5-postgres-local}
+    pull_policy: never
+    user: '999:999'
     platform: linux/amd64
     restart: 'no'
     mem_limit: 768m

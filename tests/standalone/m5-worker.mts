@@ -13,7 +13,12 @@ import {
 } from 'node:fs/promises';
 import { createHash, createHmac, randomUUID } from 'node:crypto';
 import pg from 'pg';
-import { readConfig, verifyBackup, backup } from '../../ops/operator.mts';
+import {
+  readConfig,
+  verifyBackup,
+  backup,
+  acknowledge,
+} from '../../ops/operator.mts';
 import { BackupBusy, pruneNightly } from '../../ops/backup.mts';
 import { readStatus, updateStatus } from '../../ops/backup-status.mts';
 import { Database } from '../../src/lib/server/database/database.ts';
@@ -304,6 +309,14 @@ try {
   } else if (action === 'faults') {
     const root = process.argv[3],
       temp = '/backups/tampered';
+    await mkdir('/backups/unverified-restore');
+    await writeFile(
+      '/backups/unverified-restore/RESTORE-ACK-REQUIRED',
+      JSON.stringify({ backupId: 'incomplete', verified: false }),
+    );
+    await assert.rejects(
+      acknowledge(c, '/backups/unverified-restore', 'incomplete'),
+    );
     const statusRoot = '/backups/status-fixture';
     await updateStatus(statusRoot, {
       phase: 'success',

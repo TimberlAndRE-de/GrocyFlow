@@ -8,6 +8,8 @@ const prefix = 'grocyflow-m5-test-' + randomBytes(5).toString('hex'),
   root = await mkdtemp(join(tmpdir(), prefix + '-')),
   repo = process.cwd();
 const app = process.env.GF_M5_APP_IMAGE || 'grocyflow:m5-local',
+  databaseImage =
+    process.env.GF_M5_DATABASE_IMAGE || 'grocyflow:m5-postgres-local',
   operator = process.env.GF_M5_OPERATOR_IMAGE || 'grocyflow:m5-operator-local';
 const projects = [prefix + '-source', prefix + '-restore'];
 let checks = 0,
@@ -148,7 +150,7 @@ try {
   for (const [i, project] of projects.entries()) {
     await writeFile(
       join(root, project + '.env'),
-      `GF_PROJECT=${project}\nGF_APP_IMAGE=${app}\nGF_SECRETS_DIR=${root}/secrets\nGF_APP_PORT=${i ? 4282 : 4281}\nGF_BACKUP_ENABLED=false\nGF_TEST_BACKUPS_DIR=${root}/backups\nGF_DATA_DIR=${root}/unused\nGF_ORIGIN=http://localhost:${i ? 4282 : 4281}\nGF_DISPOSABLE=true\n`,
+      `GF_PROJECT=${project}\nGF_APP_IMAGE=${app}\nGF_DATABASE_IMAGE=${databaseImage}\nGF_SECRETS_DIR=${root}/secrets\nGF_APP_PORT=${i ? 4282 : 4281}\nGF_BACKUP_ENABLED=false\nGF_TEST_BACKUPS_DIR=${root}/backups\nGF_DATA_DIR=${root}/unused\nGF_ORIGIN=http://localhost:${i ? 4282 : 4281}\nGF_DISPOSABLE=true\n`,
     );
     if (i === 0) {
       compose(project, ['up', '-d', 'db-m5']);

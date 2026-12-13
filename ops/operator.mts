@@ -8,6 +8,7 @@ import {
   copyFile,
   chmod,
   chown,
+  rename,
 } from 'node:fs/promises';
 import { join, resolve, relative, isAbsolute } from 'node:path';
 import { randomBytes, randomUUID } from 'node:crypto';
@@ -144,6 +145,7 @@ export async function restore(c: Config, root: string, imagesRoot: string) {
         backupId: manifest.id,
         epoch,
         restoredAt: new Date().toISOString(),
+        verified: false,
       }),
     );
     for (const image of manifest.images) {
@@ -217,6 +219,22 @@ export async function restore(c: Config, root: string, imagesRoot: string) {
     } finally {
       await runtime.close();
     }
+    // A crash/failure before all checks must never leave an acknowledgeable gate.
+    const verifiedMarker = join(
+      imagesRoot,
+      '.restore-verified-' + randomUUID(),
+    );
+    await durable(
+      verifiedMarker,
+      JSON.stringify({
+        backupId: manifest.id,
+        epoch,
+        restoredAt: new Date().toISOString(),
+        verified: true,
+      }),
+    );
+    await rename(verifiedMarker, join(imagesRoot, 'RESTORE-ACK-REQUIRED'));
+    await syncDirectory(imagesRoot);
     return {
       backupId: manifest.id,
       epoch,
@@ -234,7 +252,7 @@ export async function acknowledge(
 ) {
   const marker = join(imagesRoot, 'RESTORE-ACK-REQUIRED'),
     gate = JSON.parse(await readFile(marker, 'utf8'));
-  if (gate.backupId !== backupId)
+  if (gate.backupId !== backupId || gate.verified !== true)
     throw Error('Backup acknowledgement mismatch');
   const p = await client(c, 'migration');
   try {
