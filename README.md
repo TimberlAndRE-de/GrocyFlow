@@ -1,5 +1,11 @@
 # GrocyFlow 0.3.0-rc.3
 
+> This branch develops **v0.4.0 Standalone M0/M1 only**. See the
+> [foundation contract and development instructions](docs/adr-standalone-foundation.md).
+> The existing RC3 runtime and deployment instructions below are retained for
+> regression testing; they are not a standalone deployment. Do not use production
+> Grocy credentials or data on this branch.
+
 Mobile Oberfläche für Grocy: Bestand ansehen, per Barcode einlagern und direkt verbrauchen. Deutsche Oberfläche mit hellem und dunklem Farbschema; installierbare PWA für Android, iOS und Desktop. Grocy ist die einzige persistente Datenquelle.
 
 Current test candidate: [v0.3 delivery, digest and verified tests](docs/v0.3.0-rc.3.md). Package purchases, native product types/minimums and shared shopping require [exclusive writer ownership](docs/adr-exclusive-grocy-backend.md), one active server and the existing RC1 metadata/list settings (unchanged for RC3). [Dockhand Compose](compose.v0.3.0-rc.3.yaml).

@@ -1,9 +1,9 @@
 name: CI
 on:
   pull_request:
-    branches: [develop, main]
+    branches: [develop, main, 'standalone/**']
   push:
-    branches: [develop, 'feat/**']
+    branches: [develop, 'feat/**', 'standalone/**']
 permissions:
   contents: read
 jobs:
@@ -19,6 +19,8 @@ jobs:
       - run: npm run check
       - run: npm run lint
       - run: npm test
+      - name: Real isolated PostgreSQL 18 foundation
+        run: npm run test:postgres
       - run: npm audit --audit-level=moderate
       - run: npm run build
       - name: Validate development and Dockhand Compose files
