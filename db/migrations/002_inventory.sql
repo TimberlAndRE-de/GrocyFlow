@@ -10,6 +10,7 @@ GRANT EXECUTE ON FUNCTION gf.lock_command_epoch(uuid) TO gf_runtime;
 -- Refuse pre-existing inconsistent M1 development state rather than repairing/discarding it.
 DO $$ BEGIN
  IF EXISTS(SELECT 1 FROM gf.stock_batches b LEFT JOIN (SELECT batch_id,sum(delta) amount FROM gf.inventory_movements GROUP BY batch_id) m ON m.batch_id=b.id WHERE b.remaining<>coalesce(m.amount,0)) THEN RAISE EXCEPTION 'inconsistent pre-M2 inventory; operator review required'; END IF;
+ IF EXISTS(SELECT 1 FROM gf.products p WHERE p.state='active' AND NOT EXISTS(SELECT 1 FROM gf.inventory_movements m JOIN gf.inventory_operations o ON o.id=m.operation_id WHERE m.product_id=p.id AND m.delta>0 AND o.kind IN ('purchase','initial_balance'))) THEN RAISE EXCEPTION 'unconfirmed pre-M2 active product; operator review required'; END IF;
 END $$;
 ALTER TABLE gf.inventory_operations ALTER COLUMN command_id SET NOT NULL;
 ALTER TABLE gf.idempotency_records ADD CONSTRAINT inventory_actions CHECK(action IN ('inventory.purchase','inventory.consume','inventory.initial_balance')) NOT VALID;
@@ -32,6 +33,13 @@ BEGIN
  SELECT o.kind,o.command_id,r.receipt,r.action INTO op_kind,key,result,act FROM gf.inventory_operations o LEFT JOIN gf.idempotency_records r ON r.command_id=o.command_id WHERE o.id=op;
  IF result IS NULL OR result->>'operationId' IS DISTINCT FROM op::text OR result->>'commandId' IS DISTINCT FROM key::text OR result->>'action' IS DISTINCT FROM act OR act IS DISTINCT FROM ('inventory.' || CASE WHEN op_kind='consume' THEN 'consume' ELSE op_kind END) THEN RAISE EXCEPTION 'inventory operation/receipt mismatch' USING ERRCODE='23514'; END IF;
  IF NOT EXISTS(SELECT 1 FROM gf.inventory_movements WHERE operation_id=op) OR EXISTS(SELECT 1 FROM gf.inventory_movements WHERE operation_id=op AND ((op_kind='consume' AND delta>=0) OR (op_kind<>'consume' AND delta<=0))) THEN RAISE EXCEPTION 'inventory movement direction mismatch' USING ERRCODE='23514'; END IF;
+ IF jsonb_typeof(result->'movements') IS DISTINCT FROM 'array' OR jsonb_array_length(result->'movements')<>(SELECT count(*) FROM gf.inventory_movements WHERE operation_id=op) OR EXISTS(
+  SELECT 1 FROM gf.inventory_movements m WHERE m.operation_id=op AND (
+   result->>'productId' IS DISTINCT FROM m.product_id::text OR result->>'unitId' IS DISTINCT FROM m.unit_id::text OR NOT EXISTS(
+    SELECT 1 FROM jsonb_array_elements(result->'movements') item WHERE item->>'batchId'=m.batch_id::text AND jsonb_typeof(item->'delta')='string' AND (item->>'delta')::gf.quantity=m.delta
+   )
+  )
+ ) THEN RAISE EXCEPTION 'inventory receipt/effects mismatch' USING ERRCODE='23514'; END IF;
  RETURN NULL;
 END $$;
 CREATE CONSTRAINT TRIGGER operation_receipt AFTER INSERT ON gf.inventory_operations DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION gf.inventory_operation_check();

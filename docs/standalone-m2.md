@@ -147,7 +147,9 @@ Deferred database constraints enforce nonnegative domain balances plus equality
 of batch balance and summed immutable movements, movement direction for operation
 kind, completed operation/receipt identity/action, and atomic first inventory before
 active product state. Movements/operations/receipts remain insert/select only for
-runtime; audit rows cannot be edited or deleted. Movement snapshots preserve input,
+runtime; audit rows cannot be edited or deleted. Receipt line counts, batch/product/
+unit identities and exact deltas must match the effects, preventing new effects
+from being appended under an old completed operation. Movement snapshots preserve input,
 stock units, package version and the exact applied conversion ratio.
 
 The active epoch is not writable by runtime. PostgreSQL row locking itself requires

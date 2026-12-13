@@ -4,7 +4,10 @@ import { spawnSync } from 'node:child_process';
 import { writeFile, mkdir } from 'node:fs/promises';
 import pg from 'pg';
 import { migrate } from '../../scripts/db-migrate.mts';
-import { Database } from '../../src/lib/server/database/database.ts';
+import {
+  Database,
+  DatabaseBusy,
+} from '../../src/lib/server/database/database.ts';
 import {
   InventoryEngine,
   OutcomeUnknown,
@@ -668,6 +671,18 @@ try {
     'database constraints forbid unmatched balances, signs and orphan receipts',
     async () => {
       await assert.rejects(
+        database.transaction(async (c) => {
+          await c.query(
+            'UPDATE gf.stock_batches SET remaining=remaining+1 WHERE id=$1',
+            [first.movements[0].batchId],
+          );
+          await c.query(
+            "INSERT INTO gf.inventory_movements(operation_id,batch_id,product_id,unit_id,location_id,delta,quantity_snapshot) SELECT $1,id,product_id,unit_id,location_id,1,'{}' FROM gf.stock_batches WHERE id=$2",
+            [first.operationId, first.movements[0].batchId],
+          );
+        }),
+      );
+      await assert.rejects(
         database.transaction((c) =>
           c.query(
             'UPDATE gf.stock_batches SET remaining=remaining+1 WHERE id=$1',
@@ -753,6 +768,23 @@ try {
         JSON.stringify(report, null, 2) + '\n',
       );
       console.log(JSON.stringify(report));
+    },
+  );
+  await check(
+    'bounded admission refuses excess waiters and drains accepted reads',
+    async () => {
+      const busy = new Database(process.env.GF_TEST_RUNTIME_URL!, 1),
+        held = await busy.pool.connect();
+      try {
+        const accepted = Array.from({ length: 32 }, () =>
+          busy.read('SELECT 1'),
+        );
+        await assert.rejects(busy.read('SELECT 1'), DatabaseBusy);
+        held.release();
+        await Promise.all(accepted);
+      } finally {
+        await busy.close();
+      }
     },
   );
   await check(
