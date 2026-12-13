@@ -36,7 +36,7 @@
         >
       </div>
       <Dialog.Description class="sr-only"
-        >{title} für deinen Grocy-Bestand</Dialog.Description
+        >{title} für deinen Bestand</Dialog.Description
       >
       {@render children()}
     </Dialog.Content>

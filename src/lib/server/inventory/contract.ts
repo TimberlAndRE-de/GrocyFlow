@@ -53,6 +53,7 @@ export type Consume = {
   locationId?: string;
   target:
     | { kind: 'product'; productId: string; amount: string; unitId: string }
+    | { kind: 'batch'; productId: string; batchId: string; version: string }
     | { kind: 'barcode'; barcode: string; barcodeVersion: string };
   batch?: { id: string; version: string };
 };
@@ -374,6 +375,8 @@ export function normalizeCommand(value: unknown): Command {
       'unitId',
       'barcode',
       'barcodeVersion',
+      'batchId',
+      'version',
     ]);
     const t = p.target;
     let target: Consume['target'];
@@ -384,6 +387,16 @@ export function normalizeCommand(value: unknown): Command {
         productId: id(t.productId),
         amount: positive(t.amount),
         unitId: id(t.unitId),
+      };
+    } else if (t.kind === 'batch') {
+      object(t, ['kind', 'productId', 'batchId', 'version']);
+      if (p.batch !== undefined || p.locationId !== undefined)
+        throw new InventoryError('invalid');
+      target = {
+        kind: 'batch',
+        productId: id(t.productId),
+        batchId: id(t.batchId),
+        version: id(t.version),
       };
     } else if (t.kind === 'barcode') {
       object(t, ['kind', 'barcode', 'barcodeVersion']);

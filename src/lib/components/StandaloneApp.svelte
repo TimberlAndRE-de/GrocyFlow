@@ -3,12 +3,27 @@
   import { SvelteSet } from 'svelte/reactivity';
   import { fly } from 'svelte/transition';
   import { householdDay, untilNextDay } from '#lib/stock-view.js';
-  import { SunMoon, Plus, Minus, RefreshCw, LogOut } from '@lucide/svelte';
+  import {
+    SunMoon,
+    Plus,
+    Minus,
+    RefreshCw,
+    LogOut,
+    MoreVertical,
+  } from '@lucide/svelte';
   import ProductImage from './ProductImage.svelte';
   import Button from './ui/button/button.svelte';
   import Modal from './Modal.svelte';
   import ContinuousScanner from './ContinuousScanner.svelte';
-  import { Quantity as Q } from '#lib/standalone/quantity.js';
+  import {
+    Quantity as Q,
+    convert,
+    type Unit,
+  } from '#lib/standalone/quantity.js';
+  import {
+    playScanTone,
+    type ScanFeedbackKind,
+  } from '#lib/scanner-feedback.js';
   import {
     beginGesture,
     moveGesture,
@@ -62,6 +77,55 @@
     factor = $state(''),
     categoryText = $state('');
   let clarificationSending = $state(false);
+  let offProduct = $state<(typeof products)[number] | null>(null);
+  const consumingBatches = new SvelteSet<string>();
+  let feedback = $state<{ kind: ScanFeedbackKind; text: string } | null>(null);
+  let feedbackTimer: ReturnType<typeof setTimeout>;
+  const feedbackSent = new SvelteSet<string>();
+  function scanFeedback(kind: ScanFeedbackKind, text: string, key?: string) {
+    if (key && feedbackSent.has(`${key}:${kind}`)) return;
+    if (key) feedbackSent.add(`${key}:${kind}`);
+    feedback = { kind, text };
+    clearTimeout(feedbackTimer);
+    feedbackTimer = setTimeout(() => (feedback = null), 750);
+    playScanTone(audio, kind);
+    try {
+      if (kind === 'success') navigator.vibrate?.(35);
+    } catch {
+      /* Optional. */
+    }
+  }
+  function automaticFactor(fromId: string, toId: string) {
+    const adapt = (id: string): Unit => {
+      const u = data.units.find((u) => u.id === id);
+      if (!u) throw Error('Einheit fehlt');
+      return {
+        id: u.id,
+        dimension: u.dimension as Unit['dimension'],
+        canonicalScale: u.scale_n
+          ? new Q(BigInt(u.scale_n), BigInt(u.scale_d))
+          : undefined,
+      };
+    };
+    try {
+      return convert(new Q(1n), adapt(fromId), adapt(toId), '', []);
+    } catch {
+      return null;
+    }
+  }
+  const targetUnit = $derived(
+    selectedType === '__new'
+      ? newTypeUnit
+      : (types.find((t) => t.id === selectedType)?.unit.id ?? ''),
+  );
+  const needsFactor = $derived(
+    !!unit && !!targetUnit && !automaticFactor(unit, targetUnit),
+  );
+  const incompatible = (from: string, to: string) => {
+    const a = data.units.find((u) => u.id === from)?.dimension,
+      b = data.units.find((u) => u.id === to)?.dimension;
+    return !!a && !!b && a !== b && a !== 'count' && b !== 'count';
+  };
   let clarificationResolve:
     ((value: Record<string, unknown> | null) => void) | undefined;
   let edit = $state<{
@@ -187,24 +251,12 @@
     failed = error;
   }
   function tone(success: boolean) {
-    try {
-      if (!audio || audio.state !== 'running') return;
-      const oscillator = audio.createOscillator(),
-        gain = audio.createGain();
-      oscillator.connect(gain);
-      gain.connect(audio.destination);
-      oscillator.frequency.value = success ? 1250 : 220;
-      gain.gain.setValueAtTime(0.08, audio.currentTime);
-      gain.gain.exponentialRampToValueAtTime(
-        0.001,
-        audio.currentTime + (success ? 0.12 : 0.25),
-      );
-      oscillator.start();
-      oscillator.stop(audio.currentTime + (success ? 0.13 : 0.26));
-    } catch {
-      /* Audio is optional. */
-    }
-    if (success) navigator.vibrate?.(30);
+    scanFeedback(
+      success ? 'success' : 'error',
+      success
+        ? 'Buchung bestätigt.'
+        : 'Keine Buchung bestätigt. Angaben bitte prüfen.',
+    );
   }
   function confirm(id: string, description: string) {
     if (beeped.has(id)) return;
@@ -223,7 +275,7 @@
     }
     count++;
     last = description;
-    tone(true);
+    scanFeedback('success', `${description}: Buchung bestätigt.`, id);
     notice(`${description} gebucht`);
     performance.measure('grocyflow:scan-confirmed-beep', {
       start: started,
@@ -304,6 +356,8 @@
       return;
     }
     mode = next;
+    clearTimeout(feedbackTimer);
+    feedback = null;
     count = 0;
     last = '';
     scanning = true;
@@ -391,6 +445,10 @@
         action,
       };
     let sent = false;
+    scanFeedback(
+      'detected',
+      'Barcode erkannt – Buchung wird geprüft, noch nicht bestätigt.',
+    );
     let description: string;
     try {
       remember(reference);
@@ -423,8 +481,16 @@
                 scan: true,
               };
       } else {
-        if (mode === 'consume')
-          throw new Error('Unbekannter Barcode – kein Verbrauch gebucht.');
+        scanFeedback(
+          'unknown',
+          'Unbekanntes Produkt – noch nichts gebucht.',
+          intent,
+        );
+        if (mode === 'consume') {
+          remember(reference, true);
+          notice('Unbekannter Barcode – kein Verbrauch gebucht.', true);
+          return;
+        }
         const p = result.proposal;
         description = p.name || 'Neues Produkt';
         if (p.automatic) {
@@ -471,6 +537,11 @@
     } catch (e) {
       if (e instanceof PendingCommand) {
         refs = pendingReferences();
+        scanFeedback(
+          'error',
+          'Buchungsstatus offen. Bitte abgleichen; nichts erneut buchen.',
+          intent,
+        );
         notice('Status offen. Scanner pausiert bis zum Abgleich.', true);
       } else {
         if (!sent) remember(reference, true);
@@ -487,14 +558,18 @@
   function clarifySubmit() {
     if (clarificationSending) return;
     try {
-      if (
-        !name.trim() ||
-        !unit ||
-        selectedType === '__choose' ||
-        !categoryText.trim()
-      )
-        throw new Error('Name, Inhalt, Kategorie und Produktart bitte klären.');
-      const amountValue = decimal(amount);
+      if (!name.trim() || !unit || selectedType === '__choose')
+        throw new Error(
+          'Produktname, Packungsinhalt, Einheit und Produktart bitte prüfen.',
+        );
+      let amountValue: string;
+      try {
+        amountValue = decimal(amount);
+      } catch {
+        throw new Error(
+          'Packungsinhalt: Bitte eine gültige positive Menge eingeben.',
+        );
+      }
       if (Q.decimal(amountValue).numerator <= 0n)
         throw new Error('Inhalt muss positiv sein.');
       const draft: Record<string, unknown> = {
@@ -504,12 +579,15 @@
         packageAmount: amountValue,
         locationId: data.mini,
         ownerConfirmed: true,
-        ownerCategories: categoryText.split(',').map((t) => {
-          const value = t.trim();
-          return value.includes(':')
-            ? value
-            : `local:${value.toLocaleLowerCase('de').replace(/[^\p{L}\p{N}]+/gu, '-')}`;
-        }),
+        ownerCategories: categoryText
+          .split(',')
+          .filter((t) => t.trim())
+          .map((t) => {
+            const value = t.trim();
+            return value.includes(':')
+              ? value
+              : `local:${value.toLocaleLowerCase('de').replace(/[^\p{L}\p{N}]+/gu, '-')}`;
+          }),
       };
       if (selectedType) {
         const target =
@@ -523,14 +601,32 @@
           selectedType === '__new'
             ? newTypeUnit
             : types.find((t) => t.id === selectedType)!.unit.id;
-        if (factor)
+        if (incompatible(unit, targetUnit))
+          throw new Error(
+            'Produktart: Gramm und Milliliter sind nicht allgemein umrechenbar. Bitte eine Produktart mit passender Einheit wählen.',
+          );
+        if (!automaticFactor(unit, targetUnit) && !factor.trim())
+          throw new Error(
+            'Umrechnung: Bitte die Menge in der Einheit der Produktart für eine Bestandseinheit angeben.',
+          );
+        if (needsFactor && factor) {
+          let exactFactor;
+          try {
+            exactFactor = ratio(factor);
+            if (Q.fromJSON(exactFactor).numerator <= 0n) throw Error();
+          } catch {
+            throw new Error(
+              'Umrechnung: Bitte eine positive Menge oder einen Bruch wie 1/2 eingeben.',
+            );
+          }
           Object.assign(target, {
             conversion: {
               fromUnitId: unit,
               toUnitId: targetUnit,
-              factor: ratio(factor),
+              factor: exactFactor,
             },
           });
+        }
         draft.type = target;
       }
       clarificationResolve?.(draft);
@@ -663,6 +759,14 @@
           overrides: { name: value, ...(second ? { brands: second } : {}) },
         });
       if (edit.kind === 'type') {
+        if (
+          p &&
+          chosen &&
+          incompatible(p.unit_id, types.find((t) => t.id === chosen)!.unit.id)
+        )
+          throw new Error(
+            'Produktart: Bitte eine passende Masseneinheit oder Volumeneinheit wählen.',
+          );
         if (p)
           await mutate('type.assign', {
             productId: p.id,
@@ -672,7 +776,12 @@
               ? { typeVersion: types.find((t) => t.id === chosen)!.version }
               : {}),
             ownerConfirmed: true,
-            ...(second && chosen
+            ...(second &&
+            chosen &&
+            !automaticFactor(
+              p.unit_id,
+              types.find((t) => t.id === chosen)!.unit.id,
+            )
               ? {
                   conversion: {
                     fromUnitId: p.unit_id,
@@ -731,22 +840,25 @@
     p: (typeof products)[number],
     b: (typeof batches)[number],
   ) {
-    const value = prompt('Menge verbrauchen (' + p.unit + ')');
-    if (!value) return;
+    if (consumingBatches.has(b.id) || refs.length) return;
+    consumingBatches.add(b.id);
     try {
       await mutate('inventory.consume', {
         target: {
-          kind: 'product',
+          kind: 'batch',
           productId: p.id,
-          amount: decimal(value),
-          unitId: p.unit_id,
+          batchId: b.id,
+          version: b.version,
         },
-        batch: { id: b.id, version: b.version },
       });
       notice('Verbraucht.');
     } catch (e) {
       if (e instanceof PendingCommand) refs = pendingReferences();
       notice((e as Error).message, true);
+      if (!(e instanceof PendingCommand))
+        await refreshProduct(p.id).catch(() => {});
+    } finally {
+      consumingBatches.delete(b.id);
     }
   }
   async function refreshOff(p: (typeof products)[number]) {
@@ -777,7 +889,7 @@
       t.clientY,
       innerWidth,
       performance.now(),
-      scanning || !!edit || !!clarify,
+      scanning || !!edit || !!clarify || !!offProduct,
       event.target instanceof Element &&
         !!event.target.closest('button,input,select,a,summary'),
     );
@@ -789,7 +901,7 @@
         t.clientX,
         t.clientY,
         performance.now(),
-        scanning || !!edit || !!clarify,
+        scanning || !!edit || !!clarify || !!offProduct,
       );
     if (direction) {
       const tabs = ['stock', 'due', 'shopping'] as const,
@@ -828,7 +940,7 @@
     document.addEventListener('visibilitychange', rollover);
     window.addEventListener('pageshow', rollover);
     const unload = (e: BeforeUnloadEvent) => {
-      if (busy || refs.length) {
+      if (busy || refs.length || consumingBatches.size) {
         e.preventDefault();
         e.returnValue = '';
       }
@@ -836,6 +948,7 @@
     window.addEventListener('beforeunload', unload);
     return () => {
       window.removeEventListener('beforeunload', unload);
+      clearTimeout(feedbackTimer);
       clearTimeout(timer);
       media.removeEventListener('change', motion);
       document.removeEventListener('visibilitychange', rollover);
@@ -846,7 +959,8 @@
 
 <svelte:head><title>GrocyFlow · Standalone</title></svelte:head>
 <main
-  class="mx-auto max-w-3xl p-4 pb-20"
+  class="mx-auto max-w-3xl p-4 pb-48"
+  style="padding-bottom:calc(12rem + env(safe-area-inset-bottom))"
   ontouchstart={touchStart}
   ontouchmove={(e) => {
     if (gesture)
@@ -909,7 +1023,7 @@
           Scans
         </h2>
         <button
-          class="min-h-12 px-3"
+          class="min-h-12 rounded-xl border-2 border-emerald-700 bg-emerald-700 px-5 font-semibold text-white"
           disabled={busy || !!refs.length}
           onclick={() => (scanning = false)}>Scanner schließen</button
         >
@@ -918,16 +1032,24 @@
       <ContinuousScanner
         accepting={!busy && !refs.length && !clarify}
         onscan={scan}
+        {feedback}
       />
-    </section>{:else}<div class="mb-5 grid grid-cols-2 gap-3">
-      <Button
+    </section>{:else}<div
+      class="fixed z-20 flex flex-col gap-3"
+      style="right:max(1rem,env(safe-area-inset-right));bottom:max(1rem,env(safe-area-inset-bottom))"
+      aria-label="Bestand per Barcode ändern"
+      role="group"
+    >
+      <button
+        class="flex h-14 w-14 items-center justify-center rounded-full bg-emerald-700 text-white shadow-lg disabled:opacity-50"
+        aria-label="Einlagern"
         disabled={!!refs.length || !data.epoch}
-        onclick={() => openScan('purchase')}
-        ><Plus size={20} /> Einlagern</Button
-      ><Button
+        onclick={() => openScan('purchase')}><Plus size={28} /></button
+      ><button
+        class="flex h-14 w-14 items-center justify-center rounded-full bg-red-700 text-white shadow-lg disabled:opacity-50"
+        aria-label="Verbrauchen"
         disabled={!!refs.length || !data.epoch}
-        onclick={() => openScan('consume')}
-        ><Minus size={20} /> Verbrauchen</Button
+        onclick={() => openScan('consume')}><Minus size={28} /></button
       >
     </div>{/if}
   <div
@@ -935,7 +1057,7 @@
     aria-label="Ansichten"
     class="mb-4 grid grid-cols-3 gap-1"
   >
-    {#each [['stock', 'Bestand'], ['due', 'MHD'], ['shopping', 'Einkauf']] as [key, title] (key)}<button
+    {#each [['stock', 'Bestand'], ['due', 'Fälligkeit'], ['shopping', 'Einkauf']] as [key, title] (key)}<button
         role="tab"
         aria-selected={tab === key}
         class="min-h-12 rounded-lg border font-semibold"
@@ -987,7 +1109,7 @@
       aria-label={tab === 'stock'
         ? 'Bestand'
         : tab === 'due'
-          ? 'MHD'
+          ? 'Fälligkeit'
           : 'Einkauf'}
       in:fly={{ x: reduced ? 0 : 12, duration: reduced ? 0 : 150 }}
     >
@@ -1007,6 +1129,37 @@
                     : 'Ohne Datum'}
                 </p>
               </div>
+              <details class="relative shrink-0">
+                <summary
+                  class="icon-button list-none"
+                  aria-label={`Produktaktionen für ${p.name}`}
+                  ><MoreVertical /></summary
+                >
+                <div
+                  class="surface absolute right-0 z-20 mt-2 flex w-60 max-w-[75vw] flex-col rounded-xl border p-2 shadow-xl"
+                >
+                  <button
+                    class="min-h-12 rounded-lg px-3 text-left"
+                    onclick={() => openEdit('type', p)}
+                    >Produktart zuordnen</button
+                  >
+                  <button
+                    class="min-h-12 rounded-lg px-3 text-left"
+                    onclick={() => openEdit('profile', p)}
+                    >Produkt bearbeiten</button
+                  >
+                  <button
+                    class="min-h-12 rounded-lg px-3 text-left"
+                    disabled={!!refs.length}
+                    onclick={() => refreshOff(p)}
+                    >OFF-Daten aktualisieren</button
+                  >
+                  <button
+                    class="min-h-12 rounded-lg px-3 text-left"
+                    onclick={() => (offProduct = p)}>OFF-Daten einsehen</button
+                  >
+                </div>
+              </details>
             </div>
             <details class="mt-3">
               <summary class="min-h-11">Chargen und Produkt</summary
@@ -1025,42 +1178,16 @@
                         : 'Datum unbekannt'}
                   </p>
                   <button
-                    class="min-h-11 mr-4 underline"
-                    onclick={() => openEdit('batch', p, b)}
-                    >Datum bearbeiten</button
+                    class="mr-3 inline-flex h-12 w-12 items-center justify-center rounded-full bg-emerald-700 font-semibold text-white"
+                    aria-label={`MHD bearbeiten, Charge ${b.id}`}
+                    onclick={() => openEdit('batch', p, b)}>MHD</button
                   ><button
-                    class="min-h-11 underline"
-                    disabled={!!refs.length}
-                    onclick={() => consumeBatch(p, b)}
-                    >Gezielt verbrauchen</button
+                    class="inline-flex h-12 w-12 items-center justify-center rounded-full bg-red-700 text-white disabled:opacity-50"
+                    aria-label={`Charge ${b.id} vollständig verbrauchen`}
+                    disabled={!!refs.length || consumingBatches.has(b.id)}
+                    onclick={() => consumeBatch(p, b)}><Minus /></button
                   >
-                </div>{/each}<button
-                class="min-h-11 mr-4 underline"
-                onclick={() => openEdit('type', p)}>Produktart zuordnen</button
-              ><button
-                class="min-h-11 underline"
-                onclick={() => openEdit('profile', p)}
-                >Produkt bearbeiten</button
-              >{#if p.profile?.source}<button
-                  class="min-h-11 underline"
-                  disabled={!!refs.length}
-                  onclick={() => refreshOff(p)}>OFF-Daten aktualisieren</button
-                >
-                <p class="muted mt-2 text-sm">
-                  Produktdaten: <a
-                    class="underline"
-                    href={p.profile.source}
-                    target="_blank"
-                    rel="noreferrer">Open Food Facts</a
-                  > · ODbL / DbCL · Bilder CC BY-SA 3.0
-                </p>{/if}
-              <dl class="mt-3 space-y-2 text-sm">
-                {#each [['brands', 'Marke'], ['generic', 'Bezeichnung'], ['packaging', 'Verpackung'], ['ingredients', 'Zutaten'], ['allergens', 'Allergene'], ['nutrition', 'Nährwerte'], ['nutriscore', 'Nutri-Score']] as [key, title] (key)}<div
-                  >
-                    <dt class="font-semibold">{title}</dt>
-                    <dd class="break-words">{metadata(p, key)}</dd>
-                  </div>{/each}
-              </dl>
+                </div>{/each}
             </details>
           </article>{/each}
       {:else if tab === 'due'}
@@ -1150,7 +1277,7 @@
         required
       /></label
     ><label
-      >Einheit<select bind:value={unit} required
+      >Einheit<select aria-label="Einheit" bind:value={unit} required
         ><option value="">Bitte wählen</option
         >{#each data.units as u (u.id)}<option value={u.id}>{u.name}</option
           >{/each}</select
@@ -1158,16 +1285,10 @@
     ><label
       >Kategorie<input
         bind:value={categoryText}
-        required
-        placeholder="z. B. local:sonstiges"
+        placeholder="Optional, z. B. local:sonstiges"
       /></label
-    ><button
-      type="button"
-      class="underline"
-      onclick={() => (categoryText = 'local:uncategorized')}
-      >Explizit ohne Kategorie einordnen</button
     ><label
-      >Produktart<select bind:value={selectedType}
+      >Produktart<select aria-label="Produktart" bind:value={selectedType}
         ><option value="__choose">Bitte ausdrücklich wählen</option><option
           value="">Unzugeordnet lassen</option
         >{#each types as t (t.id)}<option value={t.id}
@@ -1182,7 +1303,10 @@
           required
         /></label
       ><label
-        >Einheit der Produktart<select bind:value={newTypeUnit} required
+        >Einheit der Produktart<select
+          aria-label="Einheit der Produktart"
+          bind:value={newTypeUnit}
+          required
           ><option value="">Bitte wählen</option
           >{#each data.units as u (u.id)}<option value={u.id}>{u.name}</option
             >{/each}</select
@@ -1190,12 +1314,26 @@
       >
       <p>
         Neuer Mindestbestand: 0
-      </p>{/if}{#if selectedType && selectedType !== '__choose'}<label
-        >Expliziter Umrechnungsfaktor, nur falls erforderlich<input
+      </p>{/if}{#if needsFactor && !incompatible(unit, targetUnit)}<label
+        >Umrechnung: Eine {labelUnit(unit)} entspricht wie viel {labelUnit(
+          targetUnit,
+        )}?<input
           bind:value={factor}
-          placeholder="z. B. 1/500; leer bei gleicher physischer Dimension"
+          required
+          placeholder="Exakte Menge, z. B. 500 oder 1/2"
         /></label
-      >{/if}<Button type="submit" disabled={clarificationSending}
+      >{:else if unit && targetUnit && incompatible(unit, targetUnit)}<p
+        role="alert"
+      >
+        Gramm und Milliliter sind nicht allgemein umrechenbar. Bitte eine
+        Produktart mit passender Einheit wählen.
+      </p>
+    {:else if unit && targetUnit}<p class="muted">
+        Automatische Umrechnung: 1 {labelUnit(unit)} = {display(
+          automaticFactor(unit, targetUnit)!.toJSON(),
+        )}
+        {labelUnit(targetUnit)}.
+      </p>{/if}<Button type="submit" disabled={clarificationSending}
       >Bestätigen und eine Packung einlagern</Button
     ><button
       type="button"
@@ -1255,12 +1393,18 @@
             >{/each}</select
         ></label
       >
-      {#if edit?.kind === 'type' && edit.product}<label
+      {#if edit?.kind === 'type' && edit.product && chosen && !automaticFactor(edit.product.unit_id, types.find((t) => t.id === chosen)!.unit.id) && !incompatible(edit.product.unit_id, types.find((t) => t.id === chosen)!.unit.id)}<label
           >Explizite Umrechnung, falls nötig<input
             bind:value={second}
             placeholder="z. B. 1/500"
           /></label
         >
+      {:else if edit?.kind === 'type' && edit.product}{#if chosen && incompatible(edit.product.unit_id, types.find((t) => t.id === chosen)!.unit.id)}<p
+            role="alert"
+          >
+            Gramm und Milliliter sind nicht allgemein umrechenbar. Bitte eine
+            Produktart mit passender Einheit wählen.
+          </p>{/if}
       {:else if edit?.kind === 'type'}<label
           >{chosen
             ? 'Mindestbestand in ' +
@@ -1308,4 +1452,30 @@
       >Abbrechen</button
     >
   </form></Modal
+>
+
+<Modal
+  bind:open={
+    () => !!offProduct,
+    (v) => {
+      if (!v) offProduct = null;
+    }
+  }
+  title="OFF-Daten einsehen"
+  >{#if offProduct}<h3 class="font-semibold">{offProduct.name}</h3>
+    {#if offProduct.profile?.source}<p class="muted text-sm">
+        Produktdaten: <a
+          class="underline"
+          href={offProduct.profile.source}
+          target="_blank"
+          rel="noreferrer">Open Food Facts</a
+        > · ODbL / DbCL · Bilder CC BY-SA 3.0
+      </p>{/if}
+    <dl class="mt-3 space-y-2 text-sm">
+      {#each [['brands', 'Marke'], ['generic', 'Bezeichnung'], ['packaging', 'Verpackung'], ['ingredients', 'Zutaten'], ['allergens', 'Allergene'], ['nutrition', 'Nährwerte'], ['nutriscore', 'Nutri-Score']] as [key, title] (key)}<div
+        >
+          <dt class="font-semibold">{title}</dt>
+          <dd class="break-words">{metadata(offProduct, key)}</dd>
+        </div>{/each}
+    </dl>{/if}</Modal
 >

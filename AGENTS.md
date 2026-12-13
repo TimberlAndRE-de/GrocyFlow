@@ -1,5 +1,15 @@
 # Agent instructions
 
+## v0.4.1 UX and correctness draft
+
+The current owner assignment supersedes release publication permissions for this
+task: implement only #39–#42 from released standalone v0.4.0/current develop,
+create one draft PR against develop, do not merge main or publish a release/image.
+Preserve schema 4, existing stock/images/secrets, exact quantities, atomic receipts,
+FEFO, partial backend consumption, shopping and backup/restore. No TIMBERHOME
+access, household import or production data changes. Test synthetic disposable
+PostgreSQL and browser fixtures only; document app-only update/rollback.
+
 ## Official v0.4.0 release authorization
 
 The owner's final release assignment supersedes historical milestone restrictions

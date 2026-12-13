@@ -1,10 +1,22 @@
 <script lang="ts">
   import { onMount } from 'svelte';
   import { ScanGate } from '#lib/scan-gate.js';
+  import {
+    CircleCheck,
+    CircleHelp,
+    CircleAlert,
+    ScanLine,
+  } from '@lucide/svelte';
+  import type { ScanFeedbackKind } from '#lib/scanner-feedback.js';
   let {
     accepting,
     onscan,
-  }: { accepting: boolean; onscan: (code: string) => void } = $props();
+    feedback = null,
+  }: {
+    accepting: boolean;
+    onscan: (code: string) => void;
+    feedback?: { kind: ScanFeedbackKind; text: string } | null;
+  } = $props();
   let video: HTMLVideoElement;
   let manual = $state('');
   let message = $state('Kamera wird gestartet …');
@@ -83,7 +95,14 @@
   });
 </script>
 
-<div class="surface p-3">
+<div
+  class="surface border-4 p-3"
+  data-feedback={feedback?.kind ?? 'idle'}
+  class:!border-emerald-600={feedback?.kind === 'success' ||
+    feedback?.kind === 'detected'}
+  class:!border-amber-500={feedback?.kind === 'unknown'}
+  class:!border-red-600={feedback?.kind === 'error'}
+>
   <video
     bind:this={video}
     autoplay
@@ -92,6 +111,27 @@
     aria-label="Fortlaufender Barcode-Scanner"
     class="aspect-video w-full rounded-lg bg-black"
   ></video>
+  <div
+    class="mt-2 flex min-h-12 items-center gap-2 font-semibold"
+    role="status"
+    aria-live="polite"
+    aria-atomic="true"
+    data-testid="scan-feedback"
+  >
+    {#if feedback?.kind === 'success' || feedback?.kind === 'detected'}<CircleCheck
+        aria-hidden="true"
+      />{:else if feedback?.kind === 'unknown'}<CircleHelp
+        aria-hidden="true"
+      />{:else if feedback?.kind === 'error'}<CircleAlert
+        aria-hidden="true"
+      />{:else}<ScanLine aria-hidden="true" />{/if}
+    <span
+      >{feedback?.text ??
+        (accepting
+          ? 'Bereit für den nächsten Barcode.'
+          : 'Verarbeitung pausiert – keine weitere Erfassung.')}</span
+    >
+  </div>
   <p class="muted mt-2">
     {accepting ? message : 'Verarbeitung pausiert – Kamera bleibt aktiv.'}
   </p>
