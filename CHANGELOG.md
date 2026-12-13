@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.4.2 — 2026-12-13
+
+- #45: visible type minimum/aggregate, direct versioned edit and optional atomic
+  initial minimum for new types; separate compact type/rule management from stock.
+- #46: viewport-modal scanner with inert background, focus/scroll return and a
+  coordinated single-dialog clarification flow preserving continuous camera/receipts.
+- #47: fix OFF taxonomy/owner-category count mismatch; bounded readable German
+  suggestions, optional empty fallback, original evidence and manual overrides kept.
+- #48: concise exact shopping totals and short units, separate package requests,
+  subtle origin, optional breakdown and clear checked state; no demand logic changes.
+- App-only release: no schema/backup/config/dependency migration. PostgreSQL and
+  operator remain at their existing immutable 0.4.0 references.
+
 ## 0.4.1 — 2026-12-13
 
 - #39: floating safe-area scan actions, Fälligkeit tab, round per-batch controls,

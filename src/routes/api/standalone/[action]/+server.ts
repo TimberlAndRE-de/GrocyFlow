@@ -121,7 +121,10 @@ export const POST: RequestHandler = async ({ request, params }) => {
               ? 'Daten wurden geändert. Bitte aktualisieren und Eingaben prüfen.'
               : e.code === 'insufficient'
                 ? 'Nicht genügend Bestand in Mini-Lädchen.'
-                : 'Angaben oder Umrechnung sind nicht gültig.',
+                : e.code === 'invalid' &&
+                    /^(Kategorie|Mindestbestand):/.test(e.message)
+                  ? e.message
+                  : 'Angaben oder Umrechnung sind nicht gültig.',
         },
         { status: 409 },
       );

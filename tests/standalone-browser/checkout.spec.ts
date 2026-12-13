@@ -89,6 +89,208 @@ test.beforeEach(async ({ page }) => {
   await login(page);
 });
 
+test('v042 modal scanner opens at scroll position, traps focus, releases camera and restores opener', async ({
+  page,
+}) => {
+  if (test.info().project.name === 'mobile')
+    await page.setViewportSize({ width: 320, height: 640 });
+  for (const name of ['Einlagern', 'Verbrauchen']) {
+    await page.evaluate(() =>
+      window.scrollTo(0, document.documentElement.scrollHeight),
+    );
+    const scroll = await page.evaluate(() => window.scrollY);
+    const opener = page.getByRole('button', { name, exact: true });
+    await opener.click();
+    const dialog = page.getByRole('dialog', { name, exact: true });
+    await expect(dialog).toBeVisible();
+    await expect(dialog.getByLabel('Barcode eingeben')).not.toBeFocused();
+    const box = await dialog.boundingBox();
+    expect(box!.y).toBeGreaterThanOrEqual(0);
+    expect(box!.y + box!.height).toBeLessThanOrEqual(
+      page.viewportSize()!.height,
+    );
+    await expect(page.locator('main')).toHaveAttribute('inert', '');
+    await page.keyboard.press('Tab');
+    expect(
+      await dialog.evaluate((el) => el.contains(document.activeElement)),
+    ).toBe(true);
+    await page.mouse.wheel(0, 500);
+    expect(await page.evaluate(() => window.scrollY)).toBe(scroll);
+    await dialog.evaluate((el) => {
+      el.scrollTop = 0;
+    });
+    await page.screenshot({
+      path: `test-results/v042-scanner-${test.info().project.name}-${name === 'Einlagern' ? 'purchase' : 'consume'}.png`,
+    });
+    await dialog
+      .getByRole('button', { name: 'Scanner schließen', exact: true })
+      .click();
+    await expect(dialog).toHaveCount(0);
+    await expect(opener).toBeFocused();
+    expect(await page.evaluate(() => window.scrollY)).toBe(scroll);
+    await expect
+      .poll(() =>
+        page.evaluate(() =>
+          (window as unknown as { testCamera: MediaStream }).testCamera
+            .getTracks()
+            .every((t) => t.readyState === 'ended'),
+        ),
+      )
+      .toBe(true);
+  }
+  await page.setViewportSize({ width: 740, height: 360 });
+  await page.getByRole('button', { name: 'Einlagern', exact: true }).click();
+  const box = await page.getByRole('dialog').boundingBox();
+  expect(box!.y).toBeGreaterThanOrEqual(0);
+  expect(box!.y + box!.height).toBeLessThanOrEqual(360);
+  await page
+    .getByRole('button', { name: 'Scanner schließen', exact: true })
+    .click();
+});
+
+test('v042 long OFF ketchup clarification, initial minimum and direct minimum editing', async ({
+  page,
+}) => {
+  const suffix = test.info().project.name,
+    name = 'Browser v042 ketchup ' + suffix;
+  await page.getByRole('button', { name: 'Einlagern', exact: true }).click();
+  await manual(page, suffix === 'desktop' ? '0000000000147' : '0000000000154');
+  const dialog = page.getByRole('dialog');
+  await expect(dialog).toHaveCount(1);
+  await expect(dialog).toHaveAccessibleName('Produkt klären');
+  await expect(dialog.getByLabel('Produktname', { exact: true })).toBeFocused();
+  await expect(dialog.getByLabel('Kategorie', { exact: true })).toHaveValue('');
+  await dialog.getByLabel('Produktname', { exact: true }).fill(name);
+  await dialog.getByLabel('Produktart', { exact: true }).selectOption('__new');
+  await dialog.getByLabel('Name der neuen Produktart').fill(name + ' type');
+  await dialog.getByLabel(/^Mindestbestand/).fill('1000');
+  await dialog.getByLabel('Kategorie', { exact: true }).fill('<script>');
+  await dialog
+    .getByRole('button', { name: 'Bestätigen und eine Packung einlagern' })
+    .click();
+  await expect(
+    dialog.getByRole('alert').filter({ hasText: 'Kategorie:' }),
+  ).toBeVisible();
+  await dialog.getByLabel('Kategorie', { exact: true }).fill('');
+  await dialog
+    .getByRole('button', { name: 'Bestätigen und eine Packung einlagern' })
+    .click();
+  await confirmed(page, 1);
+  await expect(dialog).toHaveAccessibleName('Einlagern');
+  await dialog
+    .getByRole('button', { name: 'Scanner schließen', exact: true })
+    .click();
+  await page.getByLabel('Suche', { exact: true }).fill(name);
+  const card = page
+    .locator('article')
+    .filter({ has: page.getByRole('heading', { name, exact: true }) });
+  await expect(card).toContainText('Mindestbestand: 1000 ml');
+  await expect(card).toContainText('Bestand der Art: 500 ml');
+  await card.getByLabel('Produktaktionen für ' + name).click();
+  await card
+    .getByRole('button', { name: 'Mindestbestand bearbeiten', exact: true })
+    .click();
+  const minimum = page.getByRole('dialog', {
+    name: 'Mindestbestand bearbeiten',
+  });
+  await expect(minimum.getByLabel(/^Mindestbestand in/)).toHaveValue('1000');
+  await minimum.getByLabel(/^Mindestbestand in/).fill('-1');
+  await minimum.getByRole('button', { name: 'Speichern', exact: true }).click();
+  await expect(minimum.getByRole('alert')).toContainText('Mindestbestand:');
+  await minimum.getByLabel(/^Mindestbestand in/).fill('0');
+  await minimum.getByRole('button', { name: 'Speichern', exact: true }).click();
+  await expect(minimum).toHaveCount(0);
+  await expect(card).toContainText('Mindestbestand: 0 ml');
+  await page.getByRole('button', { name: 'Produktarten verwalten' }).click();
+  await expect(page.getByRole('dialog')).toContainText(name + ' type');
+  await expect(
+    page
+      .getByRole('dialog')
+      .getByRole('button', { name: 'Bestätigte Zuordnungsregel' }),
+  ).toBeVisible();
+  await page
+    .getByRole('dialog')
+    .getByRole('button', { name: 'Schließen', exact: true })
+    .click();
+});
+
+test('v042 shopping view uses clear quantities and separates management', async ({
+  page,
+}) => {
+  await page.getByRole('tab', { name: 'Einkauf', exact: true }).click();
+  await expect(
+    page.getByRole('button', { name: 'Produktarten / Minimum' }),
+  ).toHaveCount(0);
+  await expect(
+    page.getByRole('button', { name: 'Bestätigte Zuordnungsregel' }),
+  ).toHaveCount(0);
+  const panel = page.getByRole('tabpanel', { name: 'Einkauf', exact: true });
+  await expect(panel).not.toContainText('Packungswünsche');
+  await expect(panel).not.toContainText('Automatisch: 0');
+  await expect(panel).toContainText('Manuell hinzugefügt');
+  await page.screenshot({
+    path: `test-results/v042-shopping-${test.info().project.name}-light.png`,
+    fullPage: true,
+  });
+  await page.getByRole('button', { name: 'Farbschema wechseln' }).click();
+  await page.screenshot({
+    path: `test-results/v042-shopping-${test.info().project.name}-dark.png`,
+    fullPage: true,
+  });
+});
+
+test('v042 management creates and edits a type with no stock and reloads the selected minimum', async ({
+  page,
+}) => {
+  const name = 'Browser empty type ' + test.info().project.name;
+  await page.getByRole('button', { name: 'Produktarten verwalten' }).click();
+  await page
+    .getByRole('dialog')
+    .getByRole('button', { name: 'Neue Produktart', exact: true })
+    .click();
+  let dialog = page.getByRole('dialog');
+  await expect(dialog).toHaveCount(1);
+  await dialog.getByLabel('Name', { exact: true }).fill(name);
+  await dialog.getByLabel(/^Einheit/).selectOption({ label: 'Milliliter' });
+  await dialog.getByLabel(/^Mindestbestand/).fill('300');
+  await dialog.getByRole('button', { name: 'Speichern', exact: true }).click();
+  await expect(dialog).toHaveCount(0);
+  await page.getByRole('button', { name: 'Produktarten verwalten' }).click();
+  dialog = page.getByRole('dialog');
+  const row = dialog
+    .locator('section')
+    .filter({ has: page.getByRole('heading', { name, exact: true }) });
+  await expect(row).toContainText('Bestand: 0 ml');
+  await expect(row).toContainText('Mindestbestand: 300 ml');
+  await row
+    .getByRole('button', {
+      name: 'Mindestbestand bearbeiten: ' + name,
+      exact: true,
+    })
+    .click();
+  dialog = page.getByRole('dialog', {
+    name: 'Mindestbestand bearbeiten',
+    exact: true,
+  });
+  const selector = dialog.getByLabel(/^Produktart/);
+  const chosen = await selector.inputValue();
+  const other = await selector
+    .locator('option')
+    .evaluateAll(
+      (options, chosen) =>
+        options
+          .map((o) => (o as HTMLOptionElement).value)
+          .find((v) => v && v !== chosen),
+      chosen,
+    );
+  await selector.selectOption(other!);
+  await selector.selectOption(chosen);
+  await expect(dialog.getByLabel(/^Mindestbestand in/)).toHaveValue('300');
+  await dialog.getByLabel(/^Mindestbestand in/).fill('0');
+  await dialog.getByRole('button', { name: 'Speichern', exact: true }).click();
+  await expect(dialog).toHaveCount(0);
+});
+
 test('v041 floating scan actions, product menu and separate OFF popup are accessible', async ({
   page,
 }) => {
@@ -235,7 +437,9 @@ test('v041 optional category and new 500 ml type require no explicit conversion'
     .getByRole('button', { name: 'Bestätigen und eine Packung einlagern' })
     .click();
   await confirmed(page, 1);
-  await expect(dialog).toHaveCount(0);
+  await expect(dialog.getByLabel('Produktname', { exact: true })).toHaveCount(
+    0,
+  );
   const stock = await (await page.request.get('/api/standalone/stock')).json();
   expect(
     stock.products.find(
@@ -416,7 +620,13 @@ test('ten known checkout purchases, five identical rearmed scans, continuous fra
       i <= 5 ? '0000000000024' : i % 2 ? '0000000000048' : '0000000000024',
     );
     await confirmed(page, i);
-    await expect(page.getByRole('dialog')).toHaveCount(0);
+    await expect(
+      page.getByRole('dialog', {
+        name: 'Produkt kl' + String.fromCharCode(228) + 'ren',
+        exact: true,
+      }),
+    ).toHaveCount(0);
+    await expect(page.getByRole('dialog')).toHaveCount(1);
     if (i === 1) {
       await page.waitForTimeout(700);
       await confirmed(page, 1);
@@ -532,7 +742,13 @@ test('continuous consumption has no picker or date/quantity confirmation', async
   for (let i = 1; i <= 3; i++) {
     await manual(page, '0000000000024');
     await confirmed(page, i);
-    await expect(page.getByRole('dialog')).toHaveCount(0);
+    await expect(
+      page.getByRole('dialog', {
+        name: 'Produkt kl' + String.fromCharCode(228) + 'ren',
+        exact: true,
+      }),
+    ).toHaveCount(0);
+    await expect(page.getByRole('dialog')).toHaveCount(1);
   }
 });
 test('complete unknown OFF product auto purchases without optional nutrition and resumes', async ({
@@ -543,7 +759,13 @@ test('complete unknown OFF product auto purchases without optional nutrition and
   await page.getByRole('button', { name: 'Einlagern', exact: true }).click();
   await manual(page, code);
   await confirmed(page, 1);
-  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await expect(
+    page.getByRole('dialog', {
+      name: 'Produkt kl' + String.fromCharCode(228) + 'ren',
+      exact: true,
+    }),
+  ).toHaveCount(0);
+  await expect(page.getByRole('dialog')).toHaveCount(1);
   await manual(page, '0000000000024');
   await confirmed(page, 2);
 });
@@ -556,6 +778,11 @@ test('incomplete unknown product focused clarification, explicit unassigned, aut
   await manual(page, code);
   const dialog = page.getByRole('dialog');
   await expect(dialog).toBeVisible();
+  // The full fast suite can exhaust the real per-process OFF rate limit.
+  // Manual clarification must work even when no provider name is available.
+  await dialog
+    .getByLabel('Produktname', { exact: true })
+    .fill('Browser manual bottle');
   await dialog.getByLabel('Gesamtinhalt je Packung').fill('237');
   await dialog.getByLabel(/^Einheit/).selectOption({ label: 'Milliliter' });
   await dialog
@@ -566,7 +793,9 @@ test('incomplete unknown product focused clarification, explicit unassigned, aut
     .getByRole('button', { name: 'Bestätigen und eine Packung einlagern' })
     .click();
   await confirmed(page, 1);
-  await expect(dialog).toHaveCount(0);
+  await expect(dialog.getByLabel('Produktname', { exact: true })).toHaveCount(
+    0,
+  );
   await manual(page, '0000000000024');
   await confirmed(page, 2);
 });

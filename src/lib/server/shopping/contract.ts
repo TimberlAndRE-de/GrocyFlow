@@ -70,8 +70,15 @@ export function label(value: unknown): string {
   return value;
 }
 function minimum(value: unknown): string {
-  if (typeof value !== 'string') throw new InventoryError('invalid');
-  return Quantity.decimal(value).nonnegative().toDecimal();
+  try {
+    if (typeof value !== 'string') throw Error();
+    return Quantity.decimal(value).nonnegative().toDecimal();
+  } catch {
+    throw new InventoryError(
+      'invalid',
+      'Mindestbestand: Bitte eine gültige Menge ab 0 eingeben.',
+    );
+  }
 }
 export function normalizeShopping(value: unknown): ShoppingCommand {
   try {

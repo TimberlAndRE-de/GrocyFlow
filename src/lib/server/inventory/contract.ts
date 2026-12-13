@@ -1,5 +1,6 @@
 import { createHash } from 'node:crypto';
 import { Quantity, type ExactJSON } from '../../standalone/quantity.ts';
+import { categoryTag } from '../../catalog-categories.ts';
 export class InventoryError extends Error {
   readonly code:
     | 'invalid'
@@ -9,8 +10,8 @@ export class InventoryError extends Error {
     | 'insufficient'
     | 'limit'
     | 'initial_balance_disabled';
-  constructor(code: InventoryError['code']) {
-    super(code);
+  constructor(code: InventoryError['code'], message?: string) {
+    super(message ?? code);
     this.code = code;
   }
 }
@@ -24,7 +25,7 @@ export type DraftProduct = {
   type?:
     | { id: string; version: string; conversion?: ConversionEvidence }
     | {
-        create: { name: string; unitId: string };
+        create: { name: string; unitId: string; minimum?: string };
         conversion?: ConversionEvidence;
       };
   name: string;
@@ -222,7 +223,7 @@ export function prepareDraft(value: unknown): DraftProduct {
     object(value.type, ['id', 'version', 'create', 'conversion']);
     const t = value.type;
     if (t.create !== undefined) {
-      object(t.create, ['name', 'unitId']);
+      object(t.create, ['name', 'unitId', 'minimum']);
       if (
         t.id !== undefined ||
         t.version !== undefined ||
@@ -231,8 +232,30 @@ export function prepareDraft(value: unknown): DraftProduct {
         t.create.name.length > 200
       )
         throw new InventoryError('invalid');
+      let minimum: string;
+      try {
+        minimum = Quantity.decimal(
+          t.create.minimum === undefined ? '0' : String(t.create.minimum),
+        )
+          .nonnegative()
+          .toDecimal();
+      } catch {
+        throw new InventoryError(
+          'invalid',
+          'Mindestbestand: Bitte eine gültige Menge ab 0 eingeben.',
+        );
+      }
+      if (
+        t.create.minimum !== undefined &&
+        typeof t.create.minimum !== 'string'
+      )
+        throw new InventoryError('invalid');
       draft.type = {
-        create: { name: t.create.name, unitId: id(t.create.unitId) },
+        create: {
+          name: t.create.name,
+          unitId: id(t.create.unitId),
+          ...(t.create.minimum === undefined ? {} : { minimum }),
+        },
       };
     } else draft.type = { id: id(t.id), version: id(t.version) };
     if (t.conversion !== undefined) {
@@ -251,13 +274,12 @@ export function prepareDraft(value: unknown): DraftProduct {
     if (
       !Array.isArray(value.ownerCategories) ||
       value.ownerCategories.length > 10 ||
-      !value.ownerCategories.every(
-        (t) =>
-          typeof t === 'string' &&
-          /^(?:local|[a-z]{2}):[\p{L}\p{N}-]{1,120}$/u.test(t),
-      )
+      !value.ownerCategories.every(categoryTag)
     )
-      throw new InventoryError('invalid');
+      throw new InventoryError(
+        'invalid',
+        'Kategorie: Höchstens zehn gültige Bezeichnungen mit maximal 120 Zeichen verwenden.',
+      );
     draft.ownerCategories = value.ownerCategories;
   }
   return draft;
