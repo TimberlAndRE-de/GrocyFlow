@@ -282,6 +282,31 @@ try {
       assert.equal(r.remaining, '500');
       assert.equal(r.date_kind, 'use_by');
       assert.notEqual(r.version, batchVersion);
+      let revision = r.version;
+      for (const due of [
+        { date: '2021-01-02', kind: 'best_before' },
+        { date: null, kind: 'unknown' },
+        { date: '2020-01-01', kind: 'use_by' },
+      ]) {
+        await catalog.execute(
+          command('batch.date', {
+            productId,
+            batchId,
+            version: revision,
+            ...due,
+          }),
+        );
+        const row = (
+          await admin.query(
+            'SELECT remaining::text,version::text,due_date::text,date_kind FROM gf.stock_batches WHERE id=$1',
+            [batchId],
+          )
+        ).rows[0];
+        assert.equal(row.remaining, '500');
+        assert.equal(row.due_date, due.date);
+        assert.equal(row.date_kind, due.kind);
+        revision = row.version;
+      }
       assert.equal(
         (
           await admin.query(
