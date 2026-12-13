@@ -1,4 +1,12 @@
-# GrocyFlow Standalone 0.4.0 — M5 review
+# GrocyFlow Standalone 0.4.0
+
+Official standalone release: PostgreSQL 18 is the persistent backend.
+Use [production Dockhand Compose](compose.production.yaml),
+[the environment template](.env.production.example) and
+[the complete installation/backup/rollback guide](docs/deployment-v0.4.0.md).
+Reviewed M0–M5 functionality includes continuous checkout scanning and shared
+stock/shopping. The following milestone notes are historical. The owner performs
+deployment and phone/NAS acceptance; private inventory bootstrap remains separate.
 
 > M5 prepares [two-service deployment, coordinated 23:30 backups, verified restore
 > and owner acceptance](docs/standalone-m5.md). Use [Dockhand Compose](compose.m5.yaml)

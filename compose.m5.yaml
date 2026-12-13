@@ -2,8 +2,8 @@ name: ${GF_PROJECT:-grocyflow}
 services:
   app-m5:
     labels: { com.grocyflow.m5.disposable: '${GF_DISPOSABLE:-false}' }
-    image: ${GF_APP_IMAGE:-grocyflow:m5-local}
-    pull_policy: never
+    image: ${GF_APP_IMAGE:-ghcr.io/timberlandre-de/grocyflow:0.4.0}
+    pull_policy: missing
     platform: linux/amd64
     restart: 'no'
     init: true
@@ -59,8 +59,8 @@ services:
       driver: json-file
       options: { max-size: '5m', max-file: '3' }
     labels: { com.grocyflow.m5.disposable: '${GF_DISPOSABLE:-false}' }
-    image: ${GF_DATABASE_IMAGE:-grocyflow:m5-postgres-local}
-    pull_policy: never
+    image: ${GF_DATABASE_IMAGE:-ghcr.io/timberlandre-de/grocyflow:0.4.0-postgres}
+    pull_policy: missing
     user: '999:999'
     platform: linux/amd64
     restart: 'no'

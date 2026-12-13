@@ -1,5 +1,15 @@
 # Agent instructions
 
+## Official v0.4.0 release authorization
+
+The owner's final release assignment supersedes historical milestone restrictions
+on integration, publication and issue closure. Merge reviewed PRs #32–#36 in
+dependency order, fix the concrete backup publication/status finding, release
+exact version 0.4.0 through develop/main and publish only its three versioned
+AMD64 app/PostgreSQL/operator images. Close #21–#28 after release; keep #29–#31
+open. No TIMBERHOME access/deployment, Grocy database changes or private inventory
+bootstrap. Physical-device and NAS performance acceptance remain owner gates.
+
 ## Standalone M5 scope
 
 The operator authorizes issues #29/#30 from reviewed M4

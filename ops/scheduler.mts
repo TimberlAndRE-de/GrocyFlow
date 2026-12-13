@@ -1,6 +1,8 @@
 import { spawn } from 'node:child_process';
 import { once } from 'node:events';
 import { readStatus, updateStatus } from './backup-status.mts';
+import { reconcilePublished } from './backup.mts';
+import { readConfig } from './shared.mts';
 import {
   nextBackup,
   latestBackupDue,
@@ -18,6 +20,12 @@ export function stopScheduler() {
   running?.kill('SIGTERM');
 }
 export async function startScheduler() {
+  await reconcilePublished(
+    await readConfig(
+      process.env.GF_BACKUP_CONFIG_FILE || '/run/secrets/backup.json',
+    ),
+    root,
+  );
   const schedule = () => {
     if (stopped) return;
     const next = nextBackup(Date.now(), time);

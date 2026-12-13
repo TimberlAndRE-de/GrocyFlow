@@ -3,7 +3,7 @@ on:
   pull_request:
     branches: [develop, main, 'standalone/**']
   push:
-    branches: [develop, 'feat/**', 'standalone/**']
+    branches: [main, develop, 'feat/**', 'release/**', 'standalone/**']
 permissions:
   contents: read
 jobs:
@@ -34,6 +34,7 @@ jobs:
           docker compose --env-file .env.example -f compose.v0.3.0-rc.1.yaml config --no-env-resolution --quiet
           docker compose --env-file .env.example -f compose.v0.3.0-rc.2.yaml config --no-env-resolution --quiet
           docker compose --env-file .env.example -f compose.v0.3.0-rc.3.yaml config --no-env-resolution --quiet
+          docker compose --env-file .env.production.example -f compose.production.yaml config --no-env-resolution --quiet
       - name: Start disposable Grocy 4.7.1
         run: |
           docker run -d --name grocyflow-v03-tests --label com.grocyflow.disposable=true --platform linux/amd64 -p 127.0.0.1:4184:80 -e TZ=Europe/Berlin lscr.io/linuxserver/grocy:4.7.1@sha256:93975fb6e86b4580ed0306160e604ef32e05779ad4462175bbc28d6da88bef81

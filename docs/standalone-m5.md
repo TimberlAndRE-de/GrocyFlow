@@ -1,3 +1,5 @@
+> Historical M5 candidate record. Official release installation and published images: [v0.4.0 deployment](deployment-v0.4.0.md). Offline local tags below describe the reviewed pre-release artifact only.
+
 # M5: deployment and recovery candidate
 
 This milestone follows M4 commit `9a4f078fbc73972207ff87ac327dc3f63ed94422`.

@@ -26,7 +26,13 @@ import {
   type Config,
   type Image,
 } from './shared.mts';
-import { backup, verifyBackup, imageName } from './backup.mts';
+import {
+  backup,
+  verifyBackup,
+  imageName,
+  publishedBackups,
+  reconcilePublished,
+} from './backup.mts';
 export { readConfig, backup, verifyBackup };
 export async function generateSecrets(directory: string) {
   const root = resolve(directory),
@@ -272,7 +278,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     const [action, ...args] = process.argv.slice(2);
     if (action === 'secrets') {
       await generateSecrets(args[0]);
-      console.log('Private evaluation secrets created; no values logged.');
+      console.log('Private release credentials created; no values logged.');
     } else {
       const c = await readConfig(
         process.env.GF_OPERATOR_CONFIG_FILE || '/run/secrets/operator.json',
@@ -284,6 +290,10 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
         result = await backup(c, '/backups', '/images');
       else if (action === 'verify')
         result = { id: (await verifyBackup(c, args[0])).id, verified: true };
+      else if (action === 'list')
+        result = await publishedBackups(c, '/backups');
+      else if (action === 'reconcile')
+        result = await reconcilePublished(c, '/backups');
       else if (action === 'restore' && args[1] === '--fresh')
         result = await restore(c, args[0], '/images');
       else if (action === 'ack' && args[1] === '--accept-restored-state')

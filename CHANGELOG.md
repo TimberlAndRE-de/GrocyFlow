@@ -1,0 +1,27 @@
+# Changelog
+
+## 0.4.0 — 2026-12-13
+
+Official standalone edition integrating reviewed M0–M5, PRs #32–#36.
+
+- PostgreSQL 18 is the sole persistent backend; exact quantities, atomic stock,
+  durable receipts/cancellations and command-epoch recovery.
+- Continuous checkout scanning: one package in Mini-Lädchen, confirmed beep,
+  intentional repeated scans, conservative OFF auto-creation and focused clarification.
+- Stock/due views, FEFO/exact batch consumption, independent product types,
+  minimums, shared automatic/manual/quantityless demand and free text.
+- Private immutable images, owner overrides, mobile PWA, secure shared login.
+- Two manually started AMD64 services; separate short-lived operator tooling.
+- Consistent signed PostgreSQL/image nightly backups at 23:30 Europe/Berlin,
+  before Dockhand 00:30; two nightly sets and protected maintenance sets.
+- Fix completed-backup classification: post-publication retention/status failures
+  cannot invalidate or delete the committed recovery set. Completed directories
+  are discoverable; startup/operator reconciliation repairs lost status after shutdown.
+- Fresh-target restore verifies integrity, rotates epochs and requires explicit
+  acknowledgement of a completely verified restore.
+- Official versioned GHCR application, database and operator images; no offline
+  archive or source checkout required for Dockhand deployment.
+
+Physical Android/iOS acceptance, real NAS performance and operator-led two-hour
+RTO remain open under #29/#30. The accepted autumn DST interval is 25 hours.
+Private inventory bootstrap (#31) is separately authorized and not executed.

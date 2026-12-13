@@ -169,3 +169,4 @@ test-results/
 
 build-rc3
 !.env.m5.example
+!.env.production.example

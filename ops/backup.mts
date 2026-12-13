@@ -76,6 +76,7 @@ export async function backup(
     partial = join(root, '.partial-' + id),
     destination = join(root, id);
   let p: pg.Client | undefined;
+  let published = false;
   const beginning = performance.now();
   const budget = Math.min(maximum, deadline - now - 5 * 60000);
   const timeout = setTimeout(() => backupAbort.abort(), Math.max(1, budget));
@@ -189,21 +190,14 @@ export async function backup(
       throw Error('Backup aborted before publication');
     await rename(partial, destination);
     await syncDirectory(root);
-    if (context.scheduledDate)
-      await pruneNightly(c, root, [
-        id,
-        (await readStatus(root)).lastSuccessId ?? '',
-      ]);
-    await updateStatus(root, {
-      phase: 'success',
-      lastSuccessAt: new Date().toISOString(),
-      lastSuccessId: id,
-      lastDurationMs: performance.now() - beginning,
-      lastSuccessDurationMs: performance.now() - beginning,
-      failure: null,
-      deadlineExceeded:
-        !!context.deadline && Date.now() > Date.parse(context.deadline),
-    });
+    published = true;
+    // Publication is the recovery-set commit point. Housekeeping cannot undo it.
+    await finishPublishedBackup(
+      c,
+      root,
+      payload,
+      performance.now() - beginning,
+    );
     return destination;
   } catch (e) {
     await updateStatus(root, {
@@ -224,8 +218,101 @@ export async function backup(
       await p.query('ROLLBACK').catch(() => {});
       await p.end();
     }
-    await (await import('node:fs/promises')).rmdir(lock);
+    await (await import('node:fs/promises')).rmdir(lock).catch((e) => {
+      if (!published) throw e;
+      console.error('{"event":"backup.lock_cleanup_warning","published":true}');
+    });
   }
+}
+export async function finishPublishedBackup(
+  c: Config,
+  root: string,
+  manifest: Manifest,
+  durationMs: number,
+  effects = { status: updateStatus, retention: pruneNightly },
+) {
+  const previousStatus = await readStatus(root);
+  const previous = previousStatus.lastSuccessId ?? '';
+  let warning = false;
+  try {
+    await effects.status(root, {
+      phase: 'success',
+      lastSuccessAt: manifest.createdAt,
+      lastSuccessId: manifest.id,
+      lastDurationMs: durationMs,
+      lastSuccessDurationMs: durationMs,
+      failure: null,
+      deadlineExceeded:
+        !!previousStatus.lastDeadline &&
+        Date.now() > Date.parse(previousStatus.lastDeadline),
+    });
+  } catch {
+    warning = true;
+  }
+  if (manifest.purpose === 'nightly' && !backupAbort.signal.aborted) {
+    try {
+      await effects.retention(c, root, [manifest.id, previous]);
+    } catch {
+      warning = true;
+    }
+  }
+  if (warning)
+    console.error(
+      '{"event":"backup.postpublication_warning","published":true}',
+    );
+  return { published: true, warning };
+}
+// Completed, authenticated directory contents are authoritative; status is repairable.
+export async function publishedBackups(c: Config, root: string) {
+  const results: Manifest[] = [];
+  for (const entry of await readdir(root, { withFileTypes: true }).catch(
+    () => [],
+  )) {
+    if (
+      !entry.isDirectory() ||
+      !/^\d{4}-\d{2}-\d{2}T[\d.-]+Z-[a-f0-9-]{36}$/.test(entry.name)
+    )
+      continue;
+    try {
+      const m = await verifyBackup(c, join(root, entry.name));
+      if (m.id === entry.name && Number.isFinite(Date.parse(m.createdAt)))
+        results.push(m);
+    } catch {
+      /* Partial, corrupt or aborted verification never becomes success. */
+    }
+  }
+  return results.sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+}
+export async function reconcilePublished(c: Config, root: string) {
+  const completed = await publishedBackups(c, root),
+    newest = completed[0];
+  if (!newest) return completed;
+  const status = await readStatus(root);
+  if (
+    status.lastSuccessId !== newest.id ||
+    status.phase === 'running' ||
+    (status.phase === 'failed' &&
+      status.lastAttemptAt &&
+      status.lastAttemptAt <= newest.createdAt)
+  ) {
+    await syncDirectory(root);
+    await updateStatus(root, {
+      lastSuccessId: newest.id,
+      lastSuccessAt: newest.createdAt,
+      ...(status.phase === 'running' ||
+      (status.lastAttemptAt && status.lastAttemptAt <= newest.createdAt)
+        ? {
+            phase: 'success',
+            failure: null,
+            deadlineExceeded:
+              status.deadlineExceeded === true ||
+              (!!status.lastDeadline &&
+                Date.parse(newest.createdAt) > Date.parse(status.lastDeadline)),
+          }
+        : {}),
+    });
+  }
+  return completed;
 }
 export async function pruneNightly(
   c: Config,

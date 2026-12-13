@@ -19,7 +19,13 @@ import {
   backup,
   acknowledge,
 } from '../../ops/operator.mts';
-import { BackupBusy, pruneNightly } from '../../ops/backup.mts';
+import {
+  BackupBusy,
+  pruneNightly,
+  finishPublishedBackup,
+  reconcilePublished,
+  publishedBackups,
+} from '../../ops/backup.mts';
 import { readStatus, updateStatus } from '../../ops/backup-status.mts';
 import { Database } from '../../src/lib/server/database/database.ts';
 import { InventoryEngine } from '../../src/lib/server/inventory/engine.ts';
@@ -309,6 +315,32 @@ try {
   } else if (action === 'faults') {
     const root = process.argv[3],
       temp = '/backups/tampered';
+    const recoveryRoot = '/backups/publication-fixture';
+    const published = await verifyBackup(c, root);
+    await cp(root, recoveryRoot + '/' + published.id, { recursive: true });
+    await updateStatus(recoveryRoot, {
+      phase: 'running',
+      lastAttemptAt: published.snapshotStartedAt,
+    });
+    await finishPublishedBackup(c, recoveryRoot, published, 10, {
+      status: async () => {
+        throw Error('simulated status failure');
+      },
+      retention: async () => {
+        throw Error('simulated retention failure');
+      },
+    });
+    assert.equal((await publishedBackups(c, recoveryRoot))[0].id, published.id);
+    await reconcilePublished(c, recoveryRoot);
+    assert.equal((await readStatus(recoveryRoot)).lastSuccessId, published.id);
+    assert.equal((await readStatus(recoveryRoot)).phase, 'success');
+    // Lost worker response/shutdown after status success is reconcilable too.
+    await updateStatus(recoveryRoot, {
+      phase: 'failed',
+      failure: 'backup_worker_failed',
+    });
+    await reconcilePublished(c, recoveryRoot);
+    assert.equal((await readStatus(recoveryRoot)).failure, null);
     await mkdir('/backups/unverified-restore');
     await writeFile(
       '/backups/unverified-restore/RESTORE-ACK-REQUIRED',

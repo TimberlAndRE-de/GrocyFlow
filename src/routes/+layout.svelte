@@ -16,7 +16,7 @@
 <svelte:head
   ><title>GrocyFlow · Dein Vorrat im Blick</title><meta
     name="description"
-    content="Dein Grocy-Vorrat: Bestand, Einlagern und Verbrauchen."
+    content="Dein Vorrat: Bestand, Einlagern, Verbrauchen und gemeinsam einkaufen."
   /></svelte:head
 >
 {@render children()}
