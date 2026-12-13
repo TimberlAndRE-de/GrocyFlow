@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.4.1 — Unreleased draft
+## 0.4.1 — 2026-12-13
 
 - #39: floating safe-area scan actions, Fälligkeit tab, round per-batch controls,
   product action disclosure and separate OFF information dialog.
@@ -14,7 +14,7 @@
   from the shared quantity kernel, manual factors only when required, explicit
   physical incompatibility and clearer field-specific validation.
 - No schema migration, new dependencies or infrastructure/configuration change.
-  No release or image is published by this draft.
+  App-only release; PostgreSQL and operator images remain at 0.4.0.
 
 ## 0.4.0 — 2026-12-13
 

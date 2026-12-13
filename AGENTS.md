@@ -1,13 +1,15 @@
 # Agent instructions
 
-## v0.4.1 UX and correctness draft
+## Official v0.4.1 app-only release authorization
 
-The current owner assignment supersedes release publication permissions for this
-task: implement only #39–#42 from released standalone v0.4.0/current develop,
-create one draft PR against develop, do not merge main or publish a release/image.
+The owner approved PR #43 and reviewed implementation 47dda59dac7e496f083fb04dcbba47e28c59709f.
+Finalize release documentation and app-only publishing gates, mark PR #43 ready,
+merge through develop/main, and publish v0.4.1 and its immutable AMD64 app image.
+Keep PostgreSQL/operator images at 0.4.0 and issues #39–#42 open until production acceptance.
 Preserve schema 4, existing stock/images/secrets, exact quantities, atomic receipts,
 FEFO, partial backend consumption, shopping and backup/restore. No TIMBERHOME
-access, household import or production data changes. Test synthetic disposable
+access, household import or production data changes. No structural Compose/env changes.
+Test synthetic disposable
 PostgreSQL and browser fixtures only; document app-only update/rollback.
 
 ## Official v0.4.0 release authorization
