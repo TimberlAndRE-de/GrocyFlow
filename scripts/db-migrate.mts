@@ -6,12 +6,13 @@ import { createHash } from 'node:crypto';
 import {
   SCHEMA_SHA256,
   INVENTORY_SHA256,
+  SHOPPING_SHA256,
   MIGRATIONS,
   schemaDigest,
 } from '../src/lib/server/database/schema.ts';
 export async function migrate(
   connectionString: string,
-  targetVersion: 1 | 2 = 2,
+  targetVersion: 1 | 2 | 3 = 3,
 ) {
   const client = new pg.Client({
     connectionString,
@@ -41,6 +42,18 @@ export async function migrate(
         .digest('hex') !== INVENTORY_SHA256
     )
       throw new Error('Inventory migration checksum mismatch');
+    const shopping = (
+      await readFile(
+        new URL('../db/migrations/003_shopping.sql', import.meta.url),
+        'utf8',
+      )
+    ).replace(/\r\n/g, '\n');
+    if (
+      createHash('sha256')
+        .update(sql + '\n' + inventory + '\n' + shopping)
+        .digest('hex') !== SHOPPING_SHA256
+    )
+      throw new Error('Shopping migration checksum mismatch');
     const server = await client.query(
       "SELECT current_setting('server_version_num')::integer AS version,current_setting('fsync') AS fsync,current_setting('full_page_writes') AS full_page_writes,current_setting('synchronous_commit') AS synchronous_commit,to_regclass('gf.schema_contract') AS contract",
     );
@@ -59,7 +72,7 @@ export async function migrate(
       );
       if (
         state.rows.length !== 1 ||
-        ![1, 2].includes(state.rows[0].version) ||
+        ![1, 2, 3].includes(state.rows[0].version) ||
         state.rows[0].version > targetVersion ||
         state.rows[0].migration_sha256 !== schemaDigest(state.rows[0].version)
       )
@@ -79,7 +92,15 @@ export async function migrate(
     const applied = await runner({
       dbClient: client,
       direction: 'up',
-      count: targetVersion === 1 ? 1 : Infinity,
+      count:
+        targetVersion -
+        (row.contract
+          ? (
+              await client.query(
+                'SELECT version FROM gf.schema_contract WHERE singleton',
+              )
+            ).rows[0].version
+          : 0),
       dir: fileURLToPath(new URL('../db/migrations/', import.meta.url)),
       migrationsTable: 'schema_migrations',
       migrationsSchema: 'gf',

@@ -1,5 +1,9 @@
 # Architecture
 
+The [standalone M3 contract](standalone-m3.md) extends the same atomic executor
+with exact type aggregation, shared shopping and transactional purchase allocation.
+The RC3 HTTP/UI runtime remains unchanged.
+
 The [standalone M2 engine](standalone-m2.md) extends the M0/M1 foundation with
 atomic inventory commands and forward schema v2. The existing HTTP/UI runtime
 is retained for regression coverage and has not been switched.

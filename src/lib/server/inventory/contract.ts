@@ -58,6 +58,8 @@ export type MovementResult = {
   remaining: string;
 };
 export type CatalogProduct = {
+  productVersion: string;
+  typeId: string | null;
   productId: string;
   name: string;
   state: 'active';
@@ -91,6 +93,11 @@ export type HistoryEntry = {
   occurred_at: string;
 };
 export type Receipt = {
+  shopping?: {
+    typeId: string;
+    entryId: string | null;
+    entryVersion: string | null;
+  };
   protocol: 1;
   commandId: string;
   epoch: string;
@@ -109,7 +116,7 @@ export function id(value: unknown): string {
     throw new InventoryError('invalid');
   return value;
 }
-function uuid(value: unknown): string {
+export function uuid(value: unknown): string {
   if (
     typeof value !== 'string' ||
     !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(
@@ -119,7 +126,7 @@ function uuid(value: unknown): string {
     throw new InventoryError('invalid');
   return value.toLowerCase();
 }
-function object(
+export function object(
   value: unknown,
   keys: readonly string[],
 ): asserts value is Record<string, unknown> {
@@ -322,6 +329,12 @@ function canonical(value: unknown): string {
     .map((k) => `${JSON.stringify(k)}:${canonical(obj[k])}`)
     .join(',')}}`;
 }
-export function requestHash(command: Command): string {
+export function requestHash(command: {
+  protocol: 1;
+  commandId: string;
+  epoch: string;
+  action: string;
+  payload: unknown;
+}): string {
   return createHash('sha256').update(canonical(command)).digest('hex');
 }

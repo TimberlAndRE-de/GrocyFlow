@@ -48,13 +48,13 @@ export class Database {
   readonly pool: pg.Pool;
   private closing = false;
   private endPromise?: Promise<void>;
-  readonly schemaVersion: 1 | 2;
+  readonly schemaVersion: 1 | 2 | 3;
   constructor(
     connectionString: string,
     maximum = 4,
-    options: { schemaVersion?: 1 | 2 } = {},
+    options: { schemaVersion?: 1 | 2 | 3 } = {},
   ) {
-    this.schemaVersion = options.schemaVersion ?? 2;
+    this.schemaVersion = options.schemaVersion ?? 3;
     if (!Number.isInteger(maximum) || maximum < 1 || maximum > 10)
       throw new RangeError('Pool must have 1–10 clients');
     this.pool = new pg.Pool({

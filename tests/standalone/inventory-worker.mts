@@ -6,7 +6,9 @@ if (
   !process.env.GF_TEST_COMMAND
 )
   throw new Error('Disposable worker only');
-const database = new Database(process.env.GF_TEST_RUNTIME_URL);
+const database = new Database(process.env.GF_TEST_RUNTIME_URL, 4, {
+  schemaVersion: 2,
+});
 try {
   const engine = new InventoryEngine(database, {
     fault: (point) => {

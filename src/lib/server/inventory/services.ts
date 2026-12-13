@@ -2,6 +2,8 @@
 import { log } from '../logging';
 import type { Database } from '../database/database';
 import { InventoryEngine, type Timing } from './engine';
+import { ShoppingEngine } from '../shopping/engine';
+import { InventoryError } from './contract';
 export function inventoryTiming(timing: Timing) {
   log('debug', 'database.timing', {
     step: `database.${timing.phase}`,
@@ -12,5 +14,9 @@ export function inventoryTiming(timing: Timing) {
   });
 }
 export function createInventoryServices(database: Database) {
+  if (database.schemaVersion !== 3) throw new InventoryError('conflict');
   return new InventoryEngine(database, { observe: inventoryTiming });
+}
+export function createShoppingServices(database: Database) {
+  return new ShoppingEngine(database, { observe: inventoryTiming });
 }
