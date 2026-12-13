@@ -6,6 +6,26 @@ import {
   MAX_COMPONENT,
 } from '../../src/lib/standalone/quantity';
 describe('standalone exact quantities', () => {
+  it('aggregates compatible package contents and exact demand residuals', () => {
+    const total = new Q(750n).add(new Q(333n).multiply(new Q(3n)));
+    expect(total.divide(new Q(1000n)).toDecimal()).toBe('1.749');
+    const residual = new Q(1n).subtract(new Q(2n, 3n));
+    expect(residual.toJSON()).toEqual({ numerator: '1', denominator: '3' });
+    expect(residual.multiply(new Q(3n)).toDecimal()).toBe('1');
+  });
+  it('preserves algebraic identities over bounded rational samples', () => {
+    for (let i = 1n; i < 100n; i++) {
+      const a = new Q(i, 101n),
+        b = new Q(101n - i, 103n);
+      expect(a.add(b).subtract(b).compare(a)).toBe(0);
+      expect(a.multiply(b).divide(b).compare(a)).toBe(0);
+    }
+  });
+  it('accepts aggregate boundary and rejects nonrepresentable converted physical values', () => {
+    expect(new Q(1000000000000n).toDecimal()).toBe('1000000000000');
+    expect(() => new Q(1n, 10n ** 31n).toDecimal()).toThrow();
+    expect(() => Q.fromJSON({ numerator: '1.0', denominator: '1' })).toThrow();
+  });
   it.each([
     '750',
     '333',
