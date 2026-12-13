@@ -251,9 +251,7 @@ test('v042 management creates and edits a type with no stock and reloads the sel
   let dialog = page.getByRole('dialog');
   await expect(dialog).toHaveCount(1);
   await dialog.getByLabel('Name', { exact: true }).fill(name);
-  await dialog
-    .getByLabel('Einheit', { exact: true })
-    .selectOption({ label: 'Milliliter' });
+  await dialog.getByLabel(/^Einheit/).selectOption({ label: 'Milliliter' });
   await dialog.getByLabel(/^Mindestbestand/).fill('300');
   await dialog.getByRole('button', { name: 'Speichern', exact: true }).click();
   await expect(dialog).toHaveCount(0);
