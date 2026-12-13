@@ -167,6 +167,23 @@ private target database network. Run `verify /backups/BACKUP_ID` first, then
 confused. On a replacement machine, preserve database login credentials or
 explicitly provision matching restored ACL/login aliases.
 
+Example for the fresh replacement stack (stop the app first; review target paths):
+
+```sh
+restore_operator() {
+  docker run --rm --pull never --read-only --tmpfs /tmp:size=64m \
+    --network grocyflow_database \
+    --mount "type=bind,source=$GF_DATA_DIR/secrets/restore.json,target=/run/secrets/operator.json,readonly" \
+    --mount "type=bind,source=$GF_DATA_DIR/backups,target=/backups,readonly" \
+    --mount "type=bind,source=$GF_DATA_DIR/images,target=/images" \
+    "$GF_OPERATOR_IMAGE" "$@"
+}
+restore_operator verify /backups/BACKUP_ID
+restore_operator restore /backups/BACKUP_ID --fresh
+# Only after complete owner reconciliation:
+restore_operator ack BACKUP_ID --accept-restored-state
+```
+
 Restore verifies the HMAC and every file before applying the dump in a single
 transaction. It checks stock ledger invariants, image references, schema/roles
 and durability, then rotates the active command epoch. All historical receipts

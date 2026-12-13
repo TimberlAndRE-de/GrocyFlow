@@ -13,6 +13,8 @@ deployment contract; no parallel TIMBERHOME stack is required.
 | PostgreSQL 18.7 foundation / inventory / shopping / catalog | 20 + 25 + 23 + 18 passed                      |
 | Standalone HTTP auth/security/cancellation                  | 6 passed                                      |
 | Standalone desktop/mobile Chromium                          | 20 passed                                     |
+| Historical Grocy 4.7.1 API suites                           | 7 + 19 + 16 + 20 passed                       |
+| Historical RC3 Chromium desktop/mobile                      | 48 passed                                     |
 | M5 deployment/snapshot/restore/fault/shutdown rehearsal     | 9 passed                                      |
 | TypeScript operations and Svelte                            | Passed, zero Svelte errors/warnings           |
 | ESLint / Prettier                                           | Passed                                        |
@@ -59,6 +61,13 @@ entry), startup/stop scheduler signal ordering, stale idle readiness connections
 retention preservation of last good set, and Linux fixture ownership. This is
 an implementation self-review; independent owner review remains an acceptance
 gate. Stale locks and interrupted restore require explicit operator inspection.
+
+One initial historical offline-browser run failed (47/48); waiting for explicit
+service-worker control and browser offline state, then using a unique navigation
+URL, removed the test race. The full repeated suite passed 48/48. The initial
+container scan found fixable OS packages and an unused upstream gosu Go binary;
+application/operator builds now apply OS security updates and remove that unused
+privilege-switching/entrypoint code. No vulnerability suppression was added.
 
 ## Local performance and honest limits
 
