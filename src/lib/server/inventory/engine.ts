@@ -515,6 +515,7 @@ export class InventoryEngine {
     const p: Consume = command.payload,
       t = p.target;
     let product: Product, unitId: string, amount: string;
+    let exactBatch: Batch[] | undefined;
     if (t.kind === 'barcode') {
       const found = await this.package(s, t.barcode);
       if (!found) throw new InventoryError('not_found');
@@ -524,6 +525,20 @@ export class InventoryEngine {
         throw new InventoryError('conflict');
       unitId = pack.unit_id;
       amount = pack.package_amount;
+    } else if (t.kind === 'batch') {
+      product = await this.product(s, t.productId);
+      exactBatch = await s.query<Batch>(
+        'SELECT id::text,remaining::text,version::text,due_date::text,received_at::text AS received FROM gf.stock_batches WHERE id=$1 AND product_id=$2 FOR UPDATE',
+        [t.batchId, product.id],
+      );
+      if (
+        exactBatch.length !== 1 ||
+        exactBatch[0].version !== t.version ||
+        Quantity.decimal(exactBatch[0].remaining, false).numerator <= 0n
+      )
+        throw new InventoryError('conflict');
+      unitId = product.stock_unit_id;
+      amount = exactBatch[0].remaining;
     } else {
       product = await this.product(s, t.productId);
       unitId = t.unitId;
@@ -537,15 +552,17 @@ export class InventoryEngine {
     const conversionFactor = remaining
       .divide(Quantity.decimal(amount, false))
       .toJSON();
-    const rows = p.batch
-      ? await s.query<Batch>(
-          'SELECT id::text,remaining::text,version::text,due_date::text,received_at::text AS received FROM gf.stock_batches WHERE id=$1 AND product_id=$2 FOR UPDATE',
-          [p.batch.id, product.id],
-        )
-      : await s.query<Batch>(
-          `WITH candidates AS MATERIALIZED(SELECT id FROM gf.stock_batches WHERE product_id=$1 AND remaining>0 AND ($2::bigint IS NULL OR location_id=$2) ORDER BY due_date ASC NULLS LAST,received_at,id LIMIT 257) SELECT b.id::text,b.remaining::text,b.version::text,b.due_date::text,to_char(b.received_at AT TIME ZONE 'UTC','YYYY-MM-DD"T"HH24:MI:SS.US') AS received FROM gf.stock_batches b JOIN candidates c ON c.id=b.id ORDER BY b.id FOR UPDATE OF b`,
-          [product.id, p.locationId ?? null],
-        );
+    const rows =
+      exactBatch ??
+      (p.batch
+        ? await s.query<Batch>(
+            'SELECT id::text,remaining::text,version::text,due_date::text,received_at::text AS received FROM gf.stock_batches WHERE id=$1 AND product_id=$2 FOR UPDATE',
+            [p.batch.id, product.id],
+          )
+        : await s.query<Batch>(
+            `WITH candidates AS MATERIALIZED(SELECT id FROM gf.stock_batches WHERE product_id=$1 AND remaining>0 AND ($2::bigint IS NULL OR location_id=$2) ORDER BY due_date ASC NULLS LAST,received_at,id LIMIT 257) SELECT b.id::text,b.remaining::text,b.version::text,b.due_date::text,to_char(b.received_at AT TIME ZONE 'UTC','YYYY-MM-DD"T"HH24:MI:SS.US') AS received FROM gf.stock_batches b JOIN candidates c ON c.id=b.id ORDER BY b.id FOR UPDATE OF b`,
+            [product.id, p.locationId ?? null],
+          ));
     if (p.batch && (!rows.length || rows[0].version !== p.batch.version))
       throw new InventoryError('conflict');
     rows.sort((a, b) =>

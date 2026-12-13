@@ -115,6 +115,15 @@ test('PWA speichert keine privaten Daten und zeigt offline eine Hinweisseite', a
       ].includes(path),
     ),
   ).toBe(true);
+  // Chromium offline emulation can leave an already-running worker online.
+  // Fail its transport explicitly; retain the real worker/cache/fallback path.
+  const worker = context
+    .serviceWorkers()
+    .find((w) => w.url().endsWith('/service-worker.js'))!;
+  await worker.evaluate(() => {
+    self.fetch = () =>
+      Promise.reject(new TypeError('Synthetic offline transport'));
+  });
   await context.setOffline(true);
   await page.waitForFunction(() => !navigator.onLine);
   await page.goto('/?offline-check=1');

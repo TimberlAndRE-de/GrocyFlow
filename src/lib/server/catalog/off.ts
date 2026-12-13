@@ -234,7 +234,7 @@ export class OffClient {
           signal: AbortSignal.timeout(8000),
           headers: {
             'User-Agent':
-              'GrocyFlow/0.4.0 (https://github.com/TimberlAndRE-de/GrocyFlow)',
+              'GrocyFlow/0.4.1 (https://github.com/TimberlAndRE-de/GrocyFlow)',
             Accept: 'application/json',
           },
         },

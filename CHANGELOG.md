@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.4.1 — 2026-12-13
+
+- #39: floating safe-area scan actions, Fälligkeit tab, round per-batch controls,
+  product action disclosure and separate OFF information dialog.
+- #40: prominent scanner close button; brief green/yellow/red frame, symbol and
+  text; optional distinct tones and confirmed-persistence double beep. Missing
+  audio/vibration never changes booking outcomes; held-barcode gate is retained.
+- #41: one-click complete selected-batch consumption with server-locked remaining
+  quantity, stale version checks, idempotency, exact movement and demand updates.
+  Partial backend consumption remains supported.
+- #42: optional category, exact automatic same-unit/standard physical conversions
+  from the shared quantity kernel, manual factors only when required, explicit
+  physical incompatibility and clearer field-specific validation.
+- No schema migration, new dependencies or infrastructure/configuration change.
+  App-only release; PostgreSQL and operator images remain at 0.4.0.
+
 ## 0.4.0 — 2026-12-13
 
 Official standalone edition integrating reviewed M0–M5, PRs #32–#36.

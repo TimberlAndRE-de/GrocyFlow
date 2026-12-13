@@ -526,6 +526,252 @@ try {
     },
   );
   await check(
+    'v041 empty category and new type use exact automatic physical conversions',
+    async () => {
+      metadata = {
+        product_name: 'Synthetic ketchup',
+        quantity: '500 ml',
+        categories_tags: [],
+      };
+      const proposal = await catalog.stage('0000000000109');
+      assert.deepEqual(proposal.categories, []);
+      assert.equal(proposal.packageAmount, '500');
+      for (const [from, to, amount, expected] of [
+        ['ml', 'ml', '500', '500'],
+        ['g', 'g', '500', '500'],
+        ['l', 'ml', '0.5', '500'],
+        ['kg', 'g', '0.5', '500'],
+        ['ml', 'l', '500', '0.5'],
+        ['g', 'kg', '500', '0.5'],
+      ]) {
+        const barcode =
+          from === 'ml' && to === 'ml'
+            ? '0000000000109'
+            : 'v041-' + from + '-' + to;
+        const receipt = await stock.execute(
+          command('inventory.purchase', {
+            barcode,
+            ...(barcode === '0000000000109'
+              ? { enrichmentToken: proposal.token }
+              : {}),
+            draft: {
+              name: 'Synthetic conversion',
+              stockUnitId: units[from],
+              packageUnitId: units[from],
+              packageAmount: amount,
+              locationId: mini,
+              ownerConfirmed: true,
+              ownerCategories: [],
+              type: {
+                create: {
+                  name: 'Synthetic ' + from + '-' + to,
+                  unitId: units[to],
+                },
+              },
+            },
+            due: { date: null, kind: 'unknown' },
+          }),
+        );
+        assert.ok(await stock.lookup(barcode));
+        const type = (await shopping.types()).find(
+          (t) => t.name === 'Synthetic ' + from + '-' + to,
+        );
+        assert.deepEqual(type?.available, {
+          numerator: expected === '0.5' ? '1' : expected,
+          denominator: expected === '0.5' ? '2' : '1',
+        });
+        assert.equal(
+          (
+            await admin.query(
+              'SELECT count(*)::int AS n FROM gf.product_categories WHERE product_id=$1',
+              [receipt.productId],
+            )
+          ).rows[0].n,
+          0,
+        );
+      }
+    },
+  );
+  await check(
+    'v041 full selected batch consumes exactly once, preserves other batches and demand',
+    async () => {
+      const receipt = await stock.execute(
+        command('inventory.purchase', {
+          barcode: 'v041-jam',
+          draft: {
+            name: 'Synthetic jam',
+            stockUnitId: units.g,
+            packageUnitId: units.g,
+            packageAmount: '285',
+            locationId: mini,
+            ownerConfirmed: true,
+            type: { create: { name: 'Synthetic jam type', unitId: units.g } },
+          },
+          due: { date: null, kind: 'unknown' },
+        }),
+      );
+      await stock.execute(buy('v041-jam'));
+      await stock.execute(buy('v041-jam'));
+      const type = (await shopping.types()).find(
+        (t) => t.name === 'Synthetic jam type',
+      )!;
+      await shopping.execute(
+        command('type.minimum', {
+          typeId: type.id,
+          version: type.version,
+          minimum: '855',
+        }),
+      );
+      const batches = await stock.batches(receipt.productId),
+        target = batches[1];
+      await shopping.execute(
+        command('shopping.demand', {
+          typeId: type.id,
+          typeVersion: (await shopping.types()).find((t) => t.id === type.id)!
+            .version,
+          entryVersion: null,
+          amount: { numerator: '20', denominator: '1' },
+          packages: '2',
+        }),
+      );
+      const request = command('inventory.consume', {
+        target: {
+          kind: 'batch',
+          productId: receipt.productId,
+          batchId: target.id,
+          version: target.version,
+        },
+      });
+      const results = await Promise.all([
+        stock.execute(request),
+        stock.execute(request),
+      ]);
+      assert.deepEqual(results[0], results[1]);
+      const after = await stock.batches(receipt.productId);
+      assert.equal(after.find((b) => b.id === target.id)?.remaining, '0');
+      assert.equal(after.filter((b) => b.remaining === '285').length, 2);
+      assert.equal(
+        (await stock.history(receipt.productId)).filter(
+          (m) => m.kind === 'consume',
+        ).length,
+        1,
+      );
+      assert.deepEqual(
+        (await shopping.types()).find((t) => t.id === type.id)?.automatic,
+        { numerator: '285', denominator: '1' },
+      );
+      await assert.rejects(
+        stock.execute({ ...request, commandId: randomUUID() }),
+      );
+      const demand = (await shopping.list()).items.find(
+        (i) => i.type?.id === type.id,
+      )!;
+      assert.deepEqual(demand.manual, { numerator: '20', denominator: '1' });
+      assert.equal(demand.packages, '2');
+    },
+  );
+  await check(
+    'v041 parallel distinct batch requests never substitute another batch',
+    async () => {
+      const product = (await stock.lookup('v041-jam'))!,
+        target = (await stock.batches(product.productId)).find(
+          (b) => b.remaining === '285',
+        )!;
+      const payload = {
+        target: {
+          kind: 'batch',
+          productId: product.productId,
+          batchId: target.id,
+          version: target.version,
+        },
+      };
+      const results = await Promise.allSettled([
+        stock.execute(command('inventory.consume', payload)),
+        stock.execute(command('inventory.consume', payload)),
+      ]);
+      assert.equal(results.filter((r) => r.status === 'fulfilled').length, 1);
+      assert.equal(
+        (await stock.batches(product.productId)).filter(
+          (b) => b.remaining === '285',
+        ).length,
+        1,
+      );
+    },
+  );
+  await check(
+    'v041 stale full-batch command fails after a valid partial consumption',
+    async () => {
+      const product = (await stock.lookup('v041-jam'))!,
+        target = (await stock.batches(product.productId)).find(
+          (b) => b.remaining === '285',
+        )!;
+      await stock.execute(
+        command('inventory.consume', {
+          target: {
+            kind: 'product',
+            productId: product.productId,
+            unitId: units.g,
+            amount: '50',
+          },
+          batch: { id: target.id, version: target.version },
+        }),
+      );
+      await assert.rejects(
+        stock.execute(
+          command('inventory.consume', {
+            target: {
+              kind: 'batch',
+              productId: product.productId,
+              batchId: target.id,
+              version: target.version,
+            },
+          }),
+        ),
+      );
+      assert.equal(
+        (await stock.batches(product.productId)).find((b) => b.id === target.id)
+          ?.remaining,
+        '235',
+      );
+    },
+  );
+  await check(
+    'v041 incompatible physical type rejects without partial product/type creation',
+    async () => {
+      await assert.rejects(
+        stock.execute(
+          command('inventory.purchase', {
+            barcode: 'v041-incompatible',
+            draft: {
+              name: 'Synthetic incompatible',
+              stockUnitId: units.g,
+              packageUnitId: units.g,
+              packageAmount: '500',
+              locationId: mini,
+              ownerConfirmed: true,
+              type: {
+                create: {
+                  name: 'Synthetic forbidden volume',
+                  unitId: units.ml,
+                },
+              },
+            },
+            due: { date: null, kind: 'unknown' },
+          }),
+        ),
+      );
+      assert.equal(await stock.lookup('v041-incompatible'), null);
+      assert.equal(
+        (
+          await admin.query(
+            "SELECT count(*)::int AS n FROM gf.product_types WHERE name='Synthetic forbidden volume'",
+          )
+        ).rows[0].n,
+        0,
+      );
+    },
+  );
+  await check(
     'catalog replay retains the shared active-epoch fence after rotation',
     async () => {
       const location = (
