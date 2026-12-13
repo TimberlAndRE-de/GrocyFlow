@@ -67,6 +67,7 @@ export async function startScheduler() {
         GF_IMAGE_DIR: process.env.GF_IMAGE_DIR || '/data/images',
         GF_BACKUP_SCHEDULED_DATE: date,
         GF_BACKUP_DEADLINE: new Date(deadline).toISOString(),
+        GF_BACKUP_MAX_MINUTES: String(budget / 60000),
       },
     });
     const child = running;
