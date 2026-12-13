@@ -62,6 +62,7 @@ jobs:
             test-results/rc2-*.png
             test-results/rc3-*.png
             test-results/standalone-m2-performance.json
+            test-results/standalone-m3-performance.json
           if-no-files-found: ignore
   container:
     runs-on: ubuntu-latest

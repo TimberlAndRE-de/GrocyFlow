@@ -1,5 +1,16 @@
 # Agent instructions
 
+## Standalone M3 scope
+
+The operator authorizes only issue #26 on feat/standalone-m3 descending from
+reviewed M2 307305a3e628f1c5035ba1a22b2cdd7353ac804a. PRs #32/#33 remain
+unmerged stacked dependencies. Preserve RC3 routes, production and all existing
+branches. Use the M1 exact kernel and shared M2 command executor. Type assignment,
+minimums, manual demand, cart/finish and typed stock effects must obey the same
+type-first lock order and transaction/receipt boundary. No OFF, images, frontend
+switch, bootstrap, deployment, merge, publishing or issue closure. Synthetic PG18
+fixtures only; no private inventory access. Stop after M3 for owner review.
+
 ## Standalone M2 scope
 
 The operator now authorizes issues #23, #24 and #25, descending from reviewed

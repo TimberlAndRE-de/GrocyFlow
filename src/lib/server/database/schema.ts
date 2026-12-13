@@ -6,7 +6,14 @@ export const INVENTORY_SHA256 =
 export const MIGRATIONS = [
   '1797120000000_foundation',
   '1797120000001_inventory',
+  '1797120000002_shopping',
 ] as const;
-export function schemaDigest(version: 1 | 2): string {
-  return version === 1 ? SCHEMA_SHA256 : INVENTORY_SHA256;
+export const SHOPPING_SHA256 =
+  'b63245a92b8f55ec950c2defd2f70609da11b95800611216b55c77666911a454';
+export function schemaDigest(version: 1 | 2 | 3): string {
+  return version === 1
+    ? SCHEMA_SHA256
+    : version === 2
+      ? INVENTORY_SHA256
+      : SHOPPING_SHA256;
 }

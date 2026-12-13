@@ -230,6 +230,8 @@ export async function withOperation<T>(
   });
 }
 const steps = [
+  'database.shopping.read',
+  'database.types.read',
   'database.pool',
   'database.lock',
   'database.transaction',

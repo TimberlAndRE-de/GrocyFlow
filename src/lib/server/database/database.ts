@@ -48,13 +48,13 @@ export class Database {
   readonly pool: pg.Pool;
   private closing = false;
   private endPromise?: Promise<void>;
-  readonly schemaVersion: 1 | 2;
+  readonly schemaVersion: 1 | 2 | 3;
   constructor(
     connectionString: string,
     maximum = 4,
-    options: { schemaVersion?: 1 | 2 } = {},
+    options: { schemaVersion?: 1 | 2 | 3 } = {},
   ) {
-    this.schemaVersion = options.schemaVersion ?? 2;
+    this.schemaVersion = options.schemaVersion ?? 3;
     if (!Number.isInteger(maximum) || maximum < 1 || maximum > 10)
       throw new RangeError('Pool must have 1–10 clients');
     this.pool = new pg.Pool({
@@ -88,13 +88,15 @@ export class Database {
       (SELECT rolsuper OR rolcreatedb OR rolcreaterole OR rolreplication OR rolbypassrls FROM pg_roles WHERE rolname=current_user) AS privileged,
       (SELECT jsonb_build_object('version',version,'digest',migration_sha256) FROM gf.schema_contract WHERE singleton) AS contract,
       (SELECT array_agg(name ORDER BY id) FROM gf.schema_migrations) AS migrations,
-      (SELECT count(*)::text FROM gf.command_epoch WHERE active) AS epochs`);
+      (SELECT count(*)::text FROM gf.command_epoch WHERE active) AS epochs,
+      (SELECT count(*)::text FROM gf.shopping_lists WHERE active) AS lists`);
     const row = result.rows[0];
     if (
       !row.runtime_member ||
       row.migration_member ||
       row.privileged ||
       row.epochs !== '1' ||
+      (this.schemaVersion >= 3 && row.lists !== '1') ||
       row.server < 180000 ||
       row.server >= 190000 ||
       row.fsync !== 'on' ||

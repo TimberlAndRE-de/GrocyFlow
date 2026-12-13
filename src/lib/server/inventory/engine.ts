@@ -1,9 +1,20 @@
-import type { PoolClient, QueryResultRow } from 'pg';
+import type { PoolClient } from 'pg';
 import {
-  Database,
-  CommitUnknown,
-  type DatabaseTiming,
-} from '../database/database.ts';
+  beforePurchase,
+  afterStock,
+  allocation,
+  sync,
+} from '../shopping/domain.ts';
+import {
+  CommandExecutor,
+  type Session,
+  type Observer,
+  type Timing,
+  type FaultPoint,
+} from './commands.ts';
+export { OutcomeUnknown } from './commands.ts';
+export type { Timing, Observer, FaultPoint } from './commands.ts';
+import { Database } from '../database/database.ts';
 import {
   Quantity,
   convert,
@@ -13,7 +24,6 @@ import {
 import {
   InventoryError,
   normalizeCommand,
-  requestHash,
   id,
   barcode,
   type Command,
@@ -27,27 +37,6 @@ import {
   type HistoryEntry,
 } from './contract.ts';
 
-export type Timing = {
-  phase: DatabaseTiming['phase'] | 'lock' | 'command' | 'reconciliation';
-  durationMs: number;
-  outcome: 'success' | 'failure';
-  sqlRoundTrips?: number;
-  durableCommits?: number;
-};
-export type Observer = (timing: Timing) => void;
-/** Test-only server dependency, never accepted in command DTOs or environment configuration. */
-export type FaultPoint =
-  | 'before_product'
-  | 'after_product'
-  | 'before_batch'
-  | 'after_batch'
-  | 'before_movement'
-  | 'after_movement'
-  | 'before_receipt'
-  | 'after_receipt'
-  | 'before_commit'
-  | 'after_commit'
-  | 'reconciliation';
 type Product = {
   id: string;
   state: string;
@@ -70,21 +59,6 @@ type Batch = {
   due_date: string | null;
   received: string;
 };
-type Session = {
-  client: PoolClient;
-  query: <T extends QueryResultRow = QueryResultRow>(
-    sql: string,
-    values?: unknown[],
-  ) => Promise<T[]>;
-};
-export class OutcomeUnknown extends Error {
-  constructor() {
-    super(
-      'Outcome unknown: retain the original command and reconcile; never issue a replacement booking',
-    );
-  }
-}
-
 export class InventoryEngine {
   private readonly database: Database;
   private readonly options: {
@@ -98,7 +72,7 @@ export class InventoryEngine {
   constructor(database: Database, options: InventoryEngine['options'] = {}) {
     this.database = database;
     this.options = options;
-    if (database.schemaVersion !== 2) throw new InventoryError('conflict');
+    if (database.schemaVersion < 2) throw new InventoryError('conflict');
   }
   private emit(timing: Timing) {
     try {
@@ -141,7 +115,7 @@ export class InventoryEngine {
     return (
       (
         await this.database.read<CatalogProduct>(
-          `SELECT p.id::text AS "productId",p.name,p.state,b.id::text AS "barcodeId",b.version::text AS "barcodeVersion",b.package_amount::text AS "packageAmount",b.unit_id::text AS "packageUnitId",p.stock_unit_id::text AS "stockUnitId",p.default_location_id::text AS "locationId",coalesce(t.amount,'0') AS "stockAmount" FROM gf.barcodes b JOIN gf.products p ON p.id=b.product_id LEFT JOIN gf.stock_totals t ON t.product_id=p.id AND t.unit_id=p.stock_unit_id WHERE b.code=$1 AND b.archived_at IS NULL AND p.state='active'`,
+          `SELECT p.id::text AS "productId",p.name,p.state,p.version::text AS "productVersion",p.type_id::text AS "typeId",b.id::text AS "barcodeId",b.version::text AS "barcodeVersion",b.package_amount::text AS "packageAmount",b.unit_id::text AS "packageUnitId",p.stock_unit_id::text AS "stockUnitId",p.default_location_id::text AS "locationId",coalesce(t.amount,'0') AS "stockAmount" FROM gf.barcodes b JOIN gf.products p ON p.id=b.product_id LEFT JOIN gf.stock_totals t ON t.product_id=p.id AND t.unit_id=p.stock_unit_id WHERE b.code=$1 AND b.archived_at IS NULL AND p.state='active'`,
           [barcode(code)],
         )
       )[0] ?? null
@@ -160,189 +134,25 @@ export class InventoryEngine {
     );
   }
   async execute(raw: unknown): Promise<Receipt> {
-    const command = normalizeCommand(raw),
-      hash = requestHash(command),
-      start = performance.now();
-    let trips = 0,
-      commits = 0,
-      wrote = false;
-    try {
-      const result = await this.database.transaction(
-        async (client) => {
-          // BEGIN + schema verification + COMMIT are database-helper round trips.
-          trips += 3;
-          const s: Session = {
-            client,
-            query: async (sql, values = []) => {
-              trips++;
-              return (await client.query(sql, values)).rows;
-            },
-          };
-          const epochs = await this.lock(
-            s,
-            'SELECT gf.lock_command_epoch($1) AS valid',
-            [command.epoch],
-          );
-          if (!epochs[0].valid) throw new InventoryError('stale_epoch');
-          await this.lock(
-            s,
-            'SELECT pg_advisory_xact_lock(470042,hashtext($1))',
-            [command.commandId],
-          );
-          const prior = await this.existing(s, command, hash);
-          if (prior) return prior;
-          wrote = true;
-          if (
-            command.action === 'inventory.initial_balance' &&
-            !this.options.allowInitialBalance
-          )
-            throw new InventoryError('initial_balance_disabled');
-          const receipt =
-            command.action === 'inventory.consume'
-              ? await this.consume(s, command)
-              : await this.purchase(s, command);
-          await this.fault('before_receipt', client);
-          await s.query(
-            'INSERT INTO gf.idempotency_records(command_id,epoch,action,request_sha256,receipt) VALUES($1,$2,$3,$4,$5::jsonb)',
-            [
-              command.commandId,
-              command.epoch,
-              command.action,
-              hash,
-              JSON.stringify(receipt),
-            ],
-          );
-          await this.fault('after_receipt', client);
-          await this.fault('before_commit', client);
-          return receipt;
-        },
-        false,
-        (t) => {
-          if (wrote && t.phase === 'commit' && t.outcome === 'success')
-            commits++;
-          this.emit(t);
-        },
-      );
-      // Simulated response loss is outside the transaction and cannot roll back success.
-      if (this.options.fault) {
-        try {
-          await this.options.fault('after_commit', null);
-        } catch {
-          throw new OutcomeUnknown();
-        }
-      }
-      this.emit({
-        phase: 'command',
-        durationMs: performance.now() - start,
-        outcome: 'success',
-        sqlRoundTrips: trips,
-        durableCommits: commits,
-      });
-      return result;
-    } catch (error) {
-      if (error instanceof CommitUnknown) {
-        try {
-          const receipt = await this.reconcile(command);
-          if (receipt) {
-            this.emit({
-              phase: 'command',
-              durationMs: performance.now() - start,
-              outcome: 'success',
-              sqlRoundTrips: trips,
-              durableCommits: commits,
-            });
-            return receipt;
-          }
-        } catch {
-          /* Preserve ambiguity, including failure to reconcile. */
-        }
-        this.emit({
-          phase: 'command',
-          durationMs: performance.now() - start,
-          outcome: 'failure',
-          sqlRoundTrips: trips,
-          durableCommits: commits,
-        });
-        throw new OutcomeUnknown();
-      }
-      this.emit({
-        phase: 'command',
-        durationMs: performance.now() - start,
-        outcome: 'failure',
-        sqlRoundTrips: trips,
-        durableCommits: commits,
-      });
-      throw error;
-    }
-  }
-  /** Wait for the original key lock on a fresh transaction; never execute business writes here. */
-  async reconcile(raw: unknown): Promise<Receipt | null> {
-    const command = normalizeCommand(raw),
-      hash = requestHash(command),
-      start = performance.now();
-    let trips = 3;
-    try {
-      const receipt = await this.database.transaction(
-        async (client) => {
-          const s: Session = {
-            client,
-            query: async (sql, values = []) => {
-              trips++;
-              return (await client.query(sql, values)).rows;
-            },
-          };
-          await this.fault('reconciliation', client);
-          const epochs = await s.query(
-            'SELECT gf.lock_command_epoch($1) AS valid',
-            [command.epoch],
-          );
-          if (!epochs[0].valid) throw new InventoryError('stale_epoch');
-          await this.lock(
-            s,
-            'SELECT pg_advisory_xact_lock(470042,hashtext($1))',
-            [command.commandId],
-          );
-          return this.existing(s, command, hash);
-        },
-        false,
-        (t) => this.emit(t),
-      );
-      this.emit({
-        phase: 'reconciliation',
-        durationMs: performance.now() - start,
-        outcome: 'success',
-        sqlRoundTrips: trips,
-        durableCommits: 0,
-      });
-      return receipt;
-    } catch (error) {
-      this.emit({
-        phase: 'reconciliation',
-        durationMs: performance.now() - start,
-        outcome: 'failure',
-        sqlRoundTrips: trips,
-        durableCommits: 0,
-      });
-      throw error;
-    }
-  }
-  private async existing(
-    s: Session,
-    command: Command,
-    hash: string,
-  ): Promise<Receipt | null> {
-    const rows = await s.query(
-      'SELECT epoch::text,action,request_sha256,receipt FROM gf.idempotency_records WHERE command_id=$1',
-      [command.commandId],
+    const command = normalizeCommand(raw);
+    return new CommandExecutor(this.database, this.options).execute(
+      command,
+      async (s) => {
+        if (
+          command.action === 'inventory.initial_balance' &&
+          !this.options.allowInitialBalance
+        )
+          throw new InventoryError('initial_balance_disabled');
+        return command.action === 'inventory.consume'
+          ? this.consume(s, command)
+          : this.purchase(s, command);
+      },
     );
-    if (!rows.length) return null;
-    if (
-      rows[0].epoch !== command.epoch ||
-      rows[0].action !== command.action ||
-      rows[0].request_sha256 !== hash
-    )
-      throw new InventoryError('conflict');
-    return rows[0].receipt as Receipt;
+  }
+  async reconcile(raw: unknown): Promise<Receipt | null> {
+    return new CommandExecutor(this.database, this.options).reconcile<Receipt>(
+      normalizeCommand(raw),
+    );
   }
   private async product(s: Session, productId: string): Promise<Product> {
     const discovery = await s.query(
@@ -496,6 +306,10 @@ export class InventoryEngine {
       command.action === 'inventory.initial_balance'
         ? Quantity.decimal(command.payload.amount, false)
         : packageQuantity;
+    const demandBefore =
+      this.database.schemaVersion >= 3 && product.type_id
+        ? await beforePurchase(s, product.type_id, product.id, quantity)
+        : null;
     const location = p.locationId ?? product.default_location_id;
     const locations = await s.query(
       'SELECT id FROM gf.locations WHERE id=$1 AND archived_at IS NULL FOR SHARE',
@@ -570,6 +384,31 @@ export class InventoryEngine {
         'UPDATE gf.product_types SET version=version+1 WHERE id=$1',
         [product.type_id],
       );
+    let shopping: Receipt['shopping'];
+    if (this.database.schemaVersion >= 3 && product.type_id) {
+      await this.fault('before_demand', s.client);
+      const reduction =
+        demandBefore && command.action === 'inventory.purchase'
+          ? allocation(
+              demandBefore.automatic,
+              demandBefore.manual,
+              demandBefore.packages,
+              demandBefore.quantity,
+            )
+          : undefined;
+      const row = await sync(
+        s,
+        product.type_id,
+        reduction,
+        afterStock(demandBefore!.state, demandBefore!.quantity),
+      );
+      shopping = {
+        typeId: product.type_id,
+        entryId: row?.id ?? null,
+        entryVersion: row?.version ?? null,
+      };
+      await this.fault('after_demand', s.client);
+    }
     return {
       protocol: 1,
       commandId: command.commandId,
@@ -578,6 +417,7 @@ export class InventoryEngine {
       operationId: operation[0].id,
       productId: product.id,
       unitId: product.stock_unit_id,
+      ...(shopping ? { shopping } : {}),
       movements: [
         {
           batchId: batches[0].id,
@@ -610,6 +450,10 @@ export class InventoryEngine {
       amount = t.amount;
     }
     let remaining = await this.quantity(s, product, unitId, amount);
+    const demandBefore =
+      this.database.schemaVersion >= 3 && product.type_id
+        ? await beforePurchase(s, product.type_id, product.id, remaining)
+        : null;
     const conversionFactor = remaining
       .divide(Quantity.decimal(amount, false))
       .toJSON();
@@ -695,6 +539,22 @@ export class InventoryEngine {
         remaining: b.remaining,
       };
     });
+    let shopping: Receipt['shopping'];
+    if (this.database.schemaVersion >= 3 && product.type_id) {
+      await this.fault('before_demand', s.client);
+      const row = await sync(
+        s,
+        product.type_id,
+        undefined,
+        afterStock(demandBefore!.state, demandBefore!.quantity, true),
+      );
+      shopping = {
+        typeId: product.type_id,
+        entryId: row?.id ?? null,
+        entryVersion: row?.version ?? null,
+      };
+      await this.fault('after_demand', s.client);
+    }
     return {
       protocol: 1,
       commandId: command.commandId,
@@ -704,6 +564,7 @@ export class InventoryEngine {
       productId: product.id,
       unitId: product.stock_unit_id,
       movements,
+      ...(shopping ? { shopping } : {}),
     };
   }
 }

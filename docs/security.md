@@ -1,5 +1,8 @@
 # Security
 
+Standalone M3 retains the [same receipt/epoch/role boundary](standalone-m3.md)
+for catalog and shopping commands. No new HTTP route or credentials are introduced.
+
 Standalone M2 adds the [command, epoch, role and reconciliation boundaries](standalone-m2.md)
 without exposing a new HTTP route or changing the existing authentication.
 

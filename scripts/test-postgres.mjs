@@ -13,7 +13,17 @@ function docker(args, input = undefined) {
   return result.stdout.trim();
 }
 let created = false;
+let volumeCreated = false;
+const volume = name + '-data';
 try {
+  docker([
+    'volume',
+    'create',
+    '--label',
+    'com.grocyflow.m3.disposable=true',
+    volume,
+  ]);
+  volumeCreated = true;
   docker([
     'run',
     '-d',
@@ -21,8 +31,8 @@ try {
     name,
     '--label',
     'com.grocyflow.m1.disposable=true',
-    '--tmpfs',
-    '/var/lib/postgresql',
+    '--mount',
+    `type=volume,source=${volume},target=/var/lib/postgresql`,
     '-p',
     '127.0.0.1::5432',
     '-e',
@@ -78,12 +88,16 @@ try {
   for (const test of [
     'tests/standalone/postgres.mts',
     'tests/standalone/inventory.mts',
+    'tests/standalone/shopping.mts',
   ]) {
     const result = spawnSync(process.execPath, [test], {
       stdio: 'inherit',
       env: {
         ...process.env,
         GF_PG_DISPOSABLE: '1',
+        GF_TEST_CONTAINER: name,
+        GF_TEST_STORAGE:
+          'disposable Docker named volume in host VM; not TIMBERHOME HDD/Btrfs',
         GF_TEST_ADMIN_URL: `postgres://postgres:${password}@127.0.0.1:${port}/grocyflow_test`,
         GF_TEST_RUNTIME_URL: `postgres://test_runtime:${password}@127.0.0.1:${port}/grocyflow_test`,
         GF_TEST_MIGRATION_URL: `postgres://test_migration:${password}@127.0.0.1:${port}/grocyflow_test`,
@@ -106,5 +120,21 @@ try {
       console.error('Refusing to remove unlabelled container');
       process.exitCode = 1;
     } else docker(['rm', '-f', '-v', name]);
+  }
+  if (volumeCreated) {
+    if (
+      docker([
+        'volume',
+        'inspect',
+        '--format',
+        '{{index .Labels "com.grocyflow.m3.disposable"}}',
+        volume,
+      ]) === 'true'
+    )
+      docker(['volume', 'rm', volume]);
+    else {
+      console.error('Refusing to remove unlabelled volume');
+      process.exitCode = 1;
+    }
   }
 }

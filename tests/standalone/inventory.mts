@@ -33,7 +33,9 @@ const admin = new pg.Client({
   connectionString: process.env.GF_TEST_ADMIN_URL,
 });
 await admin.connect();
-const database = new Database(process.env.GF_TEST_RUNTIME_URL, 4),
+const database = new Database(process.env.GF_TEST_RUNTIME_URL, 4, {
+    schemaVersion: 2,
+  }),
   engine = new InventoryEngine(database);
 let checks = 0;
 async function check(name: string, work: () => Promise<void>) {
@@ -118,11 +120,11 @@ try {
     'forward migration from reviewed M1 and strict schema boundary',
     async () => {
       assert.equal(
-        (await migrate(process.env.GF_TEST_MIGRATION_URL!)).length,
+        (await migrate(process.env.GF_TEST_MIGRATION_URL!, 2)).length,
         1,
       );
       assert.equal(
-        (await migrate(process.env.GF_TEST_MIGRATION_URL!)).length,
+        (await migrate(process.env.GF_TEST_MIGRATION_URL!, 2)).length,
         0,
       );
       assert.equal(await database.ready(), true);
@@ -751,7 +753,9 @@ try {
         durable_commits: rows.reduce((n, r) => n + (r.durableCommits ?? 0), 0),
       });
       const report = {
-        storage: 'disposable Docker tmpfs; not TIMBERHOME HDD/Btrfs',
+        storage:
+          process.env.GF_TEST_STORAGE ??
+          'disposable Docker tmpfs; not TIMBERHOME HDD/Btrfs',
         postgres: (await admin.query('SELECT version() AS version')).rows[0]
           .version,
         durability: (
@@ -773,7 +777,9 @@ try {
   await check(
     'bounded admission refuses excess waiters and drains accepted reads',
     async () => {
-      const busy = new Database(process.env.GF_TEST_RUNTIME_URL!, 1),
+      const busy = new Database(process.env.GF_TEST_RUNTIME_URL!, 1, {
+          schemaVersion: 2,
+        }),
         held = await busy.pool.connect();
       try {
         const accepted = Array.from({ length: 32 }, () =>
