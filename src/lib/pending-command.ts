@@ -18,7 +18,7 @@ export async function api(path: string, body?: unknown) {
         },
   );
   const result = await response.json();
-  if (!response.ok && result.status !== 'rejected')
+  if (!response.ok && !['rejected', 'stale_epoch'].includes(result.status))
     throw new Error(result.message ?? 'Verbindung fehlgeschlagen');
   return result;
 }
@@ -94,5 +94,6 @@ export async function recover(reference: Reference, cancel = false) {
   const result = await api(cancel ? 'cancel' : 'receipt', reference);
   if (result.status === 'confirmed' || result.status === 'cancelled')
     remember(reference, true);
+  if (result.status === 'stale_epoch' && cancel) remember(reference, true);
   return result;
 }

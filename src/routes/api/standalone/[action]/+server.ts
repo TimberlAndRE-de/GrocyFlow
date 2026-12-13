@@ -6,6 +6,7 @@ import {
 } from '#lib/server/standalone.js';
 import { InventoryError } from '#lib/server/inventory/contract.js';
 import { OutcomeUnknown } from '#lib/server/inventory/commands.js';
+import { backupDiagnostics } from '#lib/server/backup-diagnostics.js';
 async function body(request: Request) {
   const declared = request.headers.get('content-length');
   if (declared && (!/^\d+$/.test(declared) || BigInt(declared) > 32768n))
@@ -36,6 +37,8 @@ export const GET: RequestHandler = async ({ params, url }) => {
   try {
     const s = standalone();
     switch (params.action) {
+      case 'diagnostics':
+        return json({ backup: await backupDiagnostics() });
       case 'stock': {
         const ids = url.searchParams.get('ids')?.split(',');
         if (ids && ids.length > 100) error(400);
@@ -99,6 +102,15 @@ export const POST: RequestHandler = async ({ request, params }) => {
           message: 'Buchungsstatus noch offen. Vorgang wird abgeglichen.',
         },
         { status: 202 },
+      );
+    if (e instanceof InventoryError && e.code === 'stale_epoch')
+      return json(
+        {
+          status: 'stale_epoch',
+          message:
+            'Wiederhergestellter Stand: alten Vorgang prüfen und ausdrücklich verwerfen; niemals erneut buchen.',
+        },
+        { status: 409 },
       );
     if (e instanceof InventoryError)
       return json(

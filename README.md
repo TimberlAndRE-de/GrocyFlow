@@ -1,4 +1,14 @@
-# GrocyFlow Standalone 0.4.0 — M4 review
+# GrocyFlow Standalone 0.4.0 — M5 review
+
+> M5 prepares [two-service deployment, coordinated 23:30 backups, verified restore
+> and owner acceptance](docs/standalone-m5.md). Use [Dockhand Compose](compose.m5.yaml)
+> with the [non-secret environment example](.env.m5.example). PostgreSQL 18 is the
+> standalone source of truth. [Validation and limitations](docs/standalone-m5-validation.md)
+> distinguish local synthetic evidence from pending NAS/phone acceptance.
+> M0/M1 → M2 → M3 → M4 → M5 remain unmerged drafts. The owner performs direct
+> replacement after archival; no parallel TIMBERHOME stack is required. No image
+> publishing, agent deployment or inventory bootstrap is authorized. The earlier
+> milestone and Grocy-backed instructions below are historical reference material.
 
 > Standalone M4 integrates [direct OFF, private durable images and continuous checkout](docs/standalone-m4.md) on reviewed M3. The default build is standalone; `build:reference` preserves RC3 regression behavior. M0/M1 → M2 → M3 → M4 remain unmerged drafts. No production deployment or inventory bootstrap is authorized.
 

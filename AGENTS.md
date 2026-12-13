@@ -1,5 +1,17 @@
 # Agent instructions
 
+## Standalone M5 scope
+
+The operator authorizes issues #29/#30 from reviewed M4
+9a4f078fbc73972207ff87ac327dc3f63ed94422 on feat/standalone-m5.
+Keep PRs #32–#35 as unmerged stacked dependencies. Implement two permanent
+services, private PG18, explicit migrations, consistent authenticated DB/image
+backups and isolated restore rehearsal. Rotate restored command epochs and require
+explicit operator acknowledgement; never replay pre-restore commands. Use synthetic
+isolated credentials/volumes only. No TIMBERHOME access, private inventory files,
+bootstrap/import, production/proxy changes, publishing, merge or issue closure.
+Report hardware/storage and physical-device acceptance gaps honestly. Stop at M5.
+
 ## Standalone M4 scope and continuous scanner amendment
 
 The operator authorizes issues #27/#28 on feat/standalone-m4 descending from

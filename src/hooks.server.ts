@@ -8,7 +8,10 @@ import {
   elapsed,
   log,
 } from '#lib/server/logging.js';
-import { authConfig as config } from '#lib/server/standalone.js';
+import {
+  authConfig as config,
+  restorePending,
+} from '#lib/server/standalone.js';
 import { COOKIE, verifySession } from '#lib/server/auth.js';
 export const handle: Handle = async ({ event, resolve }) => {
   const start = performance.now();
@@ -28,6 +31,7 @@ export const handle: Handle = async ({ event, resolve }) => {
           error(403, 'Ungültiger Ursprung.');
         const publicPath =
           event.url.pathname === '/login' ||
+          event.url.pathname === '/healthz' ||
           [
             '/manifest.webmanifest',
             '/icon.svg',
@@ -42,6 +46,15 @@ export const handle: Handle = async ({ event, resolve }) => {
             error(401, 'Bitte anmelden.');
           redirect(303, '/login');
         }
+        if (
+          event.request.method === 'POST' &&
+          event.url.pathname === '/api/standalone/command' &&
+          restorePending()
+        )
+          error(
+            503,
+            'Wiederherstellung muss zuerst durch den Betreiber geprüft und freigegeben werden.',
+          );
         const response = await resolve(event);
         markStatus(response.status);
         response.headers.set('X-Correlation-ID', correlation);

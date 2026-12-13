@@ -1,0 +1,418 @@
+import assert from 'node:assert/strict';
+import {
+  readFile,
+  writeFile,
+  open,
+  cp,
+  appendFile,
+  unlink,
+  chown,
+  mkdir,
+  rm,
+  access,
+} from 'node:fs/promises';
+import { createHash, createHmac, randomUUID } from 'node:crypto';
+import pg from 'pg';
+import {
+  readConfig,
+  verifyBackup,
+  backup,
+  acknowledge,
+} from '../../ops/operator.mts';
+import { BackupBusy, pruneNightly } from '../../ops/backup.mts';
+import { readStatus, updateStatus } from '../../ops/backup-status.mts';
+import { Database } from '../../src/lib/server/database/database.ts';
+import { InventoryEngine } from '../../src/lib/server/inventory/engine.ts';
+import { ShoppingEngine } from '../../src/lib/server/shopping/engine.ts';
+if (process.env.GF_PG_DISPOSABLE !== '1')
+  throw Error('Disposable fixture only');
+const c = await readConfig('/run/secrets/operator.json'),
+  database = new Database(
+    `postgres://gf_app:${c.runtimePassword}@db-m5/grocyflow`,
+  ),
+  stock = new InventoryEngine(database),
+  shopping = new ShoppingEngine(database);
+const admin = new pg.Client({
+  host: 'db-m5',
+  database: 'grocyflow',
+  user: 'postgres',
+  password: c.adminPassword,
+});
+await admin.connect();
+async function fingerprints() {
+  const tables = (
+    await admin.query(
+      "SELECT tablename FROM pg_tables WHERE schemaname='gf' AND tablename<>'command_epoch' ORDER BY tablename",
+    )
+  ).rows;
+  const result: Record<string, string> = {};
+  for (const { tablename } of tables) {
+    assert.match(tablename, /^[a-z_]+$/);
+    const rows = (
+      await admin.query(
+        `SELECT row_to_json(t)::text AS value FROM gf.${tablename} t ORDER BY row_to_json(t)::text`,
+      )
+    ).rows;
+    result[tablename] = createHash('sha256')
+      .update(rows.map((r) => r.value).join('\n'))
+      .digest('hex');
+  }
+  return result;
+}
+const action = process.argv[2];
+try {
+  if (action === 'seed') {
+    const epoch = await stock.epoch(),
+      units = await database.read(
+        'SELECT id::text,code FROM gf.quantity_units',
+      ),
+      g = units.find((u) => u.code === 'g')!.id,
+      mini = (
+        await database.read(
+          "SELECT value#>>'{}' AS id FROM gf.application_settings WHERE key='scan_location_id'",
+        )
+      )[0].id;
+    const command = (action: string, payload: unknown) => ({
+      protocol: 1,
+      commandId: randomUUID(),
+      epoch,
+      action,
+      payload,
+    });
+    const typeId = String(
+      (
+        await shopping.execute(
+          command('type.create', {
+            name: 'Synthetic M5 type',
+            unitId: g,
+            minimum: '1000',
+          }),
+        )
+      ).result.id,
+    );
+    await shopping.execute(
+      command('shopping.demand', {
+        typeId,
+        typeVersion: '1',
+        entryVersion: (await shopping.list()).items.find(
+          (i) => i.type?.id === typeId,
+        )!.version,
+        amount: { numerator: '500', denominator: '1' },
+        packages: '2',
+      }),
+    );
+    const original = command('inventory.purchase', {
+      barcode: 'm5-synthetic',
+      draft: {
+        name: 'Synthetic M5 stock',
+        stockUnitId: g,
+        packageUnitId: g,
+        packageAmount: '500',
+        locationId: mini,
+        ownerConfirmed: true,
+        type: {
+          id: typeId,
+          version: (await shopping.types()).find((t) => t.id === typeId)!
+            .version,
+        },
+      },
+      locationId: mini,
+      due: { date: null, kind: 'unknown' },
+      scan: true,
+    });
+    const receipt = await stock.execute(original);
+    const batch = (await stock.batches(receipt.productId))[0];
+    await stock.execute(
+      command('inventory.consume', {
+        target: {
+          kind: 'product',
+          productId: receipt.productId,
+          amount: '100',
+          unitId: g,
+        },
+        batch: { id: batch.id, version: batch.version },
+      }),
+    );
+    await admin.query(
+      "UPDATE gf.stock_batches SET due_date='2030-01-02',date_kind='use_by',version=version+1 WHERE id=$1",
+      [batch.id],
+    );
+    const text = await shopping.execute(
+      command('shopping.text', { text: 'Synthetic free-text demand' }),
+    );
+    const entry = (await shopping.list()).items.find(
+      (i) => i.id === text.result.id,
+    )!;
+    assert.ok(entry);
+    if (entry)
+      await shopping.execute(
+        command('shopping.check', {
+          entryId: entry.id,
+          version: entry.version,
+          done: true,
+        }),
+      );
+    const image = Buffer.from(
+        'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jRZkAAAAASUVORK5CYII=',
+        'base64',
+      ),
+      sha = createHash('sha256').update(image).digest('hex'),
+      file = sha + '.png';
+    const fd = await open('/images/' + file, 'wx', 0o600);
+    await fd.writeFile(image);
+    await fd.sync();
+    await fd.close();
+    await chown('/images/' + file, 1000, 1000);
+    const dir = await open('/images', 'r');
+    await dir.sync();
+    await dir.close();
+    const im = (
+      await admin.query(
+        "INSERT INTO gf.product_images(sha256,file_key,mime,bytes,width,height,source,license,credit) VALUES($1,$2,'image/png',$3,1,1,'https://images.openfoodfacts.org/images/products/synthetic.png','CC-BY-SA-3.0','Synthetic fixture') RETURNING id",
+        [sha, file, String(image.length)],
+      )
+    ).rows[0].id;
+    await admin.query('UPDATE gf.products SET image_id=$1 WHERE id=$2', [
+      im,
+      receipt.productId,
+    ]);
+    await admin.query(
+      'INSERT INTO gf.product_profile(product_id,metadata,overrides) VALUES($1,$2,$3)',
+      [
+        receipt.productId,
+        {
+          source: 'https://world.openfoodfacts.org/product/synthetic',
+          name: { state: 'value', value: 'Synthetic OFF' },
+        },
+        { name: 'Owner synthetic override', categories: ['local:synthetic'] },
+      ],
+    );
+    await admin.query(
+      "UPDATE gf.products SET name='Owner synthetic override' WHERE id=$1",
+      [receipt.productId],
+    );
+    const evidence =
+      '{"status":"success","product":{"code":"m5-synthetic","quantity":"500 g","scans_n":123}}';
+    await admin.query(
+      "INSERT INTO gf.product_external_snapshots(product_id,provider,code,api_version,retrieved_at,response,sha256,source,license) VALUES($1,'off','m5-synthetic','3.6',now(),$2,$3,'https://world.openfoodfacts.org/product/synthetic','ODbL-1.0 / DbCL-1.0')",
+      [
+        receipt.productId,
+        evidence,
+        createHash('sha256').update(evidence).digest('hex'),
+      ],
+    );
+    const category = (
+      await admin.query(
+        "INSERT INTO gf.categories(provider,external_tag,labels) VALUES('local','local:synthetic','{}') RETURNING id",
+      )
+    ).rows[0].id;
+    await admin.query(
+      "INSERT INTO gf.product_categories(product_id,category_id,origin) VALUES($1,$2,'manual')",
+      [receipt.productId, category],
+    );
+    const cancelled = command('inventory.purchase', {
+      barcode: 'm5-synthetic',
+      barcodeVersion: '1',
+      locationId: mini,
+      due: { date: null, kind: 'unknown' },
+      scan: true,
+    });
+    await admin.query(
+      'INSERT INTO gf.command_cancellations(command_id,epoch,action) VALUES($1,$2,$3)',
+      [cancelled.commandId, epoch, cancelled.action],
+    );
+    await writeFile(
+      '/backups/seed.json',
+      JSON.stringify({
+        original,
+        cancelled,
+        epoch,
+        productId: receipt.productId,
+        mini,
+        fingerprints: await fingerprints(),
+      }),
+      { mode: 0o600 },
+    );
+    const readonly = new pg.Client({
+      host: 'db-m5',
+      database: 'grocyflow',
+      user: 'gf_archiver',
+      password: c.backupPassword,
+    });
+    await readonly.connect();
+    await assert.rejects(
+      readonly.query("UPDATE gf.products SET name='forbidden'"),
+    );
+    await readonly.end();
+    console.log('M5 synthetic seed and backup role isolation passed');
+  } else if (action === 'post-backup') {
+    const seed = JSON.parse(await readFile('/backups/seed.json', 'utf8'));
+    const command = {
+      protocol: 1,
+      commandId: randomUUID(),
+      epoch: seed.epoch,
+      action: 'inventory.purchase',
+      payload: {
+        barcode: 'm5-synthetic',
+        barcodeVersion: '1',
+        locationId: seed.mini,
+        due: { date: null, kind: 'unknown' },
+        scan: true,
+      },
+    };
+    await stock.execute(command);
+    await writeFile('/backups/post-backup.json', JSON.stringify(command));
+    console.log('Synthetic post-backup operation recorded for RPO/epoch test');
+  } else if (action === 'verify-restored') {
+    const seed = JSON.parse(await readFile('/backups/seed.json', 'utf8'));
+    assert.deepEqual(await fingerprints(), seed.fingerprints);
+    assert.notEqual(await stock.epoch(), seed.epoch);
+    await assert.rejects(stock.execute(seed.original));
+    await assert.rejects(
+      stock.execute({ ...seed.original, epoch: await stock.epoch() }),
+    );
+    await assert.rejects(stock.execute(seed.cancelled));
+    await assert.rejects(
+      stock.execute(
+        JSON.parse(await readFile('/backups/post-backup.json', 'utf8')),
+      ),
+    );
+    assert.deepEqual(await fingerprints(), seed.fingerprints);
+    const epoch = await stock.epoch(),
+      next = {
+        protocol: 1,
+        commandId: randomUUID(),
+        epoch,
+        action: 'inventory.purchase',
+        payload: {
+          barcode: 'm5-synthetic',
+          barcodeVersion: '1',
+          locationId: seed.mini,
+          due: { date: null, kind: 'unknown' },
+          scan: true,
+        },
+      };
+    await stock.execute(next);
+    await stock.execute(next);
+    assert.equal(
+      (
+        await admin.query(
+          'SELECT amount::text FROM gf.stock_totals WHERE product_id=$1',
+          [seed.productId],
+        )
+      ).rows[0].amount,
+      '900',
+    );
+    console.log(
+      'M5 restore: every table fingerprint, receipts, demand, overrides, categories, history, cancelled keys, old epochs and exact once-only new booking passed',
+    );
+  } else if (action === 'faults') {
+    const root = process.argv[3],
+      temp = '/backups/tampered';
+    await mkdir('/backups/unverified-restore');
+    await writeFile(
+      '/backups/unverified-restore/RESTORE-ACK-REQUIRED',
+      JSON.stringify({ backupId: 'incomplete', verified: false }),
+    );
+    await assert.rejects(
+      acknowledge(c, '/backups/unverified-restore', 'incomplete'),
+    );
+    const statusRoot = '/backups/status-fixture';
+    await updateStatus(statusRoot, {
+      phase: 'success',
+      lastSuccessAt: '2026-01-01T00:00:00Z',
+      lastSuccessId: 'previous',
+    });
+    await Promise.all([
+      updateStatus(statusRoot, {
+        phase: 'failed',
+        failure: 'synthetic_failure',
+      }),
+      updateStatus(statusRoot, { lastDurationMs: 42 }),
+    ]);
+    assert.equal((await readStatus(statusRoot)).lastSuccessId, 'previous');
+    assert.equal((await readStatus(statusRoot)).lastDurationMs, 42);
+    const lockedRoot = '/backups/locked-fixture';
+    await mkdir(lockedRoot + '/.backup-lock', { recursive: true });
+    await assert.rejects(backup(c, lockedRoot, '/images'), BackupBusy);
+    await access(lockedRoot + '/.backup-lock');
+    const retention = '/backups/retention-fixture',
+      archives: string[] = [];
+    for (let i = 0; i < 4; i++) {
+      const id = `2026-01-0${i + 1}T00-00-00.000Z-${randomUUID()}`,
+        path = retention + '/' + id;
+      await cp(root, path, { recursive: true });
+      const signed = JSON.parse(
+        await readFile(path + '/manifest.json', 'utf8'),
+      );
+      signed.payload.id = id;
+      signed.payload.createdAt = `2026-01-0${i + 1}T00:00:00Z`;
+      signed.payload.purpose = i === 0 ? 'maintenance' : 'nightly';
+      signed.mac = createHmac('sha256', c.backupKey!)
+        .update(JSON.stringify(signed.payload))
+        .digest('hex');
+      await writeFile(path + '/manifest.json', JSON.stringify(signed));
+      archives.push(path);
+    }
+    await pruneNightly(c, retention);
+    await access(archives[0]);
+    await assert.rejects(access(archives[1]));
+    await access(archives[2]);
+    await access(archives[3]);
+    await rm(retention, { recursive: true });
+    await cp(root, temp, { recursive: true });
+    await appendFile(temp + '/database.dump', 'corrupt');
+    await assert.rejects(verifyBackup(c, temp));
+    await cp(root, '/backups/missing', { recursive: true });
+    const m = await verifyBackup(c, root);
+    await unlink('/backups/missing/images/' + m.images[0].file_key);
+    await assert.rejects(verifyBackup(c, '/backups/missing'));
+    await cp(root, '/backups/manifest-tampered', { recursive: true });
+    const changed = JSON.parse(
+      await readFile('/backups/manifest-tampered/manifest.json', 'utf8'),
+    );
+    changed.payload.id = 'tampered';
+    await writeFile(
+      '/backups/manifest-tampered/manifest.json',
+      JSON.stringify(changed),
+    );
+    await assert.rejects(verifyBackup(c, '/backups/manifest-tampered'));
+    const image = m.images[0];
+    await appendFile('/images/' + image.file_key, 'corrupt');
+    await assert.rejects(backup(c, '/backups/corrupt-source', '/images'));
+    console.log(
+      'M5 failure injection: serialized status, preserved last success, overlap refusal, retention, corrupt dump, missing image, forged manifest and corrupt source refused',
+    );
+  } else if (action === 'hold') {
+    await admin.query('BEGIN');
+    await admin.query('SELECT pg_advisory_xact_lock(470042,hashtext($1))', [
+      process.argv[3],
+    ]);
+    console.log('locked');
+    await new Promise((r) => setTimeout(r, 2000));
+    await admin.query('COMMIT');
+  } else if (action === 'verify-shutdown') {
+    assert.equal(
+      (
+        await admin.query(
+          'SELECT count(*)::int AS n FROM gf.idempotency_records WHERE command_id=$1',
+          [process.argv[3]],
+        )
+      ).rows[0].n,
+      1,
+    );
+    const seed = JSON.parse(await readFile('/backups/seed.json', 'utf8'));
+    assert.equal(
+      (
+        await admin.query(
+          'SELECT amount::text FROM gf.stock_totals WHERE product_id=$1',
+          [seed.productId],
+        )
+      ).rows[0].amount,
+      '1400',
+    );
+  } else throw Error('Unknown fixture action');
+} finally {
+  await database.close();
+  await admin.end();
+}

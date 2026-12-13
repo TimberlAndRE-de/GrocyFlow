@@ -1,5 +1,10 @@
 # Security
 
+M5 separates runtime, read-only backup and operator credentials. Read the
+[backup integrity, secret escrow and restore interlock requirements](standalone-m5.md).
+Recovery sets contain private household data and require protected external storage.
+Only the owner performs cutover; no production action or inventory import is authorized.
+
 M4 retains authentication/origin/receipt/epoch checks for the new standalone API. Read the [M4 image, metadata and cancellation boundaries](standalone-m4.md) before evaluation. External I/O never runs in business transactions; runtime roles cannot alter audit history. No production cutover is authorized. Earlier scope statements below are historical.
 
 Standalone M3 retains the [same receipt/epoch/role boundary](standalone-m3.md)

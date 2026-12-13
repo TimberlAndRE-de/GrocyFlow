@@ -1,0 +1,300 @@
+import {
+  readFile,
+  writeFile,
+  mkdir,
+  open,
+  readdir,
+  unlink,
+  copyFile,
+  chmod,
+  chown,
+  rename,
+} from 'node:fs/promises';
+import { join, resolve, relative, isAbsolute } from 'node:path';
+import { randomBytes, randomUUID } from 'node:crypto';
+import { fileURLToPath } from 'node:url';
+import { migrate } from '../scripts/db-migrate.mts';
+import { Database } from '../src/lib/server/database/database.ts';
+import {
+  readConfig,
+  connection,
+  url,
+  client,
+  tool,
+  durable,
+  syncDirectory,
+  type Config,
+  type Image,
+} from './shared.mts';
+import { backup, verifyBackup, imageName } from './backup.mts';
+export { readConfig, backup, verifyBackup };
+export async function generateSecrets(directory: string) {
+  const root = resolve(directory),
+    cwd = resolve(process.cwd()),
+    rel = relative(cwd, root);
+  if (
+    !isAbsolute(directory) ||
+    rel === '' ||
+    (!rel.startsWith('..') && !isAbsolute(rel))
+  )
+    throw Error('Secrets must be outside the repository');
+  await mkdir(root, { mode: 0o700 });
+  const hex = () => randomBytes(32).toString('hex');
+  const c: Config = {
+    version: 1,
+    host: 'db-m5',
+    database: 'grocyflow',
+    adminPassword: hex(),
+    runtimePassword: hex(),
+    migrationPassword: hex(),
+    backupPassword: hex(),
+    backupKey: hex(),
+  };
+  await durable(join(root, 'operator.json'), JSON.stringify(c));
+  const base = { version: c.version, host: c.host, database: c.database };
+  await durable(
+    join(root, 'migration.json'),
+    JSON.stringify({ ...base, migrationPassword: c.migrationPassword }),
+  );
+  await durable(
+    join(root, 'backup.json'),
+    JSON.stringify({
+      ...base,
+      backupPassword: c.backupPassword,
+      backupKey: c.backupKey,
+    }),
+  );
+  await durable(
+    join(root, 'restore.json'),
+    JSON.stringify({
+      ...base,
+      migrationPassword: c.migrationPassword,
+      runtimePassword: c.runtimePassword,
+      backupKey: c.backupKey,
+    }),
+  );
+  await durable(join(root, 'postgres-password'), c.adminPassword!);
+  await durable(
+    join(root, 'runtime.json'),
+    JSON.stringify({
+      GF_DATABASE_URL: url(c, 'runtime'),
+      GF_IMAGE_DIR: '/data/images',
+      GROCYFLOW_PASSWORD: hex(),
+      GROCYFLOW_SESSION_SECRET: hex(),
+    }),
+  );
+  // Windows supports durable file writes but not opening directories for fsync.
+  // This exception is ONLY private secret provisioning, never backup/image publication.
+  if (process.platform !== 'win32') await syncDirectory(root);
+}
+export async function bootstrap(c: Config) {
+  for (const role of ['admin', 'runtime', 'migration', 'backup'] as const)
+    connection(c, role);
+  const p = await client(c, 'admin');
+  try {
+    if (
+      (await p.query("SELECT 1 FROM pg_namespace WHERE nspname='gf'")).rowCount
+    )
+      throw Error('Fresh cluster bootstrap only');
+    const sql = (
+      await readFile(new URL('../db/bootstrap.sql', import.meta.url), 'utf8')
+    )
+      .replace(/^\\.*$/gm, '')
+      .replaceAll(':"DBNAME"', '"grocyflow"');
+    await p.query(sql);
+    await p.query('BEGIN');
+    for (const [role, group, password] of [
+      ['gf_app', 'gf_runtime', c.runtimePassword],
+      ['gf_migrator', 'gf_migration', c.migrationPassword],
+      ['gf_archiver', 'gf_backup', c.backupPassword],
+    ]) {
+      // Fixed role identifiers and validated generated hexadecimal secrets only.
+      await p.query(
+        `CREATE ROLE ${role} LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION PASSWORD '${password}'`,
+      );
+      await p.query(`GRANT ${group} TO ${role}`);
+    }
+    await p.query('COMMIT');
+  } catch (e) {
+    await p.query('ROLLBACK').catch(() => {});
+    throw e;
+  } finally {
+    await p.end();
+  }
+}
+export async function migrateExplicit(c: Config) {
+  await migrate(url(c, 'migration'));
+}
+export async function restore(c: Config, root: string, imagesRoot: string) {
+  const started = performance.now(),
+    manifest = await verifyBackup(c, root);
+  const p = await client(c, 'migration');
+  const epoch = randomUUID();
+  try {
+    const used = await p.query(
+      "SELECT count(*)::int AS n FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace WHERE n.nspname IN ('gf','public') AND c.relkind IN ('r','p','v','m','S','f')",
+    );
+    if (used.rows[0].n !== 0)
+      throw Error('Restore requires an empty destination database');
+    await mkdir(imagesRoot, { recursive: true, mode: 0o700 });
+    if ((await readdir(imagesRoot)).length)
+      throw Error('Restore requires an empty destination image volume');
+    await durable(
+      join(imagesRoot, 'RESTORE-ACK-REQUIRED'),
+      JSON.stringify({
+        backupId: manifest.id,
+        epoch,
+        restoredAt: new Date().toISOString(),
+        verified: false,
+      }),
+    );
+    for (const image of manifest.images) {
+      const name = imageName(image),
+        target = join(imagesRoot, name);
+      await copyFile(join(root, 'images', name), target);
+      await chmod(target, 0o600);
+      if (process.getuid?.() === 0) await chown(target, 1000, 1000);
+      const fd = await open(target, 'r');
+      await fd.sync();
+      await fd.close();
+    }
+    if (process.getuid?.() === 0) await chown(imagesRoot, 1000, 1000);
+    await syncDirectory(imagesRoot);
+    if (
+      !(await p.query("SELECT 1 FROM pg_namespace WHERE nspname='gf'")).rowCount
+    )
+      throw Error('Explicit empty-cluster bootstrap required');
+    const toc = join('/tmp', `gf-restore-${randomUUID()}.list`);
+    try {
+      await tool(c, 'migration', 'pg_restore', [
+        '--list',
+        '--file=' + toc,
+        join(root, 'database.dump'),
+      ]);
+      const list = (await readFile(toc, 'utf8'))
+        .split('\n')
+        .filter((line) => !/^\d+;.* SCHEMA - gf /.test(line))
+        .join('\n');
+      await writeFile(toc, list, { mode: 0o600 });
+      await tool(c, 'migration', 'pg_restore', [
+        '--dbname',
+        c.database,
+        '--role=gf_migration',
+        '--single-transaction',
+        '--exit-on-error',
+        '--no-owner',
+        '--use-list=' + toc,
+        join(root, 'database.dump'),
+      ]);
+    } finally {
+      await unlink(toc).catch(() => {});
+    }
+    await p.query('SET ROLE gf_migration');
+    await p.query('BEGIN');
+    await p.query('UPDATE gf.command_epoch SET active=false WHERE active');
+    await p.query(
+      'INSERT INTO gf.command_epoch(epoch,active) VALUES($1,true)',
+      [epoch],
+    );
+    await p.query('COMMIT');
+    const actual = (
+      await p.query<Image>(
+        'SELECT sha256,file_key,bytes::text FROM gf.product_images ORDER BY sha256',
+      )
+    ).rows;
+    if (JSON.stringify(actual) !== JSON.stringify(manifest.images))
+      throw Error('Restored image references differ');
+    if (
+      (
+        await p.query(
+          'SELECT 1 FROM gf.stock_batches b WHERE b.remaining<>(SELECT coalesce(sum(delta),0) FROM gf.inventory_movements m WHERE m.batch_id=b.id) LIMIT 1',
+        )
+      ).rowCount
+    )
+      throw Error('Restored inventory invariant failed');
+    const runtime = new Database(url(c, 'runtime'));
+    try {
+      if (!(await runtime.ready()))
+        throw Error('Restored schema/roles/durability unavailable');
+    } finally {
+      await runtime.close();
+    }
+    // A crash/failure before all checks must never leave an acknowledgeable gate.
+    const verifiedMarker = join(
+      imagesRoot,
+      '.restore-verified-' + randomUUID(),
+    );
+    await durable(
+      verifiedMarker,
+      JSON.stringify({
+        backupId: manifest.id,
+        epoch,
+        restoredAt: new Date().toISOString(),
+        verified: true,
+      }),
+    );
+    await rename(verifiedMarker, join(imagesRoot, 'RESTORE-ACK-REQUIRED'));
+    await syncDirectory(imagesRoot);
+    return {
+      backupId: manifest.id,
+      epoch,
+      elapsedMs: performance.now() - started,
+      accepted: false,
+    };
+  } finally {
+    await p.end();
+  }
+}
+export async function acknowledge(
+  c: Config,
+  imagesRoot: string,
+  backupId: string,
+) {
+  const marker = join(imagesRoot, 'RESTORE-ACK-REQUIRED'),
+    gate = JSON.parse(await readFile(marker, 'utf8'));
+  if (gate.backupId !== backupId || gate.verified !== true)
+    throw Error('Backup acknowledgement mismatch');
+  const p = await client(c, 'migration');
+  try {
+    if (
+      (await p.query('SELECT epoch::text FROM gf.command_epoch WHERE active'))
+        .rows[0]?.epoch !== gate.epoch
+    )
+      throw Error('Epoch acknowledgement mismatch');
+    await unlink(marker);
+    await syncDirectory(imagesRoot);
+  } finally {
+    await p.end();
+  }
+}
+if (process.argv[1] === fileURLToPath(import.meta.url)) {
+  try {
+    const [action, ...args] = process.argv.slice(2);
+    if (action === 'secrets') {
+      await generateSecrets(args[0]);
+      console.log('Private evaluation secrets created; no values logged.');
+    } else {
+      const c = await readConfig(
+        process.env.GF_OPERATOR_CONFIG_FILE || '/run/secrets/operator.json',
+      );
+      let result: unknown;
+      if (action === 'bootstrap') await bootstrap(c);
+      else if (action === 'migrate') await migrateExplicit(c);
+      else if (action === 'backup')
+        result = await backup(c, '/backups', '/images');
+      else if (action === 'verify')
+        result = { id: (await verifyBackup(c, args[0])).id, verified: true };
+      else if (action === 'restore' && args[1] === '--fresh')
+        result = await restore(c, args[0], '/images');
+      else if (action === 'ack' && args[1] === '--accept-restored-state')
+        await acknowledge(c, '/images', args[0]);
+      else throw Error('Explicit operator action required');
+      console.log(JSON.stringify({ action, result, completed: true }));
+    }
+  } catch {
+    console.error(
+      'Operator action failed. Preserve partial evidence; inspect the runbook. No automatic retry or acceptance.',
+    );
+    process.exitCode = 1;
+  }
+}

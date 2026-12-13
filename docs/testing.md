@@ -1,5 +1,13 @@
 # Automatisierte Tests und lokale Ergebnisse
 
+M5 adds `npm run check:ops`, `npm run test:m5` and 13 Berlin scheduling tests.
+The disposable rehearsal covers a live consistent DB/image snapshot, all-table
+fingerprints, rotated epochs, blocked restored writes, explicit acknowledgement,
+corruption/overlap/retention failures and graceful in-flight shutdown. See
+[the M5 runbook and acceptance boundaries](standalone-m5.md). Generated evidence
+is `test-results/standalone-m5-restore.json`; CI runs the same fixture and scans
+both application and short-lived operator images. Historical results below remain dated.
+
 Standalone M4 adds synthetic PostgreSQL/HTTP/camera-browser coverage and separate RC3 reference regressions. Commands, acceptance criteria, platform limitations and generated performance reports are described in [M4](standalone-m4.md). Actual phone acceptance and TIMBERHOME latency remain separate gates. Earlier version counts below are historical.
 
 Current RC2 results: **255 unit/fault tests, 32 browser cases, 7 actual-API recovery/maintenance checks, 19 retained application checks and 16 RC2 application checks**, successful CI/Trivy/CodeQL and anonymous image/runtime verification. See [final evidence](v0.3.0-rc.2.md). Earlier dated results below remain historical.

@@ -1,5 +1,10 @@
 # Architecture
 
+M5 adds the [deployment and consistent recovery contract](standalone-m5.md):
+two permanent services, explicit migrations, exported PostgreSQL snapshots with
+immutable referenced images, authenticated atomic backup sets and restored-epoch
+acknowledgement. No business schema or booking semantics change.
+
 The current [M4 contract](standalone-m4.md) adds prepared OFF evidence, content-addressed images, atomic first-purchase/type selection and the standalone HTTP/mobile runtime. It supersedes the earlier milestone runtime boundaries below; historical RC3 uses a separate compile-time reference build.
 
 The [standalone M3 contract](standalone-m3.md) extends the same atomic executor

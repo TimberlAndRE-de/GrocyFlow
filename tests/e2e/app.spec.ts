@@ -93,6 +93,9 @@ test('PWA speichert keine privaten Daten und zeigt offline eine Hinweisseite', a
     await navigator.serviceWorker.ready;
   });
   await page.reload();
+  await expect
+    .poll(() => page.evaluate(() => !!navigator.serviceWorker.controller))
+    .toBe(true);
   const cached = await page.evaluate(async () => {
     const result: string[] = [];
     for (const name of await caches.keys())
@@ -113,7 +116,8 @@ test('PWA speichert keine privaten Daten und zeigt offline eine Hinweisseite', a
     ),
   ).toBe(true);
   await context.setOffline(true);
-  await page.goto('/');
+  await page.waitForFunction(() => !navigator.onLine);
+  await page.goto('/?offline-check=1');
   await expect(
     page.getByRole('heading', { name: 'Du bist offline.' }),
   ).toBeVisible();
