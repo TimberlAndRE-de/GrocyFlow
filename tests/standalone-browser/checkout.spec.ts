@@ -92,6 +92,8 @@ test.beforeEach(async ({ page }) => {
 test('v041 floating scan actions, product menu and separate OFF popup are accessible', async ({
   page,
 }) => {
+  if (test.info().project.name === 'mobile')
+    await page.setViewportSize({ width: 320, height: 740 });
   const plus = page.getByRole('button', { name: 'Einlagern', exact: true }),
     minus = page.getByRole('button', { name: 'Verbrauchen', exact: true });
   const a = await plus.boundingBox(),

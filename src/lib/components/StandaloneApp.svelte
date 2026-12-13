@@ -1139,7 +1139,7 @@
                     ><MoreVertical /></summary
                   >
                   <div
-                    class="surface absolute right-0 z-20 mt-2 flex w-60 max-w-[75vw] flex-col rounded-xl border p-2 shadow-xl"
+                    class="surface absolute right-0 z-20 mt-2 flex w-52 max-w-[calc(100vw-8rem)] flex-col rounded-xl border p-2 shadow-xl"
                   >
                     <button
                       class="min-h-12 rounded-lg px-3 text-left"
