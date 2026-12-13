@@ -432,7 +432,7 @@
     }
   }
   async function scan(code: string) {
-    if (busy || refs.length || clarify) return;
+    if (busy || refs.length || clarify || edit || offProduct) return;
     busy = true;
     failed = false;
     started = performance.now();
@@ -1030,7 +1030,7 @@
       </div>
       <p aria-live="polite">Zuletzt: {last || '–'}</p>
       <ContinuousScanner
-        accepting={!busy && !refs.length && !clarify}
+        accepting={!busy && !refs.length && !clarify && !edit && !offProduct}
         onscan={scan}
         {feedback}
       />
@@ -1052,211 +1052,220 @@
         onclick={() => openScan('consume')}><Minus size={28} /></button
       >
     </div>{/if}
-  <div
-    role="tablist"
-    aria-label="Ansichten"
-    class="mb-4 grid grid-cols-3 gap-1"
-  >
-    {#each [['stock', 'Bestand'], ['due', 'Fälligkeit'], ['shopping', 'Einkauf']] as [key, title] (key)}<button
-        role="tab"
-        aria-selected={tab === key}
-        class="min-h-12 rounded-lg border font-semibold"
-        class:bg-emerald-700={tab === key}
-        class:text-white={tab === key}
-        onclick={() => (tab = key as typeof tab)}
-        onkeydown={(e) => {
-          if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
-            e.preventDefault();
-            const tabs = ['stock', 'due', 'shopping'] as const;
-            tab =
-              tabs[(tabs.indexOf(tab) + (e.key === 'ArrowRight' ? 1 : 2)) % 3];
-            (
-              e.currentTarget.parentElement?.children[
-                tabs.indexOf(tab)
-              ] as HTMLElement
-            )?.focus();
-          }
-        }}>{title}</button
-      >{/each}
-  </div>
-  {#if tab !== 'shopping'}<div class="mb-4 grid gap-2 sm:grid-cols-3">
-      <label
-        >Suche<input
-          bind:value={search}
-          placeholder="Produkt oder Produktart"
-        /></label
-      ><label
-        >Kategorie<select bind:value={category}
-          ><option value="">Alle Kategorien</option
-          >{#each [...new Set(categories.map((c) => c.tag))].sort() as tag (tag)}<option
-              value={tag}>{tag}</option
-            >{/each}</select
-        ></label
-      ><label
-        >Sortierung<select
-          bind:value={sort}
-          onchange={() => localStorage.setItem('grocyflow-stock-sort', sort)}
-          ><option value="name-asc">Name A–Z</option><option value="name-desc"
-            >Name Z–A</option
-          ><option value="date-asc">Frühestes Datum</option><option
-            value="date-desc">Spätestes Datum</option
-          ></select
-        ></label
-      >
-    </div>{/if}
-  {#key tab}<div
-      role="tabpanel"
-      aria-label={tab === 'stock'
-        ? 'Bestand'
-        : tab === 'due'
-          ? 'Fälligkeit'
-          : 'Einkauf'}
-      in:fly={{ x: reduced ? 0 : 12, duration: reduced ? 0 : 150 }}
+  <div class:pr-20={!scanning}>
+    <div
+      role="tablist"
+      aria-label="Ansichten"
+      class="mb-4 grid grid-cols-3 gap-1"
     >
-      {#if tab === 'stock'}
-        {#each sorted as p (p.id)}<article class="surface mb-3 p-4">
-            <div class="flex gap-3">
-              <ProductImage hash={p.image} name={p.name} />
-              <div class="min-w-0 flex-1">
-                <h2 class="font-bold">{p.name}</h2>
-                <p>{String(p.amount).replace('.', ',')} {p.unit}</p>
-                {#if p.type_name}<p class="muted">
-                    Produktart: {p.type_name}
-                  </p>{/if}
-                <p class="muted">
-                  {firstDate(p.id)
-                    ? `Frühestes Datum: ${firstDate(p.id)}`
-                    : 'Ohne Datum'}
-                </p>
-              </div>
-              <details class="relative shrink-0">
-                <summary
-                  class="icon-button list-none"
-                  aria-label={`Produktaktionen für ${p.name}`}
-                  ><MoreVertical /></summary
-                >
-                <div
-                  class="surface absolute right-0 z-20 mt-2 flex w-60 max-w-[75vw] flex-col rounded-xl border p-2 shadow-xl"
-                >
-                  <button
-                    class="min-h-12 rounded-lg px-3 text-left"
-                    onclick={() => openEdit('type', p)}
-                    >Produktart zuordnen</button
-                  >
-                  <button
-                    class="min-h-12 rounded-lg px-3 text-left"
-                    onclick={() => openEdit('profile', p)}
-                    >Produkt bearbeiten</button
-                  >
-                  <button
-                    class="min-h-12 rounded-lg px-3 text-left"
-                    disabled={!!refs.length}
-                    onclick={() => refreshOff(p)}
-                    >OFF-Daten aktualisieren</button
-                  >
-                  <button
-                    class="min-h-12 rounded-lg px-3 text-left"
-                    onclick={() => (offProduct = p)}>OFF-Daten einsehen</button
-                  >
-                </div>
-              </details>
-            </div>
-            <details class="mt-3">
-              <summary class="min-h-11">Chargen und Produkt</summary
-              >{#each batches.filter((b) => b.product_id === p.id) as b (b.id)}<div
-                  class="my-2 rounded-lg border p-3"
-                >
-                  <p>
-                    {String(b.remaining).replace('.', ',')}
-                    {p.unit} · {b.location}
-                  </p>
-                  <p>
-                    {b.due_date ?? 'Ohne Datum'} · {b.date_kind === 'use_by'
-                      ? 'Verbrauchsdatum'
-                      : b.date_kind === 'best_before'
-                        ? 'Mindesthaltbarkeit'
-                        : 'Datum unbekannt'}
-                  </p>
-                  <button
-                    class="mr-3 inline-flex h-12 w-12 items-center justify-center rounded-full bg-emerald-700 font-semibold text-white"
-                    aria-label={`MHD bearbeiten, Charge ${b.id}`}
-                    onclick={() => openEdit('batch', p, b)}>MHD</button
-                  ><button
-                    class="inline-flex h-12 w-12 items-center justify-center rounded-full bg-red-700 text-white disabled:opacity-50"
-                    aria-label={`Charge ${b.id} vollständig verbrauchen`}
-                    disabled={!!refs.length || consumingBatches.has(b.id)}
-                    onclick={() => consumeBatch(p, b)}><Minus /></button
-                  >
-                </div>{/each}
-            </details>
-          </article>{/each}
-      {:else if tab === 'due'}
-        {#each dueGroups as group (group.title)}<section class="mb-5">
-            <h2 class="mb-2 text-lg font-bold">{group.title}</h2>
-            {#each group.items as b (b.id)}{@const p = products.find(
-                (p) => p.id === b.product_id,
-              )!}
-              <article class="surface mb-2 flex gap-3 p-3">
-                <ProductImage hash={p.image} name={p.name} />
-                <div>
-                  <h3 class="font-bold">{p.name}</h3>
-                  <p>
-                    {String(b.remaining).replace('.', ',')}
-                    {p.unit} · {b.location}
-                  </p>
-                  <p>
-                    {b.due_date} · {b.date_kind === 'use_by'
-                      ? 'Verbrauchsdatum'
-                      : 'Mindesthaltbarkeit'} · {days(b.due_date!)} Tage
-                  </p>
-                  <button
-                    class="min-h-11 underline"
-                    onclick={() => openEdit('batch', p, b)}
-                    >Datum bearbeiten</button
-                  >
-                </div>
-              </article>{:else}<p class="muted">Keine Chargen</p>{/each}
-          </section>{/each}
-      {:else}
-        <div class="mb-3 flex flex-wrap gap-2">
-          <Button onclick={() => openEdit('demand')}>Bedarf ergänzen</Button
-          ><Button onclick={() => openEdit('free')}>Freitext</Button><button
-            class="min-h-12 px-2 underline"
-            onclick={() => openEdit('type')}>Produktarten / Minimum</button
-          ><button
-            class="min-h-12 px-2 underline"
-            onclick={() => openEdit('rule')}>Bestätigte Zuordnungsregel</button
-          >
-        </div>
-        {#each shopping.reviewTypes as t (t.id)}<p class="notice" role="alert">
-            {t.name}: Mengenumrechnung prüfen.
-          </p>{/each}
-        {#each [...shopping.items].sort((a, b) => Number(desired[a.id] ?? a.done) - Number(desired[b.id] ?? b.done)) as item (item.id)}<label
-            class="surface mb-2 flex min-h-16 items-center gap-3 p-3"
-            ><input
-              class="!m-0 !w-6"
-              type="checkbox"
-              checked={desired[item.id] ?? item.done}
-              disabled={!!refs.length}
-              onchange={(e) => void check(item.id, e.currentTarget.checked)}
-            /><span
-              ><strong>{item.text ?? item.type?.name}</strong
-              >{#if item.type}<span class="muted block"
-                  >Automatisch: {display(item.type.automatic)} · zusätzlich: {display(
-                    item.manual,
-                  )}
-                  {item.type.unit.name} · {item.packages} Packungswünsche</span
-                >{/if}</span
-            ></label
-          >{/each}
-        <Button
-          disabled={checkboxRunning ||
-            !!refs.length ||
-            !shopping.items.some((i) => i.done)}
-          onclick={finish}>Einkauf abschließen</Button
+      {#each [['stock', 'Bestand'], ['due', 'Fälligkeit'], ['shopping', 'Einkauf']] as [key, title] (key)}<button
+          role="tab"
+          aria-selected={tab === key}
+          class="min-h-12 rounded-lg border text-sm font-semibold sm:text-base"
+          class:bg-emerald-700={tab === key}
+          class:text-white={tab === key}
+          onclick={() => (tab = key as typeof tab)}
+          onkeydown={(e) => {
+            if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
+              e.preventDefault();
+              const tabs = ['stock', 'due', 'shopping'] as const;
+              tab =
+                tabs[
+                  (tabs.indexOf(tab) + (e.key === 'ArrowRight' ? 1 : 2)) % 3
+                ];
+              (
+                e.currentTarget.parentElement?.children[
+                  tabs.indexOf(tab)
+                ] as HTMLElement
+              )?.focus();
+            }
+          }}>{title}</button
+        >{/each}
+    </div>
+    {#if tab !== 'shopping'}<div class="mb-4 grid gap-2 sm:grid-cols-3">
+        <label
+          >Suche<input
+            bind:value={search}
+            placeholder="Produkt oder Produktart"
+          /></label
+        ><label
+          >Kategorie<select bind:value={category}
+            ><option value="">Alle Kategorien</option
+            >{#each [...new Set(categories.map((c) => c.tag))].sort() as tag (tag)}<option
+                value={tag}>{tag}</option
+              >{/each}</select
+          ></label
+        ><label
+          >Sortierung<select
+            bind:value={sort}
+            onchange={() => localStorage.setItem('grocyflow-stock-sort', sort)}
+            ><option value="name-asc">Name A–Z</option><option value="name-desc"
+              >Name Z–A</option
+            ><option value="date-asc">Frühestes Datum</option><option
+              value="date-desc">Spätestes Datum</option
+            ></select
+          ></label
         >
-      {/if}
-    </div>{/key}
+      </div>{/if}
+    {#key tab}<div
+        role="tabpanel"
+        aria-label={tab === 'stock'
+          ? 'Bestand'
+          : tab === 'due'
+            ? 'Fälligkeit'
+            : 'Einkauf'}
+        in:fly={{ x: reduced ? 0 : 12, duration: reduced ? 0 : 150 }}
+      >
+        {#if tab === 'stock'}
+          {#each sorted as p (p.id)}<article class="surface mb-3 p-4">
+              <div class="flex gap-3">
+                <ProductImage hash={p.image} name={p.name} />
+                <div class="min-w-0 flex-1">
+                  <h2 class="break-words font-bold">{p.name}</h2>
+                  <p>{String(p.amount).replace('.', ',')} {p.unit}</p>
+                  {#if p.type_name}<p class="muted">
+                      Produktart: {p.type_name}
+                    </p>{/if}
+                  <p class="muted">
+                    {firstDate(p.id)
+                      ? `Frühestes Datum: ${firstDate(p.id)}`
+                      : 'Ohne Datum'}
+                  </p>
+                </div>
+                <details class="relative shrink-0">
+                  <summary
+                    class="icon-button list-none"
+                    aria-label={`Produktaktionen für ${p.name}`}
+                    ><MoreVertical /></summary
+                  >
+                  <div
+                    class="surface absolute right-0 z-20 mt-2 flex w-60 max-w-[75vw] flex-col rounded-xl border p-2 shadow-xl"
+                  >
+                    <button
+                      class="min-h-12 rounded-lg px-3 text-left"
+                      onclick={() => openEdit('type', p)}
+                      >Produktart zuordnen</button
+                    >
+                    <button
+                      class="min-h-12 rounded-lg px-3 text-left"
+                      onclick={() => openEdit('profile', p)}
+                      >Produkt bearbeiten</button
+                    >
+                    <button
+                      class="min-h-12 rounded-lg px-3 text-left"
+                      disabled={!!refs.length}
+                      onclick={() => refreshOff(p)}
+                      >OFF-Daten aktualisieren</button
+                    >
+                    <button
+                      class="min-h-12 rounded-lg px-3 text-left"
+                      onclick={() => (offProduct = p)}
+                      >OFF-Daten einsehen</button
+                    >
+                  </div>
+                </details>
+              </div>
+              <details class="mt-3">
+                <summary class="min-h-11">Chargen und Produkt</summary
+                >{#each batches.filter((b) => b.product_id === p.id) as b (b.id)}<div
+                    class="my-2 rounded-lg border p-3"
+                  >
+                    <p>
+                      {String(b.remaining).replace('.', ',')}
+                      {p.unit} · {b.location}
+                    </p>
+                    <p>
+                      {b.due_date ?? 'Ohne Datum'} · {b.date_kind === 'use_by'
+                        ? 'Verbrauchsdatum'
+                        : b.date_kind === 'best_before'
+                          ? 'Mindesthaltbarkeit'
+                          : 'Datum unbekannt'}
+                    </p>
+                    <button
+                      class="mr-3 inline-flex h-12 w-12 items-center justify-center rounded-full bg-emerald-700 font-semibold text-white"
+                      aria-label={`MHD bearbeiten, Charge ${b.id}`}
+                      onclick={() => openEdit('batch', p, b)}>MHD</button
+                    ><button
+                      class="inline-flex h-12 w-12 items-center justify-center rounded-full bg-red-700 text-white disabled:opacity-50"
+                      aria-label={`Charge ${b.id} vollständig verbrauchen`}
+                      disabled={!!refs.length || consumingBatches.has(b.id)}
+                      onclick={() => consumeBatch(p, b)}><Minus /></button
+                    >
+                  </div>{/each}
+              </details>
+            </article>{/each}
+        {:else if tab === 'due'}
+          {#each dueGroups as group (group.title)}<section class="mb-5">
+              <h2 class="mb-2 text-lg font-bold">{group.title}</h2>
+              {#each group.items as b (b.id)}{@const p = products.find(
+                  (p) => p.id === b.product_id,
+                )!}
+                <article class="surface mb-2 flex gap-3 p-3">
+                  <ProductImage hash={p.image} name={p.name} />
+                  <div>
+                    <h3 class="font-bold">{p.name}</h3>
+                    <p>
+                      {String(b.remaining).replace('.', ',')}
+                      {p.unit} · {b.location}
+                    </p>
+                    <p>
+                      {b.due_date} · {b.date_kind === 'use_by'
+                        ? 'Verbrauchsdatum'
+                        : 'Mindesthaltbarkeit'} · {days(b.due_date!)} Tage
+                    </p>
+                    <button
+                      class="min-h-11 underline"
+                      onclick={() => openEdit('batch', p, b)}
+                      >Datum bearbeiten</button
+                    >
+                  </div>
+                </article>{:else}<p class="muted">Keine Chargen</p>{/each}
+            </section>{/each}
+        {:else}
+          <div class="mb-3 flex flex-wrap gap-2">
+            <Button onclick={() => openEdit('demand')}>Bedarf ergänzen</Button
+            ><Button onclick={() => openEdit('free')}>Freitext</Button><button
+              class="min-h-12 px-2 underline"
+              onclick={() => openEdit('type')}>Produktarten / Minimum</button
+            ><button
+              class="min-h-12 px-2 underline"
+              onclick={() => openEdit('rule')}
+              >Bestätigte Zuordnungsregel</button
+            >
+          </div>
+          {#each shopping.reviewTypes as t (t.id)}<p
+              class="notice"
+              role="alert"
+            >
+              {t.name}: Mengenumrechnung prüfen.
+            </p>{/each}
+          {#each [...shopping.items].sort((a, b) => Number(desired[a.id] ?? a.done) - Number(desired[b.id] ?? b.done)) as item (item.id)}<label
+              class="surface mb-2 flex min-h-16 items-center gap-3 p-3"
+              ><input
+                class="!m-0 !w-6"
+                type="checkbox"
+                checked={desired[item.id] ?? item.done}
+                disabled={!!refs.length}
+                onchange={(e) => void check(item.id, e.currentTarget.checked)}
+              /><span
+                ><strong>{item.text ?? item.type?.name}</strong
+                >{#if item.type}<span class="muted block"
+                    >Automatisch: {display(item.type.automatic)} · zusätzlich: {display(
+                      item.manual,
+                    )}
+                    {item.type.unit.name} · {item.packages} Packungswünsche</span
+                  >{/if}</span
+              ></label
+            >{/each}
+          <Button
+            disabled={checkboxRunning ||
+              !!refs.length ||
+              !shopping.items.some((i) => i.done)}
+            onclick={finish}>Einkauf abschließen</Button
+          >
+        {/if}
+      </div>{/key}
+  </div>
 </main>
 <Modal open={!!clarify} title="Produkt klären" busy={true}
   ><form

@@ -113,6 +113,15 @@ test('v041 floating scan actions, product menu and separate OFF popup are access
     .click();
   await expect(card.getByText('Zutaten', { exact: true })).toHaveCount(0);
   await card.getByLabel('Produktaktionen für Browser second product').focus();
+  const menuBox = await card
+    .getByLabel('Produktaktionen für Browser second product')
+    .boundingBox();
+  expect(menuBox!.x + menuBox!.width).toBeLessThanOrEqual(a!.x);
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= innerWidth,
+    ),
+  ).toBe(true);
   await page.keyboard.press('Enter');
   await card
     .getByRole('button', { name: 'OFF-Daten einsehen', exact: true })
