@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.4.2 — Unreleased draft
+## 0.4.2 — 2026-12-13
 
 - #45: visible type minimum/aggregate, direct versioned edit and optional atomic
   initial minimum for new types; separate compact type/rule management from stock.
@@ -10,7 +10,8 @@
   suggestions, optional empty fallback, original evidence and manual overrides kept.
 - #48: concise exact shopping totals and short units, separate package requests,
   subtle origin, optional breakdown and clear checked state; no demand logic changes.
-- App-only draft: no schema/backup/config/dependency migration or image publication.
+- App-only release: no schema/backup/config/dependency migration. PostgreSQL and
+  operator remain at their existing immutable 0.4.0 references.
 
 ## 0.4.1 — 2026-12-13
 

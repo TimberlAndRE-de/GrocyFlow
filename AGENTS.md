@@ -1,10 +1,12 @@
 # Agent instructions
 
-## v0.4.2 draft scope
+## Official v0.4.2 app-only release authorization
 
-The current owner assignment authorizes #45–#48 only, based on released v0.4.1
-and current develop. Create one draft PR against develop; no merge, tag, release,
-image publication, issue closure or TIMBERHOME access. Preserve schema 4, manifest 1,
+The owner approved PR #49 at 679bee5074a44494da49a4c4431ff786d0bcb0b1.
+Finalize release documentation and app-only publishing gates, merge through develop
+and a release PR to main, then publish v0.4.2 and its immutable AMD64 app image.
+Keep PostgreSQL/operator at their existing 0.4.0 digests and #42/#45–#48 open until
+productive acceptance. No TIMBERHOME access or household import. Preserve schema 4, manifest 1,
 all data/secrets/receipts and existing exact transaction/quantity semantics.
 App-only update; no structural Compose/env change, new services or dependencies.
 Use disposable synthetic test environments only. Keep #42 open for production retest.
