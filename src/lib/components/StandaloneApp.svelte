@@ -89,9 +89,14 @@
     const clarifying = !!clarify;
     if (scanning)
       requestAnimationFrame(() => {
-        (clarifying ? clarificationElement : scannerSection)
-          ?.querySelector('input')
-          ?.focus();
+        if (clarifying) clarificationElement?.querySelector('input')?.focus();
+        else {
+          (scannerSection?.querySelector('h2') as HTMLElement | null)?.focus({
+            preventScroll: true,
+          });
+          const dialog = scannerSection?.closest('[role="dialog"]');
+          if (dialog) dialog.scrollTop = 0;
+        }
       });
   });
   let scanOpener: HTMLElement | null = null;
@@ -1449,7 +1454,7 @@
   restoreFocus={restoreScanFocus}
   ><section bind:this={scannerSection} class="space-y-3">
     <div class="flex items-center justify-between">
-      <h2 class="font-semibold">
+      <h2 class="font-semibold" tabindex="-1">
         {mode === 'purchase' ? 'Einlagern' : 'Verbrauchen'} · {count} bestätigte Scans
       </h2>
       <button

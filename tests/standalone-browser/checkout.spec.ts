@@ -103,6 +103,7 @@ test('v042 modal scanner opens at scroll position, traps focus, releases camera 
     await opener.click();
     const dialog = page.getByRole('dialog', { name, exact: true });
     await expect(dialog).toBeVisible();
+    await expect(dialog.getByLabel('Barcode eingeben')).not.toBeFocused();
     const box = await dialog.boundingBox();
     expect(box!.y).toBeGreaterThanOrEqual(0);
     expect(box!.y + box!.height).toBeLessThanOrEqual(
@@ -115,6 +116,9 @@ test('v042 modal scanner opens at scroll position, traps focus, releases camera 
     ).toBe(true);
     await page.mouse.wheel(0, 500);
     expect(await page.evaluate(() => window.scrollY)).toBe(scroll);
+    await dialog.evaluate((el) => {
+      el.scrollTop = 0;
+    });
     await page.screenshot({
       path: `test-results/v042-scanner-${test.info().project.name}-${name === 'Einlagern' ? 'purchase' : 'consume'}.png`,
     });
@@ -233,6 +237,60 @@ test('v042 shopping view uses clear quantities and separates management', async 
     path: `test-results/v042-shopping-${test.info().project.name}-dark.png`,
     fullPage: true,
   });
+});
+
+test('v042 management creates and edits a type with no stock and reloads the selected minimum', async ({
+  page,
+}) => {
+  const name = 'Browser empty type ' + test.info().project.name;
+  await page.getByRole('button', { name: 'Produktarten verwalten' }).click();
+  await page
+    .getByRole('dialog')
+    .getByRole('button', { name: 'Neue Produktart', exact: true })
+    .click();
+  let dialog = page.getByRole('dialog');
+  await expect(dialog).toHaveCount(1);
+  await dialog.getByLabel('Name', { exact: true }).fill(name);
+  await dialog
+    .getByLabel('Einheit', { exact: true })
+    .selectOption({ label: 'Milliliter' });
+  await dialog.getByLabel(/^Mindestbestand/).fill('300');
+  await dialog.getByRole('button', { name: 'Speichern', exact: true }).click();
+  await expect(dialog).toHaveCount(0);
+  await page.getByRole('button', { name: 'Produktarten verwalten' }).click();
+  dialog = page.getByRole('dialog');
+  const row = dialog
+    .locator('section')
+    .filter({ has: page.getByRole('heading', { name, exact: true }) });
+  await expect(row).toContainText('Bestand: 0 ml');
+  await expect(row).toContainText('Mindestbestand: 300 ml');
+  await row
+    .getByRole('button', {
+      name: 'Mindestbestand bearbeiten: ' + name,
+      exact: true,
+    })
+    .click();
+  dialog = page.getByRole('dialog', {
+    name: 'Mindestbestand bearbeiten',
+    exact: true,
+  });
+  const selector = dialog.getByLabel(/^Produktart/);
+  const chosen = await selector.inputValue();
+  const other = await selector
+    .locator('option')
+    .evaluateAll(
+      (options, chosen) =>
+        options
+          .map((o) => (o as HTMLOptionElement).value)
+          .find((v) => v && v !== chosen),
+      chosen,
+    );
+  await selector.selectOption(other!);
+  await selector.selectOption(chosen);
+  await expect(dialog.getByLabel(/^Mindestbestand in/)).toHaveValue('300');
+  await dialog.getByLabel(/^Mindestbestand in/).fill('0');
+  await dialog.getByRole('button', { name: 'Speichern', exact: true }).click();
+  await expect(dialog).toHaveCount(0);
 });
 
 test('v041 floating scan actions, product menu and separate OFF popup are accessible', async ({
