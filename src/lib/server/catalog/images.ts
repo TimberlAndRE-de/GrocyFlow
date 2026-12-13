@@ -1,0 +1,124 @@
+import sharp from 'sharp';
+import { createHash, randomUUID } from 'node:crypto';
+import { mkdir, open, rename, readFile, unlink } from 'node:fs/promises';
+import { join, resolve } from 'node:path';
+import { boundedBody } from './off.ts';
+export type StoredImage = {
+  sha256: string;
+  file_key: string;
+  mime: 'image/webp';
+  bytes: string;
+  width: number;
+  height: number;
+  source: string;
+  license: string;
+  credit: string;
+};
+export class ImageStore {
+  readonly root: string;
+  private request: typeof fetch;
+  private inFlight = 0;
+  constructor(root: string, request: typeof fetch = fetch) {
+    this.root = resolve(root);
+    this.request = request;
+  }
+  async prepare(source: string): Promise<StoredImage> {
+    if (this.inFlight >= 2) throw new Error('Bildverarbeitung ausgelastet');
+    this.inFlight++;
+    try {
+      return await this.download(source);
+    } finally {
+      this.inFlight--;
+    }
+  }
+  private async download(source: string): Promise<StoredImage> {
+    const url = new URL(source);
+    if (
+      url.protocol !== 'https:' ||
+      url.hostname !== 'images.openfoodfacts.org' ||
+      url.port ||
+      url.username ||
+      url.password ||
+      url.hash ||
+      url.search ||
+      !url.pathname.startsWith('/images/products/')
+    )
+      throw new Error('Unzulässige Bildquelle');
+    const response = await this.request(url, {
+      redirect: 'error',
+      signal: AbortSignal.timeout(8000),
+    });
+    if (!response.ok) throw new Error('Bild nicht verfügbar');
+    const supplied = response.headers.get('content-type')?.split(';')[0];
+    if (!['image/jpeg', 'image/png', 'image/webp'].includes(supplied ?? ''))
+      throw new Error('Unzulässiges Bildformat');
+    const body = await boundedBody(response, 5242880),
+      decoder = sharp(body, { failOn: 'warning', limitInputPixels: 16777216 }),
+      metadata = await decoder.metadata();
+    if (
+      !metadata.width ||
+      !metadata.height ||
+      metadata.width > 4096 ||
+      metadata.height > 4096 ||
+      (metadata.pages ?? 1) !== 1 ||
+      !['jpeg', 'png', 'webp'].includes(metadata.format ?? '') ||
+      supplied !==
+        `image/${metadata.format === 'jpeg' ? 'jpeg' : metadata.format}`
+    )
+      throw new Error('Ungültiger Bildinhalt');
+    const { data, info } = await decoder
+      .rotate()
+      .resize({
+        width: 1000,
+        height: 1000,
+        fit: 'inside',
+        withoutEnlargement: true,
+      })
+      .webp({ quality: 85 })
+      .toBuffer({ resolveWithObject: true });
+    const sha256 = createHash('sha256').update(data).digest('hex'),
+      file_key = `${sha256}.webp`;
+    await mkdir(this.root, { recursive: true, mode: 0o700 });
+    const temporary = join(this.root, `.pending-${randomUUID()}`);
+    let file;
+    try {
+      file = await open(temporary, 'wx', 0o600);
+      await file.writeFile(data);
+      await file.sync();
+      await file.close();
+      file = undefined;
+      await rename(temporary, join(this.root, file_key));
+      const directory = await open(this.root, 'r');
+      try {
+        await directory.sync();
+      } finally {
+        await directory.close();
+      }
+    } catch (e) {
+      await file?.close().catch(() => {});
+      await unlink(temporary).catch(() => {});
+      throw e;
+    }
+    return {
+      sha256,
+      file_key,
+      mime: 'image/webp',
+      bytes: String(data.length),
+      width: info.width,
+      height: info.height,
+      source: url.toString(),
+      license: 'CC-BY-SA-3.0',
+      credit: 'Open Food Facts contributors',
+    };
+  }
+  async read(hash: string) {
+    if (!/^[a-f0-9]{64}$/.test(hash)) throw new Error('Bild nicht gefunden');
+    const body = await readFile(join(this.root, `${hash}.webp`));
+    if (
+      body.length > 5242880 ||
+      createHash('sha256').update(body).digest('hex') !== hash
+    )
+      throw new Error('Bildintegrität verletzt');
+    return body;
+  }
+}

@@ -1,0 +1,116 @@
+name: ${GF_PROJECT:-grocyflow}
+services:
+  app-m5:
+    labels: { com.grocyflow.m5.disposable: '${GF_DISPOSABLE:-false}' }
+    image: ${GF_APP_IMAGE:-ghcr.io/timberlandre-de/grocyflow:0.4.0}
+    pull_policy: missing
+    platform: linux/amd64
+    restart: 'no'
+    init: true
+    user: '1000:1000'
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    mem_limit: 512m
+    pids_limit: 128
+    stop_grace_period: 60s
+    logging:
+      driver: json-file
+      options: { max-size: '5m', max-file: '3' }
+    environment:
+      GF_RUNTIME_CONFIG_FILE: /run/secrets/runtime.json
+      PORT: '3000'
+      HOST: 0.0.0.0
+      ORIGIN: ${GF_ORIGIN:-https://grocyflow.timberserver.synology.me}
+      LOG_LEVEL: ${GF_LOG_LEVEL:-info}
+      GF_BACKUP_ENABLED: ${GF_BACKUP_ENABLED:-true}
+      GF_BACKUP_TIME: ${GF_BACKUP_TIME:-23:30}
+      GF_BACKUP_MAX_MINUTES: ${GF_BACKUP_MAX_MINUTES:-45}
+      GF_BACKUP_CONFIG_FILE: /run/secrets/backup.json
+      GF_BACKUP_ROOT: /backups
+      GF_POOL_MAX: '4'
+      GROCYFLOW_TIMEZONE: Europe/Berlin
+      SHUTDOWN_TIMEOUT: '45'
+      BODY_SIZE_LIMIT: '512K'
+    secrets:
+      - source: runtime
+        target: runtime.json
+      - source: backup
+        target: backup.json
+    volumes:
+      - ${GF_DATA_DIR:-/volume1/docker/grocyflow}/images:/data/images
+      - ${GF_DATA_DIR:-/volume1/docker/grocyflow}/backups:/backups
+    tmpfs:
+      - /tmp:size=32m,mode=1777
+    ports:
+      - '127.0.0.1:${GF_APP_PORT:-8102}:3000'
+    networks: [database, egress]
+    depends_on:
+      db-m5:
+        condition: service_healthy
+    healthcheck:
+      test: [CMD, node, ops/health.mjs]
+      interval: 30s
+      timeout: 7s
+      start_period: 15s
+      retries: 3
+  db-m5:
+    logging:
+      driver: json-file
+      options: { max-size: '5m', max-file: '3' }
+    labels: { com.grocyflow.m5.disposable: '${GF_DISPOSABLE:-false}' }
+    image: ${GF_DATABASE_IMAGE:-ghcr.io/timberlandre-de/grocyflow:0.4.0-postgres}
+    pull_policy: missing
+    user: '999:999'
+    platform: linux/amd64
+    restart: 'no'
+    mem_limit: 768m
+    pids_limit: 256
+    shm_size: 128m
+    stop_grace_period: 60s
+    security_opt: [no-new-privileges:true]
+    environment:
+      POSTGRES_DB: grocyflow
+      POSTGRES_PASSWORD_FILE: /run/secrets/postgres-password
+      POSTGRES_INITDB_ARGS: --auth-host=scram-sha-256
+    secrets:
+      - source: postgres
+        target: postgres-password
+    command:
+      [
+        postgres,
+        -c,
+        max_connections=30,
+        -c,
+        shared_buffers=128MB,
+        -c,
+        fsync=on,
+        -c,
+        full_page_writes=on,
+        -c,
+        synchronous_commit=on,
+      ]
+    volumes:
+      - ${GF_DATA_DIR:-/volume1/docker/grocyflow}/postgres:/var/lib/postgresql
+    networks: [database]
+    healthcheck:
+      test: [CMD-SHELL, 'pg_isready -U postgres -d grocyflow -h 127.0.0.1']
+      interval: 10s
+      timeout: 5s
+      retries: 6
+networks:
+  database:
+    labels: { com.grocyflow.m5.disposable: '${GF_DISPOSABLE:-false}' }
+    name: ${GF_PROJECT:-grocyflow}_database
+    internal: true
+  egress:
+    labels: { com.grocyflow.m5.disposable: '${GF_DISPOSABLE:-false}' }
+    name: ${GF_PROJECT:-grocyflow}_egress
+secrets:
+  runtime:
+    file: ${GF_SECRETS_DIR:?Set a private absolute secrets directory}/runtime.json
+  postgres:
+    file: ${GF_SECRETS_DIR:?Set a private absolute secrets directory}/postgres-password
+
+  backup:
+    file: ${GF_SECRETS_DIR:?Set a private absolute secrets directory}/backup.json

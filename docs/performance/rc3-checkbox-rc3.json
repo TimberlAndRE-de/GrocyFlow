@@ -1,0 +1,131 @@
+{
+  "grocy": "4.7.1",
+  "label": "rc3-final",
+  "method": "Real mobile-width Chromium UI against the completed realistic native-API fixture; five alternating check/uncheck samples per mode. Visible response means checkbox AND correct shopping group painted, not merely browser native input toggling. Persisted/reconciled includes frontend refresh, excludes login/initial load. Same deterministic1/1.5/2-second write injection.",
+  "results": [
+    {
+      "label": "rc3-final",
+      "mode": "native",
+      "wanted": true,
+      "visible_ms": 12.400000005960464,
+      "persisted_and_reconciled_ms": 519.5277000000001,
+      "reads": 4,
+      "writes": 3,
+      "journal_writes": 2
+    },
+    {
+      "label": "rc3-final",
+      "mode": "native",
+      "wanted": false,
+      "visible_ms": 13.600000008940697,
+      "persisted_and_reconciled_ms": 219.53679999999986,
+      "reads": 4,
+      "writes": 3,
+      "journal_writes": 2
+    },
+    {
+      "label": "rc3-final",
+      "mode": "native",
+      "wanted": true,
+      "visible_ms": 12.600000008940697,
+      "persisted_and_reconciled_ms": 207.0987,
+      "reads": 4,
+      "writes": 3,
+      "journal_writes": 2
+    },
+    {
+      "label": "rc3-final",
+      "mode": "native",
+      "wanted": false,
+      "visible_ms": 14,
+      "persisted_and_reconciled_ms": 238.70890000000009,
+      "reads": 4,
+      "writes": 3,
+      "journal_writes": 2
+    },
+    {
+      "label": "rc3-final",
+      "mode": "native",
+      "wanted": true,
+      "visible_ms": 14.099999994039536,
+      "persisted_and_reconciled_ms": 191.79569999999967,
+      "reads": 4,
+      "writes": 3,
+      "journal_writes": 2
+    },
+    {
+      "label": "rc3-final",
+      "mode": "slow-1-2s",
+      "wanted": false,
+      "visible_ms": 13.100000008940697,
+      "persisted_and_reconciled_ms": 4810.3562999999995,
+      "reads": 4,
+      "writes": 3,
+      "journal_writes": 2
+    },
+    {
+      "label": "rc3-final",
+      "mode": "slow-1-2s",
+      "wanted": true,
+      "visible_ms": 13.099999994039536,
+      "persisted_and_reconciled_ms": 4891.553,
+      "reads": 4,
+      "writes": 3,
+      "journal_writes": 2
+    },
+    {
+      "label": "rc3-final",
+      "mode": "slow-1-2s",
+      "wanted": false,
+      "visible_ms": 13.699999988079071,
+      "persisted_and_reconciled_ms": 4758.2065,
+      "reads": 4,
+      "writes": 3,
+      "journal_writes": 2
+    },
+    {
+      "label": "rc3-final",
+      "mode": "slow-1-2s",
+      "wanted": true,
+      "visible_ms": 13.900000005960464,
+      "persisted_and_reconciled_ms": 5274.6788000000015,
+      "reads": 4,
+      "writes": 3,
+      "journal_writes": 2
+    },
+    {
+      "label": "rc3-final",
+      "mode": "slow-1-2s",
+      "wanted": false,
+      "visible_ms": 13.599999994039536,
+      "persisted_and_reconciled_ms": 4773.7478999999985,
+      "reads": 4,
+      "writes": 3,
+      "journal_writes": 2
+    }
+  ],
+  "summaries": [
+    {
+      "mode": "native",
+      "n": 5,
+      "visible_p50_ms": 13.600000008940697,
+      "visible_p95_ms": 14.099999994039536,
+      "persisted_p50_ms": 219.53679999999986,
+      "persisted_p95_ms": 519.5277000000001,
+      "reads": 4,
+      "writes": 3,
+      "journal_writes": 2
+    },
+    {
+      "mode": "slow-1-2s",
+      "n": 5,
+      "visible_p50_ms": 13.599999994039536,
+      "visible_p95_ms": 13.900000005960464,
+      "persisted_p50_ms": 4810.3562999999995,
+      "persisted_p95_ms": 5274.6788000000015,
+      "reads": 4,
+      "writes": 3,
+      "journal_writes": 2
+    }
+  ]
+}

@@ -155,3 +155,18 @@ vite.config.ts.timestamp-*
 .nx/cache
 .nx/workspace-data
 .nx/migrate-runs
+
+# Runtime secrets
+.env
+.env.*
+!.env.example
+node_modules/
+.svelte-kit/
+build/
+coverage/
+playwright-report/
+test-results/
+
+build-rc3
+!.env.m5.example
+!.env.production.example
