@@ -1052,7 +1052,7 @@
         onclick={() => openScan('consume')}><Minus size={28} /></button
       >
     </div>{/if}
-  <div class:pr-20={!scanning}>
+  <div>
     <div
       role="tablist"
       aria-label="Ansichten"

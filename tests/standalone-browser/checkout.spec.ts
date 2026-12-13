@@ -118,7 +118,9 @@ test('v041 floating scan actions, product menu and separate OFF popup are access
   const menuBox = await card
     .getByLabel('Produktaktionen für Browser second product')
     .boundingBox();
-  expect(menuBox!.x + menuBox!.width).toBeLessThanOrEqual(a!.x);
+  expect(
+    menuBox!.y + menuBox!.height < a!.y || menuBox!.x + menuBox!.width < a!.x,
+  ).toBe(true);
   expect(
     await page.evaluate(
       () => document.documentElement.scrollWidth <= innerWidth,
@@ -134,9 +136,22 @@ test('v041 floating scan actions, product menu and separate OFF popup are access
   ).toBeVisible();
   await page.keyboard.press('Escape');
   await expect(page.getByRole('dialog')).toHaveCount(0);
+  await card.getByLabel('Produktaktionen für Browser second product').focus();
+  await page.keyboard.press('Enter');
+  await page.evaluate(() =>
+    window.scrollTo(0, document.documentElement.scrollHeight),
+  );
+  const lastAction = await card
+    .getByRole('button', { name: /^Charge .* vollständig verbrauchen$/ })
+    .last()
+    .boundingBox();
+  expect(lastAction!.y + lastAction!.height).toBeLessThan(
+    (await plus.boundingBox())!.y,
+  );
+  await page.evaluate(() => window.scrollTo(0, 0));
   await page.screenshot({
     path: `test-results/v041-stock-${test.info().project.name}.png`,
-    fullPage: true,
+    fullPage: false,
   });
 });
 
