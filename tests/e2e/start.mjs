@@ -354,7 +354,7 @@ const mock = createServer(async (req, res) => {
     .end(JSON.stringify(result));
 });
 mock.listen(4174, '127.0.0.1');
-const app = spawn(process.execPath, ['build'], {
+const app = spawn(process.execPath, ['build-rc3'], {
   stdio: 'inherit',
   env: {
     ...process.env,

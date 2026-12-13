@@ -1,51 +1,25 @@
-import { shopping, publicShopping } from '#lib/server/shopping.js';
-import { serialize } from '#lib/server/journal.js';
-import { inventory } from '#lib/server/workflows.js';
-import { config } from '#lib/server/config.js';
-import { logLevel, operationFailed } from '#lib/server/logging.js';
-import { householdDay } from '#lib/stock-view.js';
 export const load = async () => {
-  const timezone = config().timezone;
-  const settings = {
-    timezone,
-    today: householdDay(Date.now(), timezone),
-    logLevel: logLevel(),
-  };
-  let shop = {
-    types: [] as import('#lib/v03.js').TypedProduct[],
-    items: [] as import('#lib/server/shopping.js').ShoppingItem[],
-    pending: [] as string[],
-    invalid: [] as string[],
-    revision: '',
-  };
-  let shoppingError = '';
-  try {
-    shop = await serialize(async () => publicShopping(await shopping()));
-  } catch {
-    shoppingError =
-      'Einkaufsliste nicht verfügbar. Serverkonfiguration oder offene Vorgänge prüfen.';
-  }
+  if (import.meta.env.MODE === 'rc3-reference')
+    return (await import('#lib/server/reference/page.js')).load();
   try {
     return {
-      shopping: shop,
-      shoppingError,
-      ...(await inventory()),
+      ...(await (await import('#lib/server/standalone.js')).initialView()),
       loadError: '',
-      ...settings,
     };
   } catch {
-    operationFailed();
     return {
-      shopping: shop,
-      shoppingError,
-      stock: [],
+      products: [],
+      batches: [],
+      categories: [],
+      shopping: { items: [], reviewTypes: [] },
+      types: [],
       units: [],
       locations: [],
-      batches: [],
-      batchError: '',
-      ...settings,
+      mini: '',
+      epoch: '',
+      timezone: 'Europe/Berlin',
       loadError:
-        'Bestand konnte nicht geladen werden. Grocy-Verbindung prüfen.',
+        'Standalone-Datenbank nicht verf?gbar. Konfiguration und Migration pr?fen.',
     };
   }
 };

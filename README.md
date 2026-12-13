@@ -1,4 +1,6 @@
-# GrocyFlow 0.3.0-rc.3
+# GrocyFlow Standalone 0.4.0 — M4 review
+
+> Standalone M4 integrates [direct OFF, private durable images and continuous checkout](docs/standalone-m4.md) on reviewed M3. The default build is standalone; `build:reference` preserves RC3 regression behavior. M0/M1 → M2 → M3 → M4 remain unmerged drafts. No production deployment or inventory bootstrap is authorized.
 
 > Standalone M3 adds [independent types, minimum stock and shared shopping](docs/standalone-m3.md)
 > on the reviewed M2 descendant branch. PRs #32/#33 remain unmerged dependencies.

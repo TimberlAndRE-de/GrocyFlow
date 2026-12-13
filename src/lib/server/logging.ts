@@ -97,6 +97,10 @@ export function routeTemplate(path: string): string {
 }
 export function requestOperation(path: string): Operation {
   const actions: Record<string, Operation> = {
+    '/api/standalone/stock': 'stock.refresh',
+    '/api/standalone/lookup': 'barcode.lookup',
+    '/api/standalone/shopping': 'shopping.sync',
+    '/api/standalone/types': 'type.change',
     '/': 'stock.refresh',
     '/api/stock': 'stock.refresh',
     '/api/batch-consume': 'stock.consume',
@@ -115,10 +119,17 @@ export function requestOperation(path: string): Operation {
   };
   return (
     actions[path] ||
-    (path.startsWith('/api/pictures/') ? 'image.serve' : 'http.request')
+    (path.startsWith('/api/pictures/') || path.startsWith('/api/images/')
+      ? 'image.serve'
+      : 'http.request')
   );
 }
 export function frontendRoute(path: string): string {
+  if (
+    /^\/api\/images\/[a-f0-9]{64}$/.test(path) ||
+    path === '/api/images/:hash'
+  )
+    return '/api/images/:hash';
   if (/^\/api\/pictures\/\d+$/.test(path)) return '/api/pictures/:id';
   return [
     '/',
@@ -137,6 +148,16 @@ export function frontendRoute(path: string): string {
     '/api/batch',
     '/api/batch-consume',
     '/api/stock-demand',
+    ...[
+      'stock',
+      'shopping',
+      'types',
+      'lookup',
+      'command',
+      'receipt',
+      'cancel',
+      'refresh',
+    ].map((action) => '/api/standalone/' + action),
   ].includes(path)
     ? path
     : '/unclassified';

@@ -134,7 +134,7 @@ const appEnv = {
 };
 let logs = '';
 function startApp() {
-  const child = spawn(process.execPath, ['build'], {
+  const child = spawn(process.execPath, ['build-rc3'], {
     stdio: ['ignore', 'pipe', 'pipe'],
     env: appEnv,
   });

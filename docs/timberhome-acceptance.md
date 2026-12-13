@@ -1,5 +1,7 @@
 # Manuelle Abnahme auf TIMBERHOME
 
+For the standalone M4 review, use the [continuous checkout and catalog checklist](standalone-m4.md). Physical-device acceptance, deployment, backup/restore and bootstrap require later separate approval. The historical RC3 checklist below does not authorize cutover.
+
 Die Anwendungsabnahme ist noch nicht ausgeführt. Netzwerkvoraussetzungen wurden inzwischen vom Betreiber praktisch bestätigt: Container `Grocy` 4.7.1, Netzwerk `grocy_default`, Erreichbarkeit `http://grocy:80`, erwartete 401 ohne API-Key und freier Port 8102. Siehe [Testinstallation](timberhome-deployment.md). Verantwortliche Person, Datum, Geräte-/Browserstände und tatsächliche Ergebnisse der weiteren Abnahme ergänzen. Die ursprünglichen API-Versuche stehen in [api-validation.md](api-validation.md); ihre Testdatenbereinigung wurde dort nicht bestätigt.
 
 ## Vorbereitung und Zugang

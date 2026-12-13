@@ -25,7 +25,7 @@ export class ShoppingEngine {
     ) => void | Promise<void>;
   };
   constructor(database: Database, options: ShoppingEngine['options'] = {}) {
-    if (database.schemaVersion !== 3) throw new InventoryError('conflict');
+    if (database.schemaVersion < 3) throw new InventoryError('conflict');
     this.database = database;
     this.options = options;
   }

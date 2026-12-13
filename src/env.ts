@@ -3,6 +3,8 @@ import { defineEnvVars } from '@sveltejs/kit/env';
 // Missing values are rejected by config() before any request is served.
 const optional = { schema: (value: string | undefined) => value };
 export const variables = defineEnvVars({
+  GF_DATABASE_URL: optional,
+  GF_IMAGE_DIR: optional,
   GROCY_URL: optional,
   GROCY_API_KEY: optional,
   GROCYFLOW_PASSWORD: optional,

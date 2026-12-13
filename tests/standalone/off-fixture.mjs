@@ -1,0 +1,42 @@
+// Loaded ONLY by the disposable M4 test process. Never imported by application code.
+import sharp from 'sharp';
+if (
+  process.env.GF_PG_DISPOSABLE !== '1' ||
+  !process.env.GF_DATABASE_URL?.includes('@127.0.0.1:')
+)
+  throw Error('Synthetic fixture requires isolated loopback database');
+const actual = globalThis.fetch;
+const image = await sharp({
+  create: { width: 32, height: 32, channels: 3, background: '#2b8' },
+})
+  .png()
+  .toBuffer();
+/** @type {typeof fetch} */
+const fixtureFetch = async (input, init) => {
+  const url = String(input);
+  if (url.startsWith('https://world.openfoodfacts.org/api/v3.6/product/')) {
+    const code = (url.split('/').at(-1) ?? '').split('.')[0];
+    const complete =
+      ['0000000000031', '0000000000055'].includes(code) ||
+      code.startsWith('9000000');
+    const product = {
+      code,
+      product_name: 'Synthetic browser spaghetti',
+      ...(complete
+        ? {
+            quantity: '500 g',
+            categories_tags: ['en:spaghetti'],
+            image_front_url:
+              'https://images.openfoodfacts.org/images/products/synthetic.png',
+          }
+        : {}),
+    };
+    return new Response(JSON.stringify({ status: 'success', product }), {
+      headers: { 'Content-Type': 'application/json' },
+    });
+  }
+  if (url === 'https://images.openfoodfacts.org/images/products/synthetic.png')
+    return new Response(image, { headers: { 'Content-Type': 'image/png' } });
+  return actual(input, init);
+};
+globalThis.fetch = fixtureFetch;

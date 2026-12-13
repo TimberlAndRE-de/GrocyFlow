@@ -1,6 +1,7 @@
 import { defineConfig, devices } from '@playwright/test';
 export default defineConfig({
   testDir: 'tests/e2e',
+  outputDir: 'test-results/rc3-browser',
   fullyParallel: false,
   // Projects share the local mutable Grocy fixture; serialize bookings and assertions.
   workers: 1,

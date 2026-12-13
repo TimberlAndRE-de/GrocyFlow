@@ -1,5 +1,7 @@
 # Security
 
+M4 retains authentication/origin/receipt/epoch checks for the new standalone API. Read the [M4 image, metadata and cancellation boundaries](standalone-m4.md) before evaluation. External I/O never runs in business transactions; runtime roles cannot alter audit history. No production cutover is authorized. Earlier scope statements below are historical.
+
 Standalone M3 retains the [same receipt/epoch/role boundary](standalone-m3.md)
 for catalog and shopping commands. No new HTTP route or credentials are introduced.
 

@@ -27,7 +27,9 @@ if (
   throw new Error('Disposable fixture required');
 let admin = new pg.Client({ connectionString: process.env.GF_TEST_ADMIN_URL });
 await admin.connect();
-let database = new Database(process.env.GF_TEST_RUNTIME_URL),
+let database = new Database(process.env.GF_TEST_RUNTIME_URL, 4, {
+    schemaVersion: 3,
+  }),
   stock = new InventoryEngine(database),
   shopping = new ShoppingEngine(database);
 let checks = 0,
@@ -171,7 +173,7 @@ try {
       );
       try {
         await assert.rejects(
-          migrate(process.env.GF_TEST_MIGRATION_URL!),
+          migrate(process.env.GF_TEST_MIGRATION_URL!, 3),
           /inactive shopping data/,
         );
         assert.equal(
@@ -186,11 +188,11 @@ try {
         );
       }
       assert.equal(
-        (await migrate(process.env.GF_TEST_MIGRATION_URL!)).length,
+        (await migrate(process.env.GF_TEST_MIGRATION_URL!, 3)).length,
         1,
       );
       assert.equal(
-        (await migrate(process.env.GF_TEST_MIGRATION_URL!)).length,
+        (await migrate(process.env.GF_TEST_MIGRATION_URL!, 3)).length,
         0,
       );
       assert.deepEqual(await inventory(), before);
@@ -747,7 +749,9 @@ try {
         await new Promise((r) => setTimeout(r, 100));
       }
       assert.equal(ready, true);
-      database = new Database(process.env.GF_TEST_RUNTIME_URL!);
+      database = new Database(process.env.GF_TEST_RUNTIME_URL!, 4, {
+        schemaVersion: 3,
+      });
       stock = new InventoryEngine(database);
       shopping = new ShoppingEngine(database);
       assert.equal(await stock.epoch(), epoch);

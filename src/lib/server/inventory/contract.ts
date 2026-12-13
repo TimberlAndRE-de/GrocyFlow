@@ -20,6 +20,13 @@ export type ConversionEvidence = {
   factor: ExactJSON;
 };
 export type DraftProduct = {
+  ownerCategories?: string[];
+  type?:
+    | { id: string; version: string; conversion?: ConversionEvidence }
+    | {
+        create: { name: string; unitId: string };
+        conversion?: ConversionEvidence;
+      };
   name: string;
   stockUnitId: string;
   packageUnitId: string;
@@ -33,6 +40,8 @@ export type DateEvidence = {
   kind: 'unknown' | 'best_before' | 'use_by';
 };
 export type Purchase = {
+  scan?: true;
+  enrichmentToken?: string;
   barcode: string;
   barcodeVersion?: string;
   draft?: DraftProduct;
@@ -40,6 +49,8 @@ export type Purchase = {
   due: DateEvidence;
 };
 export type Consume = {
+  scan?: true;
+  locationId?: string;
   target:
     | { kind: 'product'; productId: string; amount: string; unitId: string }
     | { kind: 'barcode'; barcode: string; barcodeVersion: string };
@@ -169,6 +180,8 @@ export function prepareDraft(value: unknown): DraftProduct {
     'locationId',
     'ownerConfirmed',
     'conversion',
+    'type',
+    'ownerCategories',
   ]);
   if (
     typeof value.name !== 'string' ||
@@ -204,6 +217,48 @@ export function prepareDraft(value: unknown): DraftProduct {
     )
       throw new InventoryError('invalid');
   }
+  if (value.type !== undefined) {
+    object(value.type, ['id', 'version', 'create', 'conversion']);
+    const t = value.type;
+    if (t.create !== undefined) {
+      object(t.create, ['name', 'unitId']);
+      if (
+        t.id !== undefined ||
+        t.version !== undefined ||
+        typeof t.create.name !== 'string' ||
+        !t.create.name.trim() ||
+        t.create.name.length > 200
+      )
+        throw new InventoryError('invalid');
+      draft.type = {
+        create: { name: t.create.name, unitId: id(t.create.unitId) },
+      };
+    } else draft.type = { id: id(t.id), version: id(t.version) };
+    if (t.conversion !== undefined) {
+      object(t.conversion, ['fromUnitId', 'toUnitId', 'factor']);
+      object(t.conversion.factor, ['numerator', 'denominator']);
+      const factor = Quantity.fromJSON(t.conversion.factor as ExactJSON);
+      if (factor.numerator <= 0n) throw new InventoryError('invalid');
+      draft.type.conversion = {
+        fromUnitId: id(t.conversion.fromUnitId),
+        toUnitId: id(t.conversion.toUnitId),
+        factor: factor.toJSON(),
+      };
+    }
+  }
+  if (value.ownerCategories !== undefined) {
+    if (
+      !Array.isArray(value.ownerCategories) ||
+      value.ownerCategories.length > 10 ||
+      !value.ownerCategories.every(
+        (t) =>
+          typeof t === 'string' &&
+          /^(?:local|[a-z]{2}):[\p{L}\p{N}-]{1,120}$/u.test(t),
+      )
+    )
+      throw new InventoryError('invalid');
+    draft.ownerCategories = value.ownerCategories;
+  }
   return draft;
 }
 function date(value: unknown): DateEvidence {
@@ -236,8 +291,25 @@ function purchase(value: unknown, initial = false): Purchase {
   object(
     value,
     initial
-      ? ['barcode', 'barcodeVersion', 'draft', 'locationId', 'due', 'amount']
-      : ['barcode', 'barcodeVersion', 'draft', 'locationId', 'due'],
+      ? [
+          'barcode',
+          'barcodeVersion',
+          'draft',
+          'locationId',
+          'due',
+          'amount',
+          'enrichmentToken',
+          'scan',
+        ]
+      : [
+          'barcode',
+          'barcodeVersion',
+          'draft',
+          'locationId',
+          'due',
+          'enrichmentToken',
+          'scan',
+        ],
   );
   const result: Purchase = {
     barcode: barcode(value.barcode),
@@ -248,6 +320,18 @@ function purchase(value: unknown, initial = false): Purchase {
   if (result.draft && value.barcodeVersion !== undefined)
     throw new InventoryError('invalid');
   if (value.locationId !== undefined) result.locationId = id(value.locationId);
+  if (value.enrichmentToken !== undefined)
+    result.enrichmentToken = uuid(value.enrichmentToken);
+  if (value.scan !== undefined) {
+    if (
+      value.scan !== true ||
+      result.due.date !== null ||
+      result.due.kind !== 'unknown' ||
+      !result.locationId
+    )
+      throw new InventoryError('invalid');
+    result.scan = true;
+  }
   return result;
 }
 export function normalizeCommand(value: unknown): Command {
@@ -281,7 +365,7 @@ export function normalizeCommand(value: unknown): Command {
     }
     if (value.action !== 'inventory.consume')
       throw new InventoryError('invalid');
-    object(value.payload, ['target', 'batch']);
+    object(value.payload, ['target', 'batch', 'scan', 'locationId']);
     const p = value.payload;
     object(p.target, [
       'kind',
@@ -310,6 +394,17 @@ export function normalizeCommand(value: unknown): Command {
       };
     } else throw new InventoryError('invalid');
     const payload: Consume = { target };
+    if (p.locationId !== undefined) payload.locationId = id(p.locationId);
+    if (p.scan !== undefined) {
+      if (
+        p.scan !== true ||
+        target.kind !== 'barcode' ||
+        p.batch !== undefined ||
+        !payload.locationId
+      )
+        throw new InventoryError('invalid');
+      payload.scan = true;
+    }
     if (p.batch !== undefined) {
       object(p.batch, ['id', 'version']);
       payload.batch = { id: id(p.batch.id), version: id(p.batch.version) };
