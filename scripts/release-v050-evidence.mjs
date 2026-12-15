@@ -1,3 +1,4 @@
+/** @param {string} text */
 export function verifiedReferences(text) {
   const rows = text.trim().split('\n');
   const expected = new Set(['0.5.0', '0.5.0-operator']);
