@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.5.0 — Unreleased draft
+## 0.5.0 — 2026-12-15
 
 - #55: additive schema 5, 391 reviewed household product types in 16 editable
   categories, local licensed symbols, aliases and verified original OFF taxonomy.
@@ -20,7 +20,9 @@
 - German independent disaster-recovery instructions and schema-4/5 operator support,
   including validation before ACK. Schema migration requires updated app **and**
   operator; PostgreSQL 0.4.0 remains compatible. No app-only downgrade after migration.
-- No production deployment, release, image publication or private inventory import.
+- Owner-authorized release of app and operator for AMD64, retaining PostgreSQL
+  0.4.0. Explicit executable operator switch, schema-4 rollback and release gates.
+  No production deployment, migration or private inventory import is performed.
 
 ## 0.4.2 — 2026-12-13
 

@@ -3,8 +3,11 @@
 Diese Anleitung ist für den Owner auf TIMBERHOME bestimmt. Die SSH-Befehle
 werden **manuell auf dem NAS** ausgeführt. Sie sind keine Aufforderung an einen
 Agenten, auf TIMBERHOME zuzugreifen. Produktive Wiederherstellung, Upgrade und
-Datenabgleich benötigen eine eigene Owner-Freigabe. v0.5.0 ist derzeit ein Draft;
-Images und Digests werden erst nach gesonderter Release-Freigabe eingesetzt.
+Datenabgleich benötigen eine eigene Owner-Freigabe. Der v0.5.0-Release ist
+freigegeben; Images und verifizierte Digests stehen nach Veröffentlichung in den
+[Release Notes](https://github.com/TimberlAndRE-de/GrocyFlow/releases/tag/v0.5.0).
+Den ausdrücklichen Operatorwechsel 0.4.0 → 0.5.0 und Schema-4-Rollback beschreibt
+die eigenständig ausführbare [Upgrade-Anleitung](deployment-v0.5.0.md).
 
 ## Was eine wiederherstellbare Sicherung enthält
 

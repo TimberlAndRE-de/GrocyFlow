@@ -1,5 +1,16 @@
 # Agent instructions
 
+## Official v0.5.0 release authorization
+
+The owner completed technical review of PR #59 and authorizes executable upgrade/
+operator-switch/rollback documentation, full green CI, merge through develop and
+a release PR to main, then official v0.5.0 and immutable AMD64 app/operator images.
+Keep PostgreSQL on its existing 0.4.0 digest. Preserve all data/secrets and explicit
+schema-4/5 recovery; no startup migration. Do not access TIMBERHOME, deploy/migrate
+production, import household data or close issues. Physical smartphone, NAS and
+external Dockhand restore remain unverified owner acceptance. This authorization
+supersedes the historical draft-only release restrictions below.
+
 ## v0.5.0 draft scope and permanent product principle
 
 Im Hintergrund intelligent. Im Vordergrund einfach.
