@@ -8,12 +8,13 @@ import {
   INVENTORY_SHA256,
   SHOPPING_SHA256,
   CATALOG_SHA256,
+  EXPERIENCE_SHA256,
   MIGRATIONS,
   schemaDigest,
 } from '../src/lib/server/database/schema.ts';
 export async function migrate(
   connectionString: string,
-  targetVersion: 1 | 2 | 3 | 4 = 4,
+  targetVersion: 1 | 2 | 3 | 4 | 5 = 5,
 ) {
   const client = new pg.Client({
     connectionString,
@@ -67,6 +68,26 @@ export async function migrate(
         .digest('hex') !== CATALOG_SHA256
     )
       throw new Error('Catalog migration checksum mismatch');
+    const experience = (
+      await readFile(
+        new URL('../db/migrations/005_experience.sql', import.meta.url),
+        'utf8',
+      )
+    ).replace(/\r\n/g, '\n');
+    const seed = (
+      await readFile(
+        new URL('../data/catalog-v1.json', import.meta.url),
+        'utf8',
+      )
+    ).replace(/\r\n/g, '\n');
+    if (
+      createHash('sha256')
+        .update(
+          [sql, inventory, shopping, catalog, experience, seed].join('\n'),
+        )
+        .digest('hex') !== EXPERIENCE_SHA256
+    )
+      throw Error('Experience migration checksum mismatch');
     const server = await client.query(
       "SELECT current_setting('server_version_num')::integer AS version,current_setting('fsync') AS fsync,current_setting('full_page_writes') AS full_page_writes,current_setting('synchronous_commit') AS synchronous_commit,to_regclass('gf.schema_contract') AS contract",
     );
@@ -85,7 +106,7 @@ export async function migrate(
       );
       if (
         state.rows.length !== 1 ||
-        ![1, 2, 3, 4].includes(state.rows[0].version) ||
+        ![1, 2, 3, 4, 5].includes(state.rows[0].version) ||
         state.rows[0].version > targetVersion ||
         state.rows[0].migration_sha256 !== schemaDigest(state.rows[0].version)
       )

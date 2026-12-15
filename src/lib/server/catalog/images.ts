@@ -14,6 +14,18 @@ export type StoredImage = {
   license: string;
   credit: string;
 };
+export type ImageFailureClass =
+  'download' | 'invalid' | 'storage' | 'unavailable';
+export class ImageFailure extends Error {
+  readonly failureClass: ImageFailureClass;
+  constructor(
+    failureClass: ImageFailureClass,
+    message = 'Optionaler Bildabruf fehlgeschlagen',
+  ) {
+    super(message);
+    this.failureClass = failureClass;
+  }
+}
 export class ImageStore {
   readonly root: string;
   private request: typeof fetch;
@@ -23,15 +35,24 @@ export class ImageStore {
     this.request = request;
   }
   async prepare(source: string): Promise<StoredImage> {
-    if (this.inFlight >= 2) throw new Error('Bildverarbeitung ausgelastet');
+    if (this.inFlight >= 2)
+      throw new ImageFailure('unavailable', 'Bildverarbeitung ausgelastet');
     this.inFlight++;
+    const stage: { failureClass: ImageFailureClass } = {
+      failureClass: 'invalid',
+    };
     try {
-      return await this.download(source);
+      return await this.download(source, stage);
+    } catch {
+      throw new ImageFailure(stage.failureClass);
     } finally {
       this.inFlight--;
     }
   }
-  private async download(source: string): Promise<StoredImage> {
+  private async download(
+    source: string,
+    stage: { failureClass: ImageFailureClass },
+  ): Promise<StoredImage> {
     const url = new URL(source);
     if (
       url.protocol !== 'https:' ||
@@ -44,16 +65,23 @@ export class ImageStore {
       !url.pathname.startsWith('/images/products/')
     )
       throw new Error('Unzulässige Bildquelle');
+    stage.failureClass = 'download';
     const response = await this.request(url, {
       redirect: 'error',
       signal: AbortSignal.timeout(8000),
     });
     if (!response.ok) throw new Error('Bild nicht verfügbar');
+    stage.failureClass = 'invalid';
     const supplied = response.headers.get('content-type')?.split(';')[0];
     if (!['image/jpeg', 'image/png', 'image/webp'].includes(supplied ?? ''))
       throw new Error('Unzulässiges Bildformat');
-    const body = await boundedBody(response, 5242880),
-      decoder = sharp(body, { failOn: 'warning', limitInputPixels: 16777216 }),
+    stage.failureClass = 'download';
+    const body = await boundedBody(response, 5242880);
+    stage.failureClass = 'invalid';
+    const decoder = sharp(body, {
+        failOn: 'warning',
+        limitInputPixels: 16777216,
+      }),
       metadata = await decoder.metadata();
     if (
       !metadata.width ||
@@ -78,6 +106,7 @@ export class ImageStore {
       .toBuffer({ resolveWithObject: true });
     const sha256 = createHash('sha256').update(data).digest('hex'),
       file_key = `${sha256}.webp`;
+    stage.failureClass = 'storage';
     await mkdir(this.root, { recursive: true, mode: 0o700 });
     const temporary = join(this.root, `.pending-${randomUUID()}`);
     let file;

@@ -1,5 +1,29 @@
 # Changelog
 
+## 0.5.0 — 2026-12-15
+
+- #55: additive schema 5, 391 reviewed household product types in 16 editable
+  categories, local licensed symbols, aliases and verified original OFF taxonomy.
+  Existing IDs, units, minimums and assignments are preserved; homonyms remain
+  explicit conflicts rather than automatic merges.
+- #56: deterministic local suggestions for unknown barcodes, multilingual synonyms
+  and conservative taxonomy specificity; confirmed rules retain their existing
+  automatic path. Known scans require no additional OFF or matching requests.
+- #57: category-grouped shopping tiles and list presentation share the existing
+  exact demand/cart semantics, optimistic checks and explicit finish.
+- #51/#52: readable OFF details with verified nutritional bases, absence states,
+  local image status and durable optional-error warnings; stock remains committed.
+- #53/#58: shared persistent notification history/preferences, server-side due
+  checks, minimum transitions, verified backup outcomes and central settings.
+  About displays actual package/build/schema metadata and license attribution.
+- #54: one product context menu, Escape and safe outside closing.
+- German independent disaster-recovery instructions and schema-4/5 operator support,
+  including validation before ACK. Schema migration requires updated app **and**
+  operator; PostgreSQL 0.4.0 remains compatible. No app-only downgrade after migration.
+- Owner-authorized release of app and operator for AMD64, retaining PostgreSQL
+  0.4.0. Explicit executable operator switch, schema-4 rollback and release gates.
+  No production deployment, migration or private inventory import is performed.
+
 ## 0.4.2 — 2026-12-13
 
 - #45: visible type minimum/aggregate, direct versioned edit and optional atomic

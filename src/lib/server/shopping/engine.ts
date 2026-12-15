@@ -49,6 +49,7 @@ export class ShoppingEngine {
       const result = await this.database.transaction(
         async (client) =>
           work({
+            schemaVersion: this.database.schemaVersion,
             client,
             query: async (sql, values = []) => {
               trips++;
@@ -137,7 +138,7 @@ export class ShoppingEngine {
     const start = performance.now();
     try {
       const rows = await s.query(
-        'SELECT id::text,version::text,unit_id::text FROM gf.product_types WHERE id=ANY($1::bigint[]) ORDER BY id FOR UPDATE',
+        'SELECT id::text,version::text,unit_id::text FROM gf.product_types WHERE id=ANY($1::bigint[]) AND archived_at IS NULL ORDER BY id FOR UPDATE',
         [[...new Set(ids)]],
       );
       if (rows.length !== new Set(ids).size)

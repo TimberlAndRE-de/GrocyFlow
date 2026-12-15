@@ -48,11 +48,11 @@ export class Database {
   readonly pool: pg.Pool;
   private closing = false;
   private endPromise?: Promise<void>;
-  readonly schemaVersion: 1 | 2 | 3 | 4;
+  readonly schemaVersion: 1 | 2 | 3 | 4 | 5;
   constructor(
     connectionString: string,
     maximum = 4,
-    options: { schemaVersion?: 1 | 2 | 3 | 4 } = {},
+    options: { schemaVersion?: 1 | 2 | 3 | 4 | 5 } = {},
   ) {
     this.schemaVersion = options.schemaVersion ?? 4;
     if (!Number.isInteger(maximum) || maximum < 1 || maximum > 10)

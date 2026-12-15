@@ -7,6 +7,44 @@ import {
 import { InventoryError } from '#lib/server/inventory/contract.js';
 import { OutcomeUnknown } from '#lib/server/inventory/commands.js';
 import { backupDiagnostics } from '#lib/server/backup-diagnostics.js';
+import { log } from '#lib/server/logging.js';
+import { buildMetadata } from '#lib/server/build-metadata.js';
+import { ImageFailure } from '#lib/server/catalog/images.js';
+async function optionalLookup(code: string, productId?: string) {
+  const s = standalone(),
+    proposal = await s.catalog.stage(code);
+  if (proposal.warning) {
+    log('warn', 'catalog.optional', {
+      barcode: code,
+      product_id: productId,
+      stage: productId ? 'refresh' : 'lookup',
+      failure_class: 'unavailable',
+    });
+    await s.experience
+      .notice(
+        'off:lookup:' + code,
+        'off',
+        'warning',
+        'OFF-Daten derzeit nicht verfügbar; manuelle Angaben bleiben möglich',
+        productId ? { productId } : { barcode: code },
+        true,
+        'unavailable',
+      )
+      .catch(() => {});
+  } else
+    await s.experience
+      .notice(
+        'off:lookup:' + code,
+        'off',
+        'warning',
+        'OFF-Daten wieder verfügbar',
+        productId ? { productId } : { barcode: code },
+        false,
+        'unavailable',
+      )
+      .catch(() => {});
+  return proposal;
+}
 async function body(request: Request) {
   const declared = request.headers.get('content-length');
   if (declared && (!/^\d+$/.test(declared) || BigInt(declared) > 32768n))
@@ -37,6 +75,27 @@ export const GET: RequestHandler = async ({ params, url }) => {
   try {
     const s = standalone();
     switch (params.action) {
+      case 'units':
+        return json(
+          await s.database.read(
+            'SELECT id::text,name FROM gf.quantity_units ORDER BY name,id',
+          ),
+        );
+      case 'master':
+        return json(await s.experience.master());
+      case 'preferences':
+        return json(await s.experience.preferences());
+      case 'notifications':
+        return json(await s.experience.notifications());
+      case 'about':
+        return json({
+          ...buildMetadata,
+          schemaVersion: (
+            await s.database.read(
+              'SELECT version FROM gf.schema_contract WHERE singleton',
+            )
+          )[0].version,
+        });
       case 'diagnostics':
         return json({ backup: await backupDiagnostics() });
       case 'stock': {
@@ -52,7 +111,7 @@ export const GET: RequestHandler = async ({ params, url }) => {
         const code = url.searchParams.get('barcode') ?? '';
         const known = await s.stock.lookup(code);
         return json(
-          known ? { known } : { proposal: await s.catalog.stage(code) },
+          known ? { known } : { proposal: await optionalLookup(code) },
         );
       }
       default:
@@ -71,12 +130,31 @@ export const POST: RequestHandler = async ({ request, params }) => {
     const s = standalone();
     switch (params.action) {
       case 'command': {
-        const result = input?.action?.startsWith('inventory.')
-          ? await s.stock.execute(input)
-          : input?.action?.startsWith('catalog.') ||
-              input?.action === 'batch.date'
-            ? await s.catalog.execute(input)
-            : await s.shopping.execute(input);
+        const result = /^(master\.|preferences\.|notifications\.)/.test(
+          String(input?.action),
+        )
+          ? await s.experience.execute(input)
+          : input?.action?.startsWith('inventory.')
+            ? await s.stock.execute(input)
+            : input?.action?.startsWith('catalog.') ||
+                input?.action === 'batch.date'
+              ? await s.catalog.execute(input)
+              : await s.shopping.execute(input);
+        if (input?.action === 'catalog.image')
+          void s.experience
+            .imageStatus(String(input.payload.productId), 'stored')
+            .then(() =>
+              s.experience.notice(
+                'off:image:' + input.payload.productId,
+                'off',
+                'warning',
+                'Produktbild wieder verfügbar',
+                { productId: input.payload.productId },
+                false,
+                'download',
+              ),
+            )
+            .catch(() => {});
         return json({ status: 'confirmed', receipt: result });
       }
       case 'receipt':
@@ -89,12 +167,56 @@ export const POST: RequestHandler = async ({ request, params }) => {
           [String(input.productId ?? '')],
         );
         if (!rows.length) error(404);
-        return json(await s.catalog.stage(rows[0].code));
+        return json(
+          await optionalLookup(rows[0].code, String(input.productId)),
+        );
       }
       default:
         error(404);
     }
   } catch (e) {
+    if (
+      !(e instanceof OutcomeUnknown) &&
+      (!(e instanceof InventoryError) || e.code === 'not_found') &&
+      input?.action === 'catalog.image' &&
+      typeof input.payload?.productId === 'string' &&
+      /^[1-9][0-9]{0,18}$/.test(input.payload.productId)
+    ) {
+      const state =
+        e instanceof InventoryError && e.code === 'not_found'
+          ? 'missing'
+          : 'failed';
+      const failureClass =
+        state === 'missing'
+          ? 'missing'
+          : e instanceof ImageFailure
+            ? e.failureClass
+            : 'storage';
+      log('warn', 'catalog.optional', {
+        product_id: input.payload.productId,
+        stage: 'image',
+        failure_class: failureClass,
+      });
+      await standalone()
+        .experience.imageStatus(
+          input.payload.productId,
+          state,
+          state === 'failed' ? failureClass : null,
+        )
+        .then(async () => {
+          if (state === 'failed')
+            await standalone().experience.notice(
+              'off:image:' + input.payload.productId,
+              'off',
+              'warning',
+              'Produktbild konnte nicht geladen werden',
+              { productId: input.payload.productId },
+              true,
+              failureClass,
+            );
+        })
+        .catch(() => {});
+    }
     if (e instanceof OutcomeUnknown)
       return json(
         {

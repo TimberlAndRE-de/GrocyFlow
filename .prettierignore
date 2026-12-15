@@ -8,3 +8,7 @@ test-results
 .cache
 
 build-rc3
+
+# Generated, source-hashed catalog and unchanged licensed upstream SVGs.
+data/catalog-v1.json
+static/icons/food

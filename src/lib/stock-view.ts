@@ -1,3 +1,5 @@
+import { householdDay } from './household-day.ts';
+export { householdDay };
 import type { Entry, Product, Stock } from './types';
 import { NO_DATE } from './domain';
 export const sortModes = [
@@ -69,16 +71,6 @@ export function sortStock(
         name || collator.compare(String(a.product_id), String(b.product_id))
       );
     });
-}
-export function householdDay(now: number, timeZone: string): string {
-  const parts = new Intl.DateTimeFormat('en-CA', {
-    timeZone,
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-  }).formatToParts(now);
-  const get = (type: string) => parts.find((p) => p.type === type)!.value;
-  return `${get('year')}-${get('month')}-${get('day')}`;
 }
 export function calendarDays(date: string, today: string): number {
   return Math.round(

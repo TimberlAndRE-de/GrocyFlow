@@ -89,6 +89,7 @@ try {
     'tests/standalone/inventory.mts',
     'tests/standalone/shopping.mts',
     'tests/standalone/catalog.mts',
+    'tests/standalone/experience.mts',
     'tests/standalone/http.mts',
   ]) {
     const port = docker(['port', name, '5432/tcp']).split(':').at(-1);

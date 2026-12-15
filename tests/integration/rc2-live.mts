@@ -214,7 +214,10 @@ async function api<T = unknown>(
     body: body === undefined ? undefined : JSON.stringify(body),
   });
   const d = await r.json();
-  if (!r.ok) throw Error('app ' + r.status + ' ' + d.message);
+  if (!r.ok)
+    throw Error(
+      'app ' + r.status + ' ' + d.message + '\n' + logs.slice(-12000),
+    );
   return d;
 }
 async function command<T = unknown>(

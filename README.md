@@ -1,4 +1,15 @@
-# GrocyFlow Standalone 0.4.0
+# GrocyFlow Standalone
+
+The owner approved the v0.5.0 release after technical review of PR #59. Its permanent
+product principle is **“Im Hintergrund intelligent. Im Vordergrund einfach.”**
+See the [architecture plan](docs/v0.5.0-plan.md),
+[implementation and verification report](docs/v0.5.0-review.md),
+[complete catalog](docs/catalog-v0.5.0-review.md),
+[catalog optimization](docs/catalog-v0.5.0-optimization.md),
+[upgrade instructions](docs/deployment-v0.5.0.md) and the independent German
+[backup/restore runbook](docs/disaster-recovery.md). Production changes and private
+household initialization remain separate owner actions. Published image digests
+and source metadata are recorded in the [v0.5.0 release](https://github.com/TimberlAndRE-de/GrocyFlow/releases/tag/v0.5.0).
 
 Official standalone release: PostgreSQL 18 is the persistent backend.
 Use [production Dockhand Compose](compose.production.yaml),

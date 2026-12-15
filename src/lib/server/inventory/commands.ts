@@ -54,6 +54,7 @@ export type FaultPoint =
   | 'after_commit'
   | 'reconciliation';
 export type Session = {
+  schemaVersion?: number;
   client: PoolClient;
   query: <T extends QueryResultRow = QueryResultRow>(
     sql: string,
@@ -125,6 +126,7 @@ export class CommandExecutor {
           // BEGIN + schema verification + COMMIT are database-helper round trips.
           trips += 3;
           const s: Session = {
+            schemaVersion: this.database.schemaVersion,
             client,
             query: async (sql, values = []) => {
               trips++;
@@ -239,6 +241,7 @@ export class CommandExecutor {
       const receipt = await this.database.transaction(
         async (client) => {
           const s: Session = {
+            schemaVersion: this.database.schemaVersion,
             client,
             query: async (sql, values = []) => {
               trips++;

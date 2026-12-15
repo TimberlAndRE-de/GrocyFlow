@@ -23,6 +23,7 @@ import {
   tool,
   durable,
   syncDirectory,
+  digest,
   type Config,
   type Image,
 } from './shared.mts';
@@ -218,7 +219,9 @@ export async function restore(c: Config, root: string, imagesRoot: string) {
       ).rowCount
     )
       throw Error('Restored inventory invariant failed');
-    const runtime = new Database(url(c, 'runtime'));
+    const runtime = new Database(url(c, 'runtime'), 4, {
+      schemaVersion: manifest.schema as 4 | 5,
+    });
     try {
       if (!(await runtime.ready()))
         throw Error('Restored schema/roles/durability unavailable');
@@ -260,6 +263,7 @@ export async function acknowledge(
     gate = JSON.parse(await readFile(marker, 'utf8'));
   if (gate.backupId !== backupId || gate.verified !== true)
     throw Error('Backup acknowledgement mismatch');
+  await validateCurrent(c, imagesRoot);
   const p = await client(c, 'migration');
   try {
     if (
@@ -269,6 +273,53 @@ export async function acknowledge(
       throw Error('Epoch acknowledgement mismatch');
     await unlink(marker);
     await syncDirectory(imagesRoot);
+  } finally {
+    await p.end();
+  }
+}
+export async function validateCurrent(c: Config, imagesRoot: string) {
+  const p = await client(c, 'migration');
+  try {
+    const schema = (
+      await p.query('SELECT version FROM gf.schema_contract WHERE singleton')
+    ).rows[0]?.version;
+    if (schema !== 4 && schema !== 5) throw Error('Unsupported current schema');
+    const runtime = new Database(url(c, 'runtime'), 4, {
+      schemaVersion: schema,
+    });
+    try {
+      if (!(await runtime.ready()))
+        throw Error('Current schema, roles or durability unavailable');
+    } finally {
+      await runtime.close();
+    }
+    if (
+      (
+        await p.query(
+          'SELECT 1 FROM gf.stock_batches b WHERE b.remaining<0 OR b.remaining<>(SELECT coalesce(sum(delta),0) FROM gf.inventory_movements m WHERE m.batch_id=b.id) LIMIT 1',
+        )
+      ).rowCount
+    )
+      throw Error('Current inventory invariant failed');
+    const images = (
+      await p.query<Image>(
+        'SELECT sha256,file_key,bytes::text FROM gf.product_images ORDER BY sha256',
+      )
+    ).rows;
+    for (const image of images) {
+      const actual = await digest(join(imagesRoot, imageName(image)));
+      if (
+        actual.sha256 !== image.sha256 ||
+        String(actual.bytes) !== image.bytes
+      )
+        throw Error('Current image integrity failed');
+    }
+    const counts = (
+      await p.query(
+        'SELECT (SELECT count(*)::text FROM gf.products) AS products,(SELECT count(*)::text FROM gf.stock_batches) AS batches,(SELECT count(*)::text FROM gf.inventory_operations) AS operations,(SELECT count(*)::text FROM gf.idempotency_records) AS receipts',
+      )
+    ).rows[0];
+    return { schema, images: images.length, counts, verified: true };
   } finally {
     await p.end();
   }
@@ -296,6 +347,8 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
         result = await reconcilePublished(c, '/backups');
       else if (action === 'restore' && args[1] === '--fresh')
         result = await restore(c, args[0], '/images');
+      else if (action === 'validate')
+        result = await validateCurrent(c, '/images');
       else if (action === 'ack' && args[1] === '--accept-restored-state')
         await acknowledge(c, '/images', args[0]);
       else throw Error('Explicit operator action required');

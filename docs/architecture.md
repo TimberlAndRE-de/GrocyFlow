@@ -1,5 +1,53 @@
 # Architecture
 
+## v0.5.0 draft: simple daily use, explicit administration
+
+**Im Hintergrund intelligent. Im Vordergrund einfach.** Schema 5 is an explicit,
+additive operator migration over the reviewed schema-4 engine. Existing
+`product_types` gain nullable catalog/category identity plus icon/alias/taxonomy
+metadata. Organizational categories reuse `categories`, distinguished from raw
+OFF evidence. No second template/product-type model is introduced. Catalog
+initialization has durable per-key decisions: existing homonyms are neither
+merged nor overwritten; stable imported keys are unique and repeat-safe.
+Stock, unit mappings, immutable movements, receipts, old rules and demand retain
+their existing atomic semantics and exact rational arithmetic.
+
+The local catalog is used only while staging unknown barcodes. Original taxonomy
+IDs and ancestor relations are checked offline against a provenance-hashed
+snapshot; runtime performs no taxonomy download. Local suggestions cannot alone
+authorize automatic creation. Existing confirmed rules remain the automatic path.
+Known barcode lookup returns before OFF/matching. No cache or extra persistent
+service is introduced. Type/category administration uses the same command
+executor, request hashing, durable receipts, epoch/cancellation fencing and
+version CAS as other mutations. Used units cannot be changed and referenced
+types/categories cannot be archived unsafely.
+
+Shared preferences, notification conditions and bounded notification history are
+PostgreSQL data. Per-condition advisory locking and generations coalesce repeated
+checks, preserve read history and permit resolved conditions to recur. Due checks
+run in the app process every five minutes even without a browser, using the
+household timezone; minimum transitions use already-computed aggregates in the
+stock/shopping transaction. No external job system or third container. Browser
+polling reads only notification/preferences endpoints, never stock or images.
+Backup success notices require verification of a completed set, not just a start
+message. Optional lookup/image failures are reported outside stock transactions
+and do not undo confirmed inventory. No email/push infrastructure is added.
+
+Tiles and list render the same shopping entries and optimistic desired state.
+View switching changes a versioned household preference; finishing/checking never
+book stock. Product images remain immutable content-addressed local files. OFF
+nutrition display never invents a basis, substitutes missing values with zero or
+combines prepared and sold nutrition. About metadata is compiled from package.json
+and the source SHA, while schema version comes from the validated database.
+
+Manifest 1 already carries the schema contract. The updated operator verifies
+schema-4 and schema-5 recovery sets using their respective digest, restores into
+a fresh target, rotates epochs and validates the current DB/images before ACK.
+Old backups can be restored first and explicitly upgraded afterwards. Schema-5
+data cannot be downgraded by swapping only the app image. See
+[disaster recovery](disaster-recovery.md) and
+[catalog optimization](catalog-v0.5.0-optimization.md).
+
 The [v0.4.2 draft](v0.4.2-review.md) reuses schema-4 type aggregates/commands for
 visible minimums, adds an optional atomic initial minimum, coordinates scanning
 and clarification in one modal, separates OFF taxonomy evidence from bounded owner
