@@ -19,6 +19,11 @@ export type Operation =
   | 'shopping.sync'
   | 'type.change';
 type Fields = {
+  product_id?: string;
+  barcode?: string;
+  stage?: 'lookup' | 'image' | 'refresh' | 'notifications';
+  failure_class?:
+    'unavailable' | 'missing' | 'download' | 'invalid' | 'storage';
   route?: string;
   method?: string;
   status?: number;
@@ -157,6 +162,12 @@ export function frontendRoute(path: string): string {
       'receipt',
       'cancel',
       'refresh',
+      'master',
+      'preferences',
+      'notifications',
+      'about',
+      'units',
+      'diagnostics',
     ].map((action) => '/api/standalone/' + action),
   ].includes(path)
     ? path
@@ -169,7 +180,8 @@ export function log(
     | 'step.complete'
     | 'api.request'
     | 'request.failure'
-    | 'database.timing',
+    | 'database.timing'
+    | 'catalog.optional',
   fields: Fields = {},
 ) {
   if (levels.indexOf(level) > levels.indexOf(logLevel())) return;
@@ -402,6 +414,10 @@ export async function upstream<T>(
 }
 
 function safeField(key: string, value: unknown): boolean {
+  if (key === 'product_id')
+    return typeof value === 'string' && /^[1-9][0-9]{0,18}$/.test(value);
+  if (key === 'barcode')
+    return typeof value === 'string' && /^[0-9]{8,14}$/.test(value);
   if (value === undefined) return false;
   if (
     ['duration_ms', 'api_calls', 'sql_round_trips', 'durable_commits'].includes(
@@ -451,6 +467,8 @@ function safeField(key: string, value: unknown): boolean {
         ].includes(value))
     );
   const allowed: Record<string, string[]> = {
+    stage: ['lookup', 'image', 'refresh', 'notifications'],
+    failure_class: ['unavailable', 'missing', 'download', 'invalid', 'storage'],
     method: [
       'GET',
       'POST',

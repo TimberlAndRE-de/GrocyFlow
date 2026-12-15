@@ -1,3 +1,4 @@
+import appPackage from '../../../../package.json' with { type: 'json' };
 import { parse, isLosslessNumber } from 'lossless-json';
 import { Quantity as Q } from '../../standalone/quantity.ts';
 export type Datum = {
@@ -12,6 +13,8 @@ export type Profile = {
   ingredients: Datum;
   allergens: Datum;
   nutrition: Datum;
+  nutritionBasis: Datum;
+  nutritionPreparedBasis: Datum;
   nutriscore: Datum;
   categories: string[];
 };
@@ -204,7 +207,12 @@ export function normalizeOff(code: string, raw: string): OffEvidence | null {
       packaging: datum(p, 'packaging'),
       ingredients: datum(p, 'ingredients_text'),
       allergens: datum(p, 'allergens'),
-      nutrition: datum(p, 'nutrition'),
+      nutrition: datum(
+        p,
+        Object.hasOwn(p, 'nutriments') ? 'nutriments' : 'nutrition',
+      ),
+      nutritionBasis: datum(p, 'nutrition_data_per'),
+      nutritionPreparedBasis: datum(p, 'nutrition_data_prepared_per'),
       nutriscore: datum(p, 'nutriscore_grade'),
       categories,
     },
@@ -233,8 +241,7 @@ export class OffClient {
           redirect: 'error',
           signal: AbortSignal.timeout(8000),
           headers: {
-            'User-Agent':
-              'GrocyFlow/0.4.2 (https://github.com/TimberlAndRE-de/GrocyFlow)',
+            'User-Agent': `GrocyFlow/${appPackage.version} (https://github.com/TimberlAndRE-de/GrocyFlow)`,
             Accept: 'application/json',
           },
         },

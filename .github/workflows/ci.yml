@@ -71,6 +71,7 @@ jobs:
             test-results/m4-*.png
             test-results/v041-*.png
             test-results/v042-*.png
+            test-results/v050-*.png
           if-no-files-found: ignore
   container:
     runs-on: ubuntu-latest
@@ -84,6 +85,7 @@ jobs:
           load: true
           push: false
           tags: grocyflow:ci
+          build-args: GF_BUILD_COMMIT=${{ github.sha }}
       - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
         with:
           node-version: 24

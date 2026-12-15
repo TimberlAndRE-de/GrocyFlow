@@ -30,11 +30,15 @@ import { readStatus, updateStatus } from '../../ops/backup-status.mts';
 import { Database } from '../../src/lib/server/database/database.ts';
 import { InventoryEngine } from '../../src/lib/server/inventory/engine.ts';
 import { ShoppingEngine } from '../../src/lib/server/shopping/engine.ts';
+import { migrate } from '../../scripts/db-migrate.mts';
+import { url } from '../../ops/shared.mts';
 if (process.env.GF_PG_DISPOSABLE !== '1')
   throw Error('Disposable fixture only');
 const c = await readConfig('/run/secrets/operator.json'),
   database = new Database(
     `postgres://gf_app:${c.runtimePassword}@db-m5/grocyflow`,
+    4,
+    { schemaVersion: 5 },
   ),
   stock = new InventoryEngine(database),
   shopping = new ShoppingEngine(database);
@@ -67,7 +71,118 @@ async function fingerprints() {
 }
 const action = process.argv[2];
 try {
-  if (action === 'seed') {
+  if (action === 'legacy-seed') {
+    await migrate(url(c, 'migration'), 4);
+    const legacy = new Database(url(c, 'runtime'));
+    try {
+      const engine = new InventoryEngine(legacy),
+        epoch = await engine.epoch();
+      const unit = (
+        await legacy.read(
+          "SELECT id::text FROM gf.quantity_units WHERE code='g'",
+        )
+      )[0].id;
+      const location = (
+        await legacy.read(
+          "SELECT value#>>'{}' AS id FROM gf.application_settings WHERE key='scan_location_id'",
+        )
+      )[0].id;
+      const receipt = await engine.execute({
+        protocol: 1,
+        commandId: randomUUID(),
+        epoch,
+        action: 'inventory.purchase',
+        payload: {
+          barcode: 'legacy-synthetic',
+          draft: {
+            name: 'Legacy synthetic',
+            stockUnitId: unit,
+            packageUnitId: unit,
+            packageAmount: '237',
+            locationId: location,
+            ownerConfirmed: true,
+          },
+          due: { date: null, kind: 'unknown' },
+        },
+      });
+      const image = Buffer.concat([
+        Buffer.from(
+          'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAusB9Wl6V5sAAAAASUVORK5CYII=',
+          'base64',
+        ),
+        Buffer.from('legacy-synthetic'),
+      ]);
+      const sha = createHash('sha256').update(image).digest('hex'),
+        file = sha + '.png';
+      const fd = await open('/images/' + file, 'wx', 0o600);
+      await fd.writeFile(image);
+      await fd.sync();
+      await fd.close();
+      await chown('/images/' + file, 1000, 1000);
+      const dir = await open('/images', 'r');
+      await dir.sync();
+      await dir.close();
+      const imageId = (
+        await admin.query(
+          "INSERT INTO gf.product_images(sha256,file_key,mime,bytes,width,height,source,license,credit) VALUES($1,$2,'image/png',$3,1,1,'synthetic','CC0','Synthetic legacy fixture') RETURNING id",
+          [sha, file, String(image.length)],
+        )
+      ).rows[0].id;
+      await admin.query('UPDATE gf.products SET image_id=$1 WHERE id=$2', [
+        imageId,
+        receipt.productId,
+      ]);
+      const tableNames = [
+        'products',
+        'barcodes',
+        'stock_batches',
+        'inventory_operations',
+        'inventory_movements',
+        'idempotency_records',
+        'product_images',
+      ];
+      const tables: Record<string, unknown> = {};
+      for (const table of tableNames)
+        tables[table] = (
+          await admin.query(
+            `SELECT coalesce(jsonb_agg(to_jsonb(t) ORDER BY to_jsonb(t)::text),'[]'::jsonb) AS data FROM gf.${table} t`,
+          )
+        ).rows[0].data;
+      await writeFile(
+        '/backups/legacy-proof.json',
+        JSON.stringify({ tables, epoch }),
+      );
+      const path = await backup(c, '/backups', '/images');
+      console.log(
+        JSON.stringify({ id: (await verifyBackup(c, path)).id, schema: 4 }),
+      );
+    } finally {
+      await legacy.close();
+    }
+  } else if (action === 'legacy-verify') {
+    const proof = JSON.parse(
+      await readFile('/backups/legacy-proof.json', 'utf8'),
+    );
+    for (const [table, expected] of Object.entries(proof.tables))
+      assert.deepEqual(
+        (
+          await admin.query(
+            `SELECT coalesce(jsonb_agg(to_jsonb(t) ORDER BY to_jsonb(t)::text),'[]'::jsonb) AS data FROM gf.${table} t`,
+          )
+        ).rows[0].data,
+        expected,
+      );
+    assert.notEqual(await stock.epoch(), proof.epoch);
+    assert.equal(
+      (await admin.query('SELECT version FROM gf.schema_contract')).rows[0]
+        .version,
+      5,
+    );
+    assert.ok((await shopping.types()).length >= 391);
+    console.log(
+      'Legacy schema-4 populated backup restored and migrated to 5; images, stock, history and receipts preserved',
+    );
+  } else if (action === 'seed') {
     const epoch = await stock.epoch(),
       units = await database.read(
         'SELECT id::text,code FROM gf.quantity_units',

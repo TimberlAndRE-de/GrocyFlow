@@ -1,5 +1,32 @@
 # Automatisierte Tests und lokale Ergebnisse
 
+## v0.5.0 draft
+
+New catalog/OFF/build-metadata tests verify real icon files and provenance,
+required additions and units, multilingual/hierarchical conservative matching,
+missing versus zero nutrition, actual bases and package-derived version links.
+Image fault tests distinguish decoder, upstream and local durable-storage errors.
+Schema-5 integration extends the existing real PG18 regression: old data/IDs/
+units/minima/receipts survive migration, repeat initialization is idempotent,
+owner homonyms remain explicit conflicts, concurrent preferences use CAS,
+notices deduplicate/resolve/recur, read state persists and Berlin due checks run
+without a browser. Runtime schema mismatch refuses readiness rather than migrating.
+
+The M5 rehearsal now additionally creates a populated schema-4 backup with a
+referenced image, restores it using the updated operator, migrates to schema 5,
+compares stock/history/receipts/image references, validates before ACK and creates
+and verifies a fresh recovery set. The normal complete schema-5 recovery and
+corruption/epoch/shutdown matrix remains required. Results and any outstanding
+checks belong in the v0.5.0 implementation report; earlier milestone evidence
+below must not be mistaken for a fresh test of v0.5.0.
+
+Standalone browser regression covers desktop/mobile, both shopping views and
+shared state, settings, actual About metadata, notification history, menu closing,
+scanner continuity, stale/lost requests and previous booking semantics. Synthetic
+screenshots use the `v050-*` prefix and are uploaded as CI artifacts. Real iOS/
+Android camera behavior, Synology HDD/Btrfs performance, password-manager transfer
+and actual external Dockhand-archive recovery remain owner acceptance items.
+
 M5 adds `npm run check:ops`, `npm run test:m5` and 13 Berlin scheduling tests.
 The disposable rehearsal covers a live consistent DB/image snapshot, all-table
 fingerprints, rotated epochs, blocked restored writes, explicit acknowledgement,

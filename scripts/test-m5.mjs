@@ -117,6 +117,30 @@ async function check(name, work) {
   console.log(`ok M5 ${++checks} - ${name}`);
 }
 try {
+  await check(
+    'German disaster-recovery SSH command blocks parse as POSIX shell without execution',
+    async () => {
+      const text = await readFile('docs/disaster-recovery.md', 'utf8');
+      const blocks = [...text.matchAll(/```sh\r?\n([\s\S]*?)```/g)].map(
+        (m) => m[1],
+      );
+      assert.ok(blocks.length >= 7);
+      docker(
+        [
+          'run',
+          '--rm',
+          '-i',
+          '--network',
+          'none',
+          '--entrypoint',
+          'sh',
+          operator,
+          '-n',
+        ],
+        { input: blocks.join('\n') },
+      );
+    },
+  );
   await mkdir(join(root, 'backups'), { mode: 0o700 });
   const generated = spawnSync(
     process.execPath,
@@ -161,6 +185,33 @@ try {
   }
   const source = projects[0],
     target = projects[1];
+  await check(
+    'populated schema-4 backup restores, migrates to 5 and produces a verified new recovery set',
+    async () => {
+      const legacy = JSON.parse(
+        op(source, ['legacy-seed'], true).split('\n').at(-1),
+      );
+      compose(target, ['up', '-d', 'db-m5']);
+      await wait(target);
+      compose(target, ['create', 'app-m5']);
+      op(target, ['bootstrap']);
+      op(target, ['verify', '/backups/' + legacy.id]);
+      op(target, ['restore', '/backups/' + legacy.id, '--fresh']);
+      op(target, ['migrate']);
+      op(target, ['validate']);
+      op(target, ['legacy-verify'], true);
+      op(target, ['ack', legacy.id, '--accept-restored-state']);
+      const fresh = JSON.parse(op(target, ['backup']).split('\n').at(-1));
+      op(target, ['verify', fresh.result]);
+      // Only the generated and explicitly labelled disposable target is reset.
+      const ids = JSON.parse(
+        docker(['volume', 'inspect', target + '_postgres', target + '_images']),
+      );
+      for (const volume of ids)
+        assert.equal(volume.Labels['com.grocyflow.m5.disposable'], 'true');
+      compose(target, ['down', '--volumes']);
+    },
+  );
   op(source, ['migrate']);
   op(source, ['seed'], true);
   compose(source, ['start', 'app-m5']);

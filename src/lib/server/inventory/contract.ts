@@ -1,5 +1,6 @@
 import { createHash } from 'node:crypto';
 import { Quantity, type ExactJSON } from '../../standalone/quantity.ts';
+import catalogAssets from '../../../../data/catalog-v1.json' with { type: 'json' };
 import { categoryTag } from '../../catalog-categories.ts';
 export class InventoryError extends Error {
   readonly code:
@@ -25,7 +26,13 @@ export type DraftProduct = {
   type?:
     | { id: string; version: string; conversion?: ConversionEvidence }
     | {
-        create: { name: string; unitId: string; minimum?: string };
+        create: {
+          name: string;
+          unitId: string;
+          minimum?: string;
+          categoryId?: string | null;
+          icon?: string;
+        };
         conversion?: ConversionEvidence;
       };
   name: string;
@@ -223,7 +230,7 @@ export function prepareDraft(value: unknown): DraftProduct {
     object(value.type, ['id', 'version', 'create', 'conversion']);
     const t = value.type;
     if (t.create !== undefined) {
-      object(t.create, ['name', 'unitId', 'minimum']);
+      object(t.create, ['name', 'unitId', 'minimum', 'categoryId', 'icon']);
       if (
         t.id !== undefined ||
         t.version !== undefined ||
@@ -257,6 +264,19 @@ export function prepareDraft(value: unknown): DraftProduct {
           ...(t.create.minimum === undefined ? {} : { minimum }),
         },
       };
+      if (t.create.categoryId !== undefined)
+        draft.type.create.categoryId =
+          t.create.categoryId === null ? null : id(t.create.categoryId);
+      if (t.create.icon !== undefined) {
+        if (
+          typeof t.create.icon !== 'string' ||
+          !['fallback', ...catalogAssets.types.map((t) => t.icon)].includes(
+            t.create.icon,
+          )
+        )
+          throw new InventoryError('invalid');
+        draft.type.create.icon = t.create.icon;
+      }
     } else draft.type = { id: id(t.id), version: id(t.version) };
     if (t.conversion !== undefined) {
       object(t.conversion, ['fromUnitId', 'toUnitId', 'factor']);

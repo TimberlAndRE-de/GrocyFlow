@@ -17,9 +17,10 @@ export const load = async () => {
       locations: [],
       mini: '',
       epoch: '',
+      experience: undefined,
       timezone: 'Europe/Berlin',
       loadError:
-        'Standalone-Datenbank nicht verf?gbar. Konfiguration und Migration pr?fen.',
+        'Standalone-Datenbank nicht verfügbar. Konfiguration und Migration prüfen.',
     };
   }
 };

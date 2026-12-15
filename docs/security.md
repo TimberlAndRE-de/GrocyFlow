@@ -1,5 +1,40 @@
 # Security
 
+## v0.5.0 draft boundary
+
+All new master-data, preference, About and notification endpoints use the existing
+authenticated cookie, Origin/CSRF checks, bounded JSON bodies and private-cache
+policy. Administrative writes share atomic command receipts, cancellation,
+epoch fencing and per-row version checks. Runtime cannot migrate; schema 5 is
+explicit. No additional credentials, user accounts or permanent services.
+Existing units with products, shopping entries or enabled rules are protected;
+archival never cascades through inventory/history. Homonymous catalog entries
+are reported without changing old IDs, quantities or manual choices.
+
+Catalog assets are local, provenance-hashed and allowlisted. Original SVGs are
+checked for active/external content; user-supplied arbitrary icon paths are
+rejected. OFF text is rendered as text, never raw HTML/JSON. Image SSRF, bounded
+streaming, real decoder checks, immutable hashes and durable publication remain
+enforced. Optional image errors have explicit invalid/download/storage/unavailable
+classes; ambiguous commands and confirmed revision conflicts are not falsely
+classified as download failures. A failed enrichment never reverses confirmed stock.
+
+Only the expressly requested `catalog.optional` diagnostic event may include
+bounded numeric product IDs and numeric 8–14-digit barcodes for tracing an optional
+failure. This is a narrow exception to the earlier default no-barcode logging
+rule. No provider response, arbitrary exception, cookie, secret, token, SQL value
+or raw source URL is logged. Protect local log retention as household diagnostic
+data. Notification titles/targets/history are authenticated household data and
+never service-worker cached or sent to external notification infrastructure.
+
+Backups include schema-5 configuration/history and preserve manifest-1 signatures.
+The operator supports old/new contracts, verifies recovery sets before restore
+and rechecks current schema, image files and ledger before ACK. Secret recovery
+uses the original password-manager attachments; rotating a lost signing key
+cannot make old signatures valid. See the German
+[disaster-recovery runbook](disaster-recovery.md). No private household files are
+part of this repository, CI fixtures or screenshots.
+
 The [v0.4.2 draft](v0.4.2-review.md) preserves authentication, roles, epochs and
 receipt hashes for existing drafts. Category validation remains bounded; only
 allowlisted category/minimum validation messages are exposed, never SQL/provider

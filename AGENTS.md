@@ -1,5 +1,21 @@
 # Agent instructions
 
+## v0.5.0 draft scope and permanent product principle
+
+Im Hintergrund intelligent. Im Vordergrund einfach.
+Keep known-barcode purchase/consume at the existing interaction/request count:
+no OFF/matching/admin dialogs, no disruption from optional enrichment failures.
+The current owner assignment authorizes #51–#58, additive explicit migrations,
+local catalog/icons/matching, shared notifications, settings and recovery docs.
+The owner approved the initial 327-type/16-category catalog in principle and
+requested the documented optimization, additions and private coverage check if
+the review files are available. 350 is not a hard limit. Provide the full revised
+catalog and optimization report. Preserve all stock, types, assignments, exact units, minimums, receipts,
+history, secrets and backups. No startup migration or unsafe auto-merge of types.
+One draft PR against develop only; no merge/tag/release/image publication, issue
+closure, TIMBERHOME access or private household data/import. Exactly two permanent
+services. Test old/new backup restore, migration, metadata and recovery explicitly.
+
 ## Official v0.4.2 app-only release authorization
 
 The owner approved PR #49 at 679bee5074a44494da49a4c4431ff786d0bcb0b1.

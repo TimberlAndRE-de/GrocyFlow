@@ -3,8 +3,14 @@ WORKDIR /app
 COPY package*.json ./
 RUN npm ci --ignore-scripts --no-audit --no-fund
 FROM dependencies AS build
+ARG GF_BUILD_COMMIT=unavailable
+ENV GF_BUILD_COMMIT=$GF_BUILD_COMMIT
 COPY src ./src
 COPY static ./static
+COPY data ./data
+COPY ops ./ops
+COPY db ./db
+COPY scripts/db-migrate.mts ./scripts/db-migrate.mts
 COPY vite.config.ts tsconfig.json ./
 RUN npm run check && npm run build && npm prune --omit=dev --ignore-scripts --no-audit --no-fund
 
@@ -29,6 +35,7 @@ COPY package.json ./
 COPY ops ./ops
 COPY scripts/db-migrate.mts ./scripts/db-migrate.mts
 COPY db ./db
+COPY data ./data
 COPY src/lib/server/database ./src/lib/server/database
 COPY src/lib/backup-schedule.ts ./src/lib/backup-schedule.ts
 ENTRYPOINT ["node", "ops/operator.mts"]

@@ -3,7 +3,8 @@ import { spawn } from 'node:child_process';
 import { readFile, open, lstat, unlink } from 'node:fs/promises';
 import { join } from 'node:path';
 import { createHash, randomUUID } from 'node:crypto';
-process.umask(0o077);
+import { isMainThread } from 'node:worker_threads';
+if (isMainThread) process.umask(0o077);
 export const backupAbort = new AbortController();
 export type Config = {
   version: 1;
