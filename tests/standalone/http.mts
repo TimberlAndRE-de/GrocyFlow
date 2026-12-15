@@ -8,11 +8,11 @@ import { once } from 'node:events';
 import { Database } from '../../src/lib/server/database/database.ts';
 import { InventoryEngine } from '../../src/lib/server/inventory/engine.ts';
 import { ShoppingEngine } from '../../src/lib/server/shopping/engine.ts';
-import { Catalog } from '../../src/lib/server/catalog/catalog.ts';
-import { ImageStore } from '../../src/lib/server/catalog/images.ts';
 if (process.env.GF_PG_DISPOSABLE !== '1' || !process.env.GF_TEST_RUNTIME_URL)
   throw Error('Isolated fixture required');
-const database = new Database(process.env.GF_TEST_RUNTIME_URL),
+const database = new Database(process.env.GF_TEST_RUNTIME_URL, 4, {
+    schemaVersion: 5,
+  }),
   stock = new InventoryEngine(database),
   shopping = new ShoppingEngine(database);
 const root = await mkdtemp(join(tmpdir(), 'grocyflow-m4-http-')),
@@ -67,8 +67,44 @@ assert.ok(type);
 await shopping.execute(
   cmd('shopping.text', { text: 'Browser synthetic checklist' }),
 );
-const catalog = new Catalog(database, new ImageStore(root));
-void catalog;
+// Synthetic consumer metadata for the responsive OFF presentation regression.
+await database.transaction(async (client) => {
+  const product = (
+    await client.query(
+      "SELECT product_id::text FROM gf.barcodes WHERE code='0000000000048'",
+    )
+  ).rows[0];
+  await client.query(
+    'INSERT INTO gf.product_profile(product_id,metadata) VALUES($1,$2::jsonb) ON CONFLICT(product_id) DO UPDATE SET metadata=excluded.metadata',
+    [
+      product.product_id,
+      JSON.stringify({
+        source: 'https://world.openfoodfacts.org/product/synthetic',
+        imageSource: null,
+        brands: { state: 'value', value: 'Synthetische Testdaten' },
+        ingredients: {
+          state: 'value',
+          value: 'Synthetisches Testprodukt. Keine Haushaltsdaten.',
+        },
+        allergens: { state: 'missing' },
+        nutritionBasis: { state: 'value', value: '100g' },
+        nutrition: {
+          state: 'value',
+          value: {
+            'energy-kj_100g': 1480,
+            'energy-kcal_100g': 350,
+            fat_100g: 1.5,
+            carbohydrates_100g: 70,
+            sugars_100g: 2,
+            proteins_100g: 12,
+            salt_100g: 0,
+          },
+        },
+        nutriscore: { state: 'value', value: 'b' },
+      }),
+    ],
+  );
+});
 let output = '';
 const app = spawn(
   process.execPath,
@@ -117,6 +153,14 @@ try {
     async () => {
       for (const path of [
         '/api/standalone/stock',
+        ...[
+          'master',
+          'preferences',
+          'notifications',
+          'about',
+          'units',
+          'diagnostics',
+        ].map((action) => '/api/standalone/' + action),
         '/api/standalone/lookup?barcode=0000000000024',
         '/api/images/' + 'a'.repeat(64),
       ])
@@ -213,7 +257,8 @@ try {
         .proposal;
       assert.equal(p.automatic, true);
       assert.equal(p.packageAmount, '500');
-      assert.equal(p.suggestions.length, 1);
+      assert.equal(p.suggestions[0].typeId, type.id);
+      assert.equal(p.selectedTypeId, type.id);
     },
   );
   await check(

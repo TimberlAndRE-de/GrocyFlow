@@ -300,9 +300,35 @@ export class InventoryEngine {
           throw new InventoryError('invalid');
         const t = p.draft.type;
         if ('create' in t) {
+          if (
+            this.database.schemaVersion < 5 &&
+            (t.create.categoryId !== undefined || t.create.icon !== undefined)
+          )
+            throw new InventoryError('invalid');
+          if (
+            t.create.categoryId &&
+            !(
+              await s.query(
+                'SELECT id FROM gf.categories WHERE id=$1 AND app_group AND archived_at IS NULL FOR SHARE',
+                [t.create.categoryId],
+              )
+            ).length
+          )
+            throw new InventoryError('conflict');
+
           const rows = await s.query(
-            'INSERT INTO gf.product_types(name,unit_id,minimum) VALUES($1,$2,$3) RETURNING id::text,unit_id::text',
-            [t.create.name, t.create.unitId, t.create.minimum ?? '0'],
+            this.database.schemaVersion >= 5
+              ? 'INSERT INTO gf.product_types(name,unit_id,minimum,category_id,icon) VALUES($1,$2,$3,$4,$5) RETURNING id::text,unit_id::text'
+              : 'INSERT INTO gf.product_types(name,unit_id,minimum) VALUES($1,$2,$3) RETURNING id::text,unit_id::text',
+            this.database.schemaVersion >= 5
+              ? [
+                  t.create.name,
+                  t.create.unitId,
+                  t.create.minimum ?? '0',
+                  t.create.categoryId ?? null,
+                  t.create.icon ?? 'fallback',
+                ]
+              : [t.create.name, t.create.unitId, t.create.minimum ?? '0'],
           );
           selected = rows[0] as { id: string; unit_id: string };
         } else {

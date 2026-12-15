@@ -7,7 +7,13 @@ import { ShoppingEngine } from './shopping/engine.ts';
 import { Catalog } from './catalog/catalog.ts';
 import { ImageStore } from './catalog/images.ts';
 import { OffClient } from './catalog/off.ts';
-import { upstream } from './logging.js';
+import { Experience } from './experience.ts';
+import { buildMetadata } from './build-metadata.ts';
+import { backupDiagnostics } from './backup-diagnostics.ts';
+import { readConfig } from '../../../ops/shared.mts';
+import { verifyBackup } from '../../../ops/backup.mts';
+import { readFile } from 'node:fs/promises';
+import { upstream, log } from './logging.js';
 import { inventoryTiming } from './inventory/services.ts';
 import { id, uuid, object, InventoryError } from './inventory/contract.ts';
 export function authConfig() {
@@ -50,7 +56,10 @@ function create() {
   if (!env.GF_DATABASE_URL || !env.GF_IMAGE_DIR)
     throw new Error('Standalone-Konfiguration fehlt');
   const maximum = env.GF_POOL_MAX === undefined ? 4 : Number(env.GF_POOL_MAX);
-  const database = new Database(env.GF_DATABASE_URL, maximum);
+  const database = new Database(env.GF_DATABASE_URL, maximum, {
+    schemaVersion: 5,
+  });
+  const experience = new Experience(database, authConfig().timezone);
   const catalog = new Catalog(
     database,
     new ImageStore(env.GF_IMAGE_DIR, (input, init) =>
@@ -78,7 +87,21 @@ function create() {
     enrich: (s, r, c) => catalog.enrich(s, r, c),
   });
   const shopping = new ShoppingEngine(database, { observe: inventoryTiming });
-  return { database, catalog, stock, shopping };
+  const timer = setInterval(() => {
+    void background().catch(() =>
+      log('warn', 'catalog.optional', {
+        stage: 'notifications',
+        failure_class: 'storage',
+      }),
+    );
+  }, 300000);
+  timer.unref();
+  process.once('SIGTERM', () => clearInterval(timer));
+  process.once('SIGINT', () => clearInterval(timer));
+  setTimeout(() => {
+    void background().catch(() => {});
+  }, 1000).unref();
+  return { database, catalog, stock, shopping, experience };
 }
 export function standalone() {
   return (services ??= create());
@@ -89,7 +112,7 @@ export async function stockView(ids?: string[]) {
   return database.transaction(async (client) => {
     const products = (
       await client.query(
-        `SELECT p.id::text,p.name,p.version::text,p.stock_unit_id::text AS unit_id,p.default_location_id::text AS location_id,p.type_id::text,t.name AS type_name,u.name AS unit,coalesce(s.amount,'0') AS amount,i.sha256 AS image,pf.metadata-'imageSource' AS profile,pf.overrides FROM gf.products p JOIN gf.quantity_units u ON u.id=p.stock_unit_id LEFT JOIN gf.product_types t ON t.id=p.type_id LEFT JOIN gf.stock_totals s ON s.product_id=p.id AND s.unit_id=p.stock_unit_id LEFT JOIN gf.product_images i ON i.id=p.image_id LEFT JOIN gf.product_profile pf ON pf.product_id=p.id WHERE p.state='active' AND ($1::bigint[] IS NULL OR p.id=ANY($1::bigint[])) ORDER BY p.name,p.id`,
+        `SELECT p.id::text,p.name,p.version::text,p.stock_unit_id::text AS unit_id,p.default_location_id::text AS location_id,p.type_id::text,t.name AS type_name,u.name AS unit,coalesce(s.amount,'0') AS amount,i.sha256 AS image,pf.metadata-'imageSource' AS profile,pf.overrides,coalesce((SELECT jsonb_agg(jsonb_build_object('code',bc.code,'amount',bc.package_amount::text,'unit',bu.name)) FROM gf.barcodes bc JOIN gf.quantity_units bu ON bu.id=bc.unit_id WHERE bc.product_id=p.id AND bc.archived_at IS NULL),'[]'::jsonb) AS barcodes,CASE WHEN p.image_id IS NOT NULL THEN 'stored' WHEN ist.state IS NOT NULL THEN ist.state WHEN pf.metadata ? 'imageSource' AND pf.metadata->'imageSource'='null'::jsonb THEN 'missing' ELSE 'unknown' END AS image_status,CASE WHEN (pf.metadata->>'imageSource') LIKE 'https://images.openfoodfacts.org/%' THEN pf.metadata->>'imageSource' ELSE NULL END AS image_source FROM gf.products p JOIN gf.quantity_units u ON u.id=p.stock_unit_id LEFT JOIN gf.product_types t ON t.id=p.type_id LEFT JOIN gf.stock_totals s ON s.product_id=p.id AND s.unit_id=p.stock_unit_id LEFT JOIN gf.product_images i ON i.id=p.image_id LEFT JOIN gf.product_profile pf ON pf.product_id=p.id LEFT JOIN gf.product_image_status ist ON ist.product_id=p.id WHERE p.state='active' AND ($1::bigint[] IS NULL OR p.id=ANY($1::bigint[])) ORDER BY p.name,p.id`,
         [ids ?? null],
       )
     ).rows;
@@ -101,7 +124,7 @@ export async function stockView(ids?: string[]) {
     ).rows;
     const categories = (
       await client.query(
-        'SELECT pc.product_id::text,c.id::text,c.external_tag AS tag,c.labels FROM gf.product_categories pc JOIN gf.categories c ON c.id=pc.category_id WHERE NOT pc.excluded AND ($1::bigint[] IS NULL OR pc.product_id=ANY($1::bigint[]))',
+        `SELECT p.id::text AS product_id,c.id::text,'group:'||c.id::text AS tag,jsonb_build_object('default',c.display_name) AS labels FROM gf.products p JOIN gf.product_types t ON t.id=p.type_id JOIN gf.categories c ON c.id=t.category_id WHERE c.app_group AND c.archived_at IS NULL AND ($1::bigint[] IS NULL OR p.id=ANY($1::bigint[])) UNION ALL SELECT pc.product_id::text,c.id::text,c.external_tag AS tag,c.labels FROM gf.product_categories pc JOIN gf.categories c ON c.id=pc.category_id JOIN gf.products p ON p.id=pc.product_id LEFT JOIN gf.product_types t ON t.id=p.type_id WHERE NOT pc.excluded AND t.category_id IS NULL AND ($1::bigint[] IS NULL OR pc.product_id=ANY($1::bigint[]))`,
         [ids ?? null],
       )
     ).rows;
@@ -135,6 +158,19 @@ export async function initialView() {
     mini: mini[0].id,
     epoch,
     timezone: authConfig().timezone,
+    experience: {
+      master: await s.experience.master(),
+      preferences: await s.experience.preferences(),
+      notifications: await s.experience.notifications(),
+      about: {
+        ...buildMetadata,
+        schemaVersion: (
+          await s.database.read(
+            'SELECT version FROM gf.schema_contract WHERE singleton',
+          )
+        )[0].version,
+      },
+    },
   };
 }
 export async function referenceStatus(raw: unknown, cancel = false) {
@@ -187,4 +223,57 @@ export async function referenceStatus(raw: unknown, cancel = false) {
     }
     return { status: 'unknown' };
   });
+}
+
+async function background() {
+  const s = standalone();
+  if (shuttingDown || restorePending() || !(await s.database.ready())) return;
+  await s.experience.check();
+  const diagnostics = await backupDiagnostics();
+  if (!diagnostics.enabled) return;
+  const prefs = await s.experience.preferences();
+  await s.experience.notice(
+    'backup:failure',
+    'backupFailure',
+    'error',
+    'Datensicherung fehlgeschlagen, verpasst oder Frist überschritten',
+    { view: 'backup' },
+    !!diagnostics.failure ||
+      !!diagnostics.missed ||
+      !!diagnostics.deadlineExceeded,
+    String(diagnostics.failure || diagnostics.lastScheduledDate || 'pending'),
+  );
+  if (prefs.value.backupSuccess && diagnostics.lastSuccessAt) {
+    const raw = JSON.parse(
+      await readFile(
+        join(env.GF_BACKUP_ROOT || '/backups', 'status.json'),
+        'utf8',
+      ),
+    );
+    if (
+      typeof raw.lastSuccessId !== 'string' ||
+      !/^[a-zA-Z0-9._:-]+$/.test(raw.lastSuccessId)
+    )
+      return;
+    const prior = await s.database.read(
+      "SELECT fingerprint FROM gf.notification_conditions WHERE key='backup:success'",
+    );
+    if (prior[0]?.fingerprint === raw.lastSuccessId) return;
+    const config = await readConfig(
+      env.GF_BACKUP_CONFIG_FILE || '/run/secrets/backup.json',
+    );
+    const verified = await verifyBackup(
+      config,
+      join(env.GF_BACKUP_ROOT || '/backups', raw.lastSuccessId),
+    );
+    await s.experience.notice(
+      'backup:success',
+      'backupSuccess',
+      'success',
+      'Datensicherung abgeschlossen und verifiziert',
+      { view: 'backup' },
+      true,
+      verified.id,
+    );
+  }
 }

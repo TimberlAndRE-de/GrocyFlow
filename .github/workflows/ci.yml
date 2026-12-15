@@ -71,6 +71,7 @@ jobs:
             test-results/m4-*.png
             test-results/v041-*.png
             test-results/v042-*.png
+            test-results/v050-*.png
           if-no-files-found: ignore
   container:
     runs-on: ubuntu-latest
@@ -84,6 +85,7 @@ jobs:
           load: true
           push: false
           tags: grocyflow:ci
+          build-args: GF_BUILD_COMMIT=${{ github.sha }}
       - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
         with:
           node-version: 24
@@ -110,6 +112,8 @@ jobs:
           GF_M5_APP_IMAGE: grocyflow:ci
           GF_M5_OPERATOR_IMAGE: grocyflow:m5-operator-ci
           GF_M5_DATABASE_IMAGE: grocyflow:m5-postgres-ci
+          GF_EXPECT_BUILD_COMMIT: '${{ github.sha }}'
+          GF_M5_LEGACY_OPERATOR_IMAGE: ghcr.io/timberlandre-de/grocyflow:0.4.0-operator@sha256:ad5eb2623bbbfccb4bc36abe2959b50c540c019cb551f4a7e9643792a5a3bf0d
       - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
         if: always()
         with:

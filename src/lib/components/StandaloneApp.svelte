@@ -11,12 +11,14 @@
     LogOut,
     MoreVertical,
   } from '@lucide/svelte';
-  import { manualCategories } from '#lib/catalog-categories.js';
-  import {
-    shortUnit,
-    shoppingPresentation,
-  } from '#lib/shopping-presentation.js';
+  import { shortUnit } from '#lib/shopping-presentation.js';
   import ProductImage from './ProductImage.svelte';
+  import OffDetails from './OffDetails.svelte';
+  import StandaloneShopping from './StandaloneShopping.svelte';
+  import ExperiencePanel from './ExperiencePanel.svelte';
+  import FoodIcon from './FoodIcon.svelte';
+  import { iconChoices } from '#lib/icon-choices.js';
+  import type { ExperienceData } from '#lib/experience-types.js';
   import Button from './ui/button/button.svelte';
   import Modal from './Modal.svelte';
   import ContinuousScanner from './ContinuousScanner.svelte';
@@ -54,6 +56,10 @@
     categories = $state(untrack(() => data.categories)),
     shopping = $state(untrack(() => data.shopping)),
     types = $state(untrack(() => data.types));
+  let experience = $state(
+    untrack(() => data.experience as unknown as ExperienceData),
+  );
+  let settingsOpen = $state(false);
   let tab = $state<'stock' | 'due' | 'shopping'>('stock'),
     search = $state(''),
     category = $state(''),
@@ -81,8 +87,9 @@
     newTypeUnit = $state(''),
     newMinimum = $state('0'),
     factor = $state(''),
-    categoryText = $state('');
-  let managing = $state(false);
+    typeSearch = $state(''),
+    newCategory = $state(''),
+    newIcon = $state('fallback');
   let clarificationElement: HTMLFormElement;
   let scannerSection: HTMLElement;
   $effect(() => {
@@ -108,6 +115,11 @@
     });
   }
   function categoryLabel(tag: string) {
+    if (tag.startsWith('group:'))
+      return (
+        experience?.master.categories.find((c) => c.id === tag.slice(6))
+          ?.name ?? 'Sonstiges'
+      );
     return (
       categories.find((c) => c.tag === tag)?.labels?.default ??
       tag.split(':').slice(1).join(':').replaceAll('-', ' ')
@@ -227,29 +239,36 @@
       : Q.decimal(s.replace(',', '.')).toJSON();
   const labelUnit = (id: string) =>
     data.units.find((u) => u.id === id)?.name ?? '';
-  function metadata(p: (typeof products)[number], key: string) {
-    if (Object.hasOwn(p.overrides ?? {}, key)) return String(p.overrides[key]);
-    const field = p.profile?.[key];
-    if (field?.state === 'value')
-      return typeof field.value === 'string'
-        ? field.value
-        : JSON.stringify(field.value);
-    return field?.state === 'absent'
-      ? 'Ausdrücklich nicht enthalten'
-      : field?.state === 'not_applicable'
-        ? 'Nicht anwendbar'
-        : field?.state === 'unknown'
-          ? 'Unbekannt'
-          : 'Keine Angabe';
-  }
+
+  const productCategories = $derived(
+    new Map(
+      products.map((p) => {
+        const assigned = types.find((t) => t.id === p.type_id)?.categoryId;
+        return [
+          p.id,
+          assigned
+            ? ['group:' + assigned]
+            : categories
+                .filter(
+                  (c) => c.product_id === p.id && !c.tag.startsWith('group:'),
+                )
+                .map((c) => c.tag),
+        ] as const;
+      }),
+    ),
+  );
+  const categoryTags = $derived(
+    [...new Set([...productCategories.values()].flat())].sort((a, b) =>
+      categoryLabel(a).localeCompare(categoryLabel(b), 'de'),
+    ),
+  );
   const matching = $derived(
     products.filter(
       (p) =>
-        `${p.name} ${p.type_name ?? ''}`
+        `${p.name} ${types.find((t) => t.id === p.type_id)?.name ?? p.type_name ?? ''}`
           .toLocaleLowerCase('de')
           .includes(search.toLocaleLowerCase('de')) &&
-        (!category ||
-          categories.some((c) => c.product_id === p.id && c.tag === category)),
+        (!category || productCategories.get(p.id)?.includes(category)),
     ),
   );
   const firstDate = (id: string) =>
@@ -374,13 +393,13 @@
           ...result.categories,
         ];
       }
-      if (!next.image && !imageAttempts.has(id) && next.profile?.source) {
+      if (!next.image && !imageAttempts.has(id) && next.image_source) {
         imageAttempts.add(id);
         void send(
           envelope('catalog.image', { productId: id, version: next.version }),
         )
           .then(() => refreshProduct(id))
-          .catch(() => {});
+          .catch(() => refreshProduct(id).catch(() => {}));
       }
     }
   }
@@ -400,9 +419,13 @@
   async function mutate(action: string, payload: unknown) {
     if (refs.length) throw new PendingCommand();
     const receipt = await send(envelope(action, payload));
-    await changed(receipt).catch(() =>
-      notice('Gespeichert – Ansicht bitte aktualisieren.'),
-    );
+    await (
+      action.startsWith('master.')
+        ? refreshShopping()
+        : /^(preferences\.|notifications\.)/.test(action)
+          ? Promise.resolve()
+          : changed(receipt)
+    ).catch(() => notice('Gespeichert – Ansicht bitte aktualisieren.'));
     return receipt;
   }
   function openScan(next: typeof mode, opener: HTMLElement) {
@@ -583,9 +606,11 @@
           name = p.name;
           amount = p.packageAmount;
           unit = p.unitId;
-          categoryText = p.categorySuggestions.join(', ');
+          typeSearch = '';
+          newCategory = '';
+          newIcon = 'fallback';
           newMinimum = '0';
-          selectedType = '__choose';
+          selectedType = p.selectedTypeId || '__choose';
           newTypeName = '';
           newTypeUnit = p.unitId;
           factor = '';
@@ -645,7 +670,6 @@
         packageAmount: amountValue,
         locationId: data.mini,
         ownerConfirmed: true,
-        ownerCategories: manualCategories(categoryText),
       };
       if (selectedType) {
         const target =
@@ -655,6 +679,8 @@
                   name: newTypeName,
                   unitId: newTypeUnit,
                   minimum: minimumValue(newMinimum),
+                  categoryId: newCategory || null,
+                  icon: newIcon,
                 },
               }
             : {
@@ -937,9 +963,61 @@
       consumingBatches.delete(b.id);
     }
   }
+  async function shoppingView(view: 'tiles' | 'list') {
+    try {
+      await mutate('preferences.set', {
+        version: experience.preferences.version,
+        value: { ...experience.preferences.value, shoppingView: view },
+      });
+      experience = { ...experience, preferences: await api('preferences') };
+    } catch (e) {
+      notice((e as Error).message, true);
+    }
+  }
+  async function addDemand(id: string) {
+    const t = types.find((t) => t.id === id);
+    if (!t) return;
+    const row = shopping.items.find((i) => i.type?.id === id);
+    try {
+      await mutate('shopping.demand', {
+        typeId: id,
+        typeVersion: t.version,
+        entryVersion: row?.version ?? null,
+        amount: row?.manual ?? new Q(0n).toJSON(),
+        packages: (BigInt(row?.packages ?? '0') + 1n).toString(),
+      });
+    } catch (e) {
+      if (e instanceof PendingCommand) refs = pendingReferences();
+      notice((e as Error).message, true);
+    }
+  }
+  function notificationTarget(target: Record<string, string>) {
+    if (target.view === 'shopping' || target.typeId) tab = 'shopping';
+    else if (target.productId || target.barcode) {
+      const product = products.find((p) =>
+        target.productId
+          ? p.id === target.productId
+          : p.barcodes?.some(
+              (barcode: { code: string }) => barcode.code === target.barcode,
+            ),
+      );
+      tab = target.batchId ? 'due' : 'stock';
+      search = product?.name ?? '';
+      if (!product)
+        notice(
+          'Das zugehörige Produkt ist noch nicht angelegt oder nicht mehr vorhanden.',
+        );
+      else if (target.batchId && !batches.some((b) => b.id === target.batchId))
+        notice(
+          'Diese Charge ist nicht mehr im Bestand. Der Verlauf bleibt erhalten.',
+        );
+    }
+  }
   async function refreshOff(p: (typeof products)[number]) {
     try {
       const proposal = await api('refresh', { productId: p.id });
+      if (proposal.warning) throw Error(proposal.warning);
+      imageAttempts.delete(p.id);
       await mutate('catalog.profile', {
         productId: p.id,
         version: p.version,
@@ -965,7 +1043,7 @@
       t.clientY,
       innerWidth,
       performance.now(),
-      scanning || managing || !!edit || !!clarify || !!offProduct,
+      scanning || settingsOpen || !!edit || !!clarify || !!offProduct,
       event.target instanceof Element &&
         !!event.target.closest('button,input,select,a,summary'),
     );
@@ -977,7 +1055,7 @@
         t.clientX,
         t.clientY,
         performance.now(),
-        scanning || managing || !!edit || !!clarify || !!offProduct,
+        scanning || settingsOpen || !!edit || !!clarify || !!offProduct,
       );
     if (direction) {
       const tabs = ['stock', 'due', 'shopping'] as const,
@@ -987,6 +1065,48 @@
     }
     gesture = null;
   }
+  function closeMenus() {
+    document
+      .querySelectorAll<HTMLDetailsElement>('details[data-product-menu][open]')
+      .forEach((menu) => (menu.open = false));
+  }
+  onMount(() => {
+    const click = (e: MouseEvent) => {
+      const target = e.target instanceof Element ? e.target : null;
+      const open = document.querySelector<HTMLDetailsElement>(
+        'details[data-product-menu][open]',
+      );
+      if (!open) return;
+      if (target && open.contains(target)) {
+        if (target.closest('button,a')) queueMicrotask(closeMenus);
+        return;
+      }
+      closeMenus();
+      if (!target?.closest('details[data-product-menu] > summary')) {
+        e.preventDefault();
+        e.stopImmediatePropagation();
+      }
+    };
+    const escape = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        const menu = document.querySelector<HTMLDetailsElement>(
+          'details[data-product-menu][open]',
+        );
+        if (menu) {
+          closeMenus();
+          menu.querySelector('summary')?.focus();
+          e.preventDefault();
+          e.stopImmediatePropagation();
+        }
+      }
+    };
+    document.addEventListener('click', click, true);
+    document.addEventListener('keydown', escape, true);
+    return () => {
+      document.removeEventListener('click', click, true);
+      document.removeEventListener('keydown', escape, true);
+    };
+  });
   onMount(() => {
     refs = pendingReferences();
     try {
@@ -1035,7 +1155,7 @@
 
 <svelte:head><title>GrocyFlow · Standalone</title></svelte:head>
 <main
-  inert={scanning || managing || !!edit || !!offProduct}
+  inert={scanning || !!edit || !!offProduct}
   class="mx-auto max-w-3xl p-4 pb-48"
   style="padding-bottom:calc(12rem + env(safe-area-inset-bottom))"
   ontouchstart={touchStart}
@@ -1045,9 +1165,17 @@
   }}
   ontouchend={touchEnd}
 >
-  <header class="mb-5 flex items-center justify-between">
+  <header class="mb-5 flex flex-wrap items-center justify-between gap-3">
     <h1 class="text-2xl font-bold">GrocyFlow</h1>
     <div class="flex gap-2">
+      {#if experience}<ExperiencePanel
+          bind:data={experience}
+          run={mutate}
+          blocked={scanning || busy || !!refs.length || !!edit || !!offProduct}
+          onactivity={(v) => (settingsOpen = v)}
+          onnavigate={notificationTarget}
+          onrule={() => openEdit('rule')}
+        />{/if}
       <button
         class="icon-button"
         aria-label="Farbschema wechseln"
@@ -1144,10 +1272,7 @@
           }}>{title}</button
         >{/each}
     </div>
-    {#if tab !== 'shopping'}<button
-        class="mb-3 min-h-12 underline"
-        onclick={() => (managing = true)}>Produktarten verwalten</button
-      >
+    {#if tab !== 'shopping'}
       <div class="mb-4 grid gap-2 sm:grid-cols-3">
         <label
           >Suche<input
@@ -1157,8 +1282,8 @@
         ><label
           >Kategorie<select bind:value={category}
             ><option value="">Alle Kategorien</option
-            >{#each [...new Set(categories.map((c) => c.tag))].sort() as tag (tag)}<option
-                value={tag}>{categoryLabel(tag)}</option
+            >{#each categoryTags as tag (tag)}<option value={tag}
+                >{categoryLabel(tag)}</option
               >{/each}</select
           ></label
         ><label
@@ -1190,7 +1315,8 @@
                   <h2 class="break-words font-bold">{p.name}</h2>
                   <p>{String(p.amount).replace('.', ',')} {p.unit}</p>
                   {#if p.type_name}<p class="muted">
-                      Produktart: {p.type_name}
+                      Produktart: {types.find((t) => t.id === p.type_id)
+                        ?.name ?? p.type_name}
                     </p>{/if}
                   {#if p.type_id}{@const t = types.find(
                       (t) => t.id === p.type_id,
@@ -1207,7 +1333,7 @@
                       : 'Ohne Datum'}
                   </p>
                 </div>
-                <details class="relative shrink-0">
+                <details class="relative shrink-0" data-product-menu>
                   <summary
                     class="icon-button list-none"
                     aria-label={`Produktaktionen für ${p.name}`}
@@ -1301,57 +1427,20 @@
                   </div>
                 </article>{:else}<p class="muted">Keine Chargen</p>{/each}
             </section>{/each}
-        {:else}
-          <div class="mb-3 flex flex-wrap gap-2">
-            <Button onclick={() => openEdit('demand')}>Bedarf ergänzen</Button
-            ><Button onclick={() => openEdit('free')}>Freitext</Button>
-          </div>
-          {#each shopping.reviewTypes as t (t.id)}<p
-              class="notice"
-              role="alert"
-            >
-              {t.name}: Mengenumrechnung prüfen.
-            </p>{/each}
-          {#each [...shopping.items].sort((a, b) => Number(desired[a.id] ?? a.done) - Number(desired[b.id] ?? b.done)) as item (item.id)}
-            {@const presentation = shoppingPresentation(item)}
-            {@const done = desired[item.id] ?? item.done}
-            <article class="surface mb-2 p-3" class:opacity-60={done}>
-              <label class="flex min-h-12 items-center gap-3">
-                <input
-                  class="!m-0 !w-6 shrink-0"
-                  type="checkbox"
-                  checked={done}
-                  disabled={!!refs.length}
-                  onchange={(e) => void check(item.id, e.currentTarget.checked)}
-                />
-                <span class="min-w-0 flex-1"
-                  ><strong class="block break-words" class:line-through={done}
-                    >{item.text ?? item.type?.name}</strong
-                  ><span class="muted block text-sm">{presentation.origin}</span
-                  ></span
-                >
-                <strong class="max-w-[45%] text-right" class:line-through={done}
-                  >{presentation.quantity}</strong
-                >
-              </label>
-              {#if presentation.review}<p role="alert">
-                  Mengenumrechnung bitte prüfen.
-                </p>{/if}
-              {#if presentation.breakdown.length}<details class="ml-9 text-sm">
-                  <summary class="min-h-11">Aufschlüsselung</summary
-                  >{#each presentation.breakdown as line (line)}<p>
-                      {line}
-                    </p>{/each}
-                </details>{/if}
-            </article>
-          {/each}
-          <Button
-            disabled={checkboxRunning ||
-              !!refs.length ||
-              !shopping.items.some((i) => i.done)}
-            onclick={finish}>Einkauf abschließen</Button
-          >
-        {/if}
+        {:else if experience}<StandaloneShopping
+            {shopping}
+            {types}
+            categories={experience.master.categories}
+            {desired}
+            view={experience.preferences.value.shoppingView}
+            blocked={!!refs.length}
+            oncheck={check}
+            onview={shoppingView}
+            onadd={addDemand}
+            onfree={() => openEdit('free')}
+            onfinish={finish}
+            finishing={checkboxRunning}
+          />{/if}
       </div>{/key}
   </div>
 </main>
@@ -1380,19 +1469,34 @@
           >{/each}</select
       ></label
     ><label
-      >Kategorie<input
-        bind:value={categoryText}
-        placeholder="Optional, z. B. Saucen"
+      >Produktart suchen<input
+        bind:value={typeSearch}
+        placeholder="Name oder Synonym"
       /></label
-    ><label
+    >
+    <label
       >Produktart<select aria-label="Produktart" bind:value={selectedType}
         ><option value="__choose">Bitte ausdrücklich wählen</option><option
           value="">Unzugeordnet lassen</option
-        >{#each types as t (t.id)}<option value={t.id}
+        >{#each types
+          .filter((t) => t.id === selectedType || [t.name, ...(t.aliases ?? [])].some( (n) => n
+                    .toLocaleLowerCase('de')
+                    .includes(typeSearch.toLocaleLowerCase('de')) ))
+          .sort((a, b) => Number(b.id === selectedType) - Number(a.id === selectedType))
+          .slice(0, 40) as t (t.id)}<option value={t.id}
             >{t.name} · {t.unit.name}</option
           >{/each}<option value="__new">Neue Produktart</option></select
       ></label
-    >{#each clarify?.suggestions ?? [] as s (s.typeId)}<p class="muted">
+    >{#if selectedType && !selectedType.startsWith('__')}<p class="muted">
+        Kategorie: {experience?.master.categories.find(
+          (c) =>
+            c.id ===
+            experience.master.types.find((t) => t.id === selectedType)
+              ?.category_id,
+        )?.name ?? 'Sonstiges'} (aus Produktart)
+      </p>{/if}{#each clarify?.suggestions ?? [] as s (s.typeId)}<p
+        class="muted"
+      >
         Vorschlag {s.name}: {s.reason}
       </p>{/each}{#if selectedType === '__new'}<label
         >Name der neuen Produktart<input
@@ -1415,7 +1519,24 @@
           inputmode="decimal"
           placeholder="0"
         /></label
-      >{/if}{#if needsFactor && !incompatible(unit, targetUnit)}<label
+      ><label
+        >Kategorie der neuen Produktart<select bind:value={newCategory}
+          ><option value="">Sonstiges</option
+          >{#each experience?.master.categories ?? [] as c (c.id)}<option
+              value={c.id}>{c.name}</option
+            >{/each}</select
+        ></label
+      ><label
+        >Symbol der neuen Produktart<select bind:value={newIcon}
+          ><option value="fallback">Allgemeines Symbol</option
+          >{#each iconChoices(experience?.master.types ?? []) as choice (choice.value)}<option
+              value={choice.value}>{choice.label}</option
+            >{/each}</select
+        ></label
+      ><FoodIcon
+        icon={newIcon}
+        size={32}
+      />{/if}{#if needsFactor && !incompatible(unit, targetUnit)}<label
         >Umrechnung: Eine {labelUnit(unit)} entspricht wie viel {labelUnit(
           targetUnit,
         )}?<input
@@ -1615,51 +1736,5 @@
     }
   }
   title="OFF-Daten einsehen"
-  >{#if offProduct}<h3 class="font-semibold">{offProduct.name}</h3>
-    {#if offProduct.profile?.source}<p class="muted text-sm">
-        Produktdaten: <a
-          class="underline"
-          href={offProduct.profile.source}
-          target="_blank"
-          rel="noreferrer">Open Food Facts</a
-        > · ODbL / DbCL · Bilder CC BY-SA 3.0
-      </p>{/if}
-    <dl class="mt-3 space-y-2 text-sm">
-      {#each [['brands', 'Marke'], ['generic', 'Bezeichnung'], ['packaging', 'Verpackung'], ['ingredients', 'Zutaten'], ['allergens', 'Allergene'], ['nutrition', 'Nährwerte'], ['nutriscore', 'Nutri-Score']] as [key, title] (key)}<div
-        >
-          <dt class="font-semibold">{title}</dt>
-          <dd class="break-words">{metadata(offProduct, key)}</dd>
-        </div>{/each}
-    </dl>{/if}</Modal
+  >{#if offProduct}<OffDetails product={offProduct} />{/if}</Modal
 >
-
-<Modal bind:open={managing} title="Produktarten verwalten">
-  <div class="space-y-3">
-    <Button
-      onclick={() => {
-        managing = false;
-        openEdit('type');
-      }}>Neue Produktart</Button
-    >
-    <button
-      class="min-h-12 underline"
-      onclick={() => {
-        managing = false;
-        openEdit('rule');
-      }}>Bestätigte Zuordnungsregel</button
-    >
-    {#each types as t (t.id)}<section class="rounded-lg border p-3">
-        <h3 class="font-bold">{t.name}</h3>
-        <p>Mindestbestand: {display(t.minimum)} {shortUnit(t.unit.name)}</p>
-        <p>Bestand: {display(t.available)} {shortUnit(t.unit.name)}</p>
-        <button
-          class="min-h-12 underline"
-          onclick={() => {
-            managing = false;
-            openEdit('minimum');
-            selectMinimum(t.id);
-          }}>Mindestbestand bearbeiten: {t.name}</button
-        >
-      </section>{/each}
-  </div>
-</Modal>

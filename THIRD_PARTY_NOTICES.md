@@ -1,5 +1,31 @@
 # shadcn-svelte
 
+## Food Icon Pack Classic and local catalog
+
+GrocyFlow v0.5.0 includes selected unchanged Free Classic SVGs by **Michael
+Bollin**, [Food Icon Pack](https://foodiconpack.com/),
+[license](https://foodiconpack.com/license), under
+[Creative Commons Attribution 4.0 International](https://creativecommons.org/licenses/by/4.0/).
+Source: [michaelbollin/food-icons](https://github.com/michaelbollin/food-icons),
+commit `6ac3ac63cc44fb8ed5b9fa5936a381f214092583`.
+`static/icons/food/provenance.json` records original paths and SHA-256 hashes;
+`static/icons/food/LICENSE.txt` retains the upstream license. SVG bytes are
+unchanged; GrocyFlow displays them as single-color CSS masks to follow light/dark
+themes. Related visual motifs are identified in the catalog review; they imply
+no product equivalence, endorsement or quantity conversion. No paid/premium
+illustrated collection is included.
+
+Non-Food symbols and selected supplementary symbols use the installed local
+Lucide Svelte package (ISC License, Lucide Contributors); no icon CDN is used.
+The dependency's license accompanies its distribution.
+
+The original OFF taxonomy snapshot, verified mappings, names and multilingual
+synonyms are attributed to Open Food Facts contributors, ODbL 1.0 / DbCL 1.0.
+`data/catalog-v1.json` is distributed as an ODbL 1.0 catalog with embedded source,
+retrieval date and SHA-256 provenance, independently of the application's MIT
+code license. All catalog source/override files are included for reproducibility.
+Private household data does not contribute to this distributed catalog.
+
 `src/lib/components/ui/button/button.svelte` adapts the [shadcn-svelte Button](https://github.com/huntabyte/shadcn-svelte/blob/main/docs/src/lib/registry/ui/button/button.svelte) for the application's button-only API, colors and minimum 44px touch targets. `components.json` preserves the manual-install component configuration. Dialog behavior uses the underlying Bits UI primitives.
 
 MIT License

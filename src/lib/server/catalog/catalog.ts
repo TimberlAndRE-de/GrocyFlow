@@ -1,3 +1,4 @@
+import { localMatches } from '../experience.ts';
 import { randomUUID, createHash } from 'node:crypto';
 import { Database } from '../database/database.ts';
 import {
@@ -59,8 +60,16 @@ export class Catalog {
     const unitId = evidence?.package.unit
       ? units.find((u) => u.code === evidence.package.unit)?.id
       : null;
-    const suggestions =
+    const confirmed =
       evidence && unitId ? await this.suggestions(evidence, unitId) : [];
+    const local =
+      this.database.schemaVersion >= 5 && evidence && unitId
+        ? await this.localSuggestions(evidence, unitId)
+        : [];
+    const suggestions = [
+      ...confirmed,
+      ...local.filter((l) => !confirmed.some((c) => c.typeId === l.typeId)),
+    ];
     return {
       token,
       name:
@@ -75,11 +84,19 @@ export class Catalog {
         evidence?.profile.categories ?? [],
       ),
       suggestions,
+      selectedTypeId:
+        confirmed.length === 1
+          ? confirmed[0].typeId
+          : local.length &&
+              !local[0].ambiguous &&
+              (local.length === 1 || local[0].score > local[1].score)
+            ? local[0].typeId
+            : null,
       automatic: !!(
         evidence?.profile.name.state === 'value' &&
         evidence.package.amount &&
         evidence.profile.categories.length &&
-        suggestions.length === 1
+        confirmed.length === 1
       ),
       warning,
       source: evidence?.source ?? null,
@@ -209,6 +226,23 @@ export class Catalog {
         snapshotId,
         excluded,
       ],
+    );
+  }
+  private async localSuggestions(evidence: OffEvidence, unitId: string) {
+    const rows = await this.database.read(
+      'SELECT t.id::text,t.name,t.version::text,t.aliases,t.off_tags,t.excludes,u.dimension FROM gf.product_types t JOIN gf.quantity_units u ON u.id=t.unit_id WHERE t.archived_at IS NULL',
+    );
+    const dimension = (
+      await this.database.read(
+        'SELECT dimension FROM gf.quantity_units WHERE id=$1',
+        [unitId],
+      )
+    )[0]?.dimension;
+    return localMatches(
+      String(evidence.profile.name.value ?? ''),
+      evidence.profile.categories,
+      dimension,
+      rows as Parameters<typeof localMatches>[3],
     );
   }
   async suggestions(evidence: OffEvidence, unitId: string) {
@@ -387,8 +421,18 @@ export class Catalog {
       observe: this.observe,
     }).execute(command, async (s) => {
       if (command.action === 'catalog.rule') {
+        if (
+          payload.categoryId &&
+          !(
+            await s.query(
+              'SELECT id FROM gf.categories WHERE id=$1 AND archived_at IS NULL FOR SHARE',
+              [payload.categoryId],
+            )
+          ).length
+        )
+          throw new InventoryError('conflict');
         const rows = await s.query(
-          'SELECT id FROM gf.product_types WHERE id=$1 FOR UPDATE',
+          'SELECT id FROM gf.product_types WHERE id=$1 AND archived_at IS NULL FOR UPDATE',
           [payload.typeId],
         );
         if (!rows.length) throw new InventoryError('not_found');

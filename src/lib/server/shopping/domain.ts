@@ -12,6 +12,9 @@ export type TypeState = {
   name: string;
   version: string;
   unit: { id: string; name: string; dimension: Unit['dimension'] };
+  categoryId?: string | null;
+  icon?: string;
+  aliases?: string[];
   minimum: ExactJSON;
   available: ExactJSON | null;
   automatic: ExactJSON | null;
@@ -46,7 +49,7 @@ export async function aggregates(
   capture?: { productId: string; amount: Quantity; quantity?: Quantity },
 ): Promise<TypeState[]> {
   const types = await s.query(
-    'SELECT t.id::text,t.name,t.version::text,t.minimum::text,t.unit_id::text,u.name AS unit_name,u.dimension FROM gf.product_types t JOIN gf.quantity_units u ON u.id=t.unit_id WHERE ($1::bigint[] IS NULL OR t.id=ANY($1::bigint[])) ORDER BY t.id',
+    `SELECT t.id::text,t.name,t.version::text,t.minimum::text,t.unit_id::text,u.name AS unit_name,u.dimension ${s.schemaVersion && s.schemaVersion >= 5 ? ',t.category_id::text,t.icon,t.aliases,t.off_tags,t.excludes,t.archived_at::text' : ''} FROM gf.product_types t JOIN gf.quantity_units u ON u.id=t.unit_id WHERE ($1::bigint[] IS NULL OR t.id=ANY($1::bigint[])) ${s.schemaVersion && s.schemaVersion >= 5 ? 'AND t.archived_at IS NULL' : ''} ORDER BY t.id`,
     [ids ?? null],
   );
   if (!types.length) return [];
@@ -105,6 +108,9 @@ export async function aggregates(
       name: t.name,
       version: t.version,
       unit: { id: t.unit_id, name: t.unit_name, dimension: t.dimension },
+      categoryId: t.category_id,
+      icon: t.icon,
+      aliases: t.aliases,
       minimum: minimum.toJSON(),
       available: invalid.length ? null : total.toJSON(),
       automatic: invalid.length ? null : automatic.toJSON(),
@@ -145,6 +151,17 @@ export async function sync(
 ): Promise<Entry | null> {
   const state = knownState ?? (await aggregates(s, [typeId]))[0];
   if (!state) throw new InventoryError('not_found');
+  if (s.schemaVersion && s.schemaVersion >= 5)
+    await s.query('SELECT gf.record_notice($1,$2,$3,$4,$5::jsonb,$6,$7)', [
+      'minimum:' + typeId,
+      'minimum',
+      'warning',
+      `${state.name}: Mindestbestand unterschritten`.slice(0, 200),
+      JSON.stringify({ typeId, view: 'shopping' }),
+      state.automatic !== null &&
+        Quantity.fromJSON(state.automatic).numerator > 0n,
+      JSON.stringify(state.minimum) + ':' + state.unit.id,
+    ]);
   let current = await entry(s, typeId, true);
   const manual =
       reduction?.manual ??

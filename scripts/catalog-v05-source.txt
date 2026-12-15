@@ -1,0 +1,408 @@
+# Redaktioneller GrocyFlow-Reviewkatalog. Kategorie|Standard-Einheit|Fallback-Icon, danach Name~Icon~optionale Einheit~Synonyme.
+Obst|g|apple
+Äpfel~apple~g~Apfel
+Birnen~pear~g~Birne
+Bananen~banana~g~Banane
+Orangen~orange~g~Apfelsinen
+Mandarinen~tangerine~g~Clementinen
+Zitronen~lemon~g~Zitrone
+Limetten~lime~g~Limette
+Grapefruits~grapefruit
+Weintrauben~grapes~g~Trauben
+Erdbeeren~strawberry
+Himbeeren~raspberry
+Heidelbeeren~blueberry~g~Blaubeeren
+Brombeeren~blackberry
+Kirschen~cherry
+Pfirsiche~peach
+Nektarinen~peach
+Pflaumen~plum~g~Zwetschgen
+Aprikosen~apricot
+Kiwis~kiwi
+Ananas~pineapple
+Mangos~mango
+Melonen~melon
+Wassermelonen~watermelon
+Avocados~avocado
+Granatäpfel~pomegranate
+Stachelbeeren~gooseberry
+Gemüse & Salat|g|carrot
+Tomaten~tomato~g~Frische Tomaten
+Gurken~cucumber~g~Salatgurken
+Paprika~bell_pepper
+Karotten~carrot~g~Möhren
+Kartoffeln~potato
+Süßkartoffeln~sweet_potato
+Zwiebeln~onion
+Knoblauch~garlic
+Lauch~leek~g~Porree
+Frühlingszwiebeln~spring_onion
+Brokkoli~broccoli
+Blumenkohl~cauliflower
+Zucchini~zucchini
+Auberginen~eggplant
+Champignons~mushroom
+Spinat~spinach
+Feldsalat~lettuce
+Kopfsalat~lettuce
+Eisbergsalat~lettuce
+Rucola~arugula
+Chicorée~chicory
+Weißkohl~cabbage
+Rotkohl~red_cabbage
+Wirsing~cabbage
+Rosenkohl~brussels_sprouts
+Kohlrabi~kohlrabi
+Sellerie~celery
+Rote Bete~beetroot
+Radieschen~radish
+Spargel~asparagus
+Fleisch & Wurst|g|meat
+Hähnchenbrust~chicken
+Hähnchenschenkel~chicken_leg
+Putenbrust~turkey
+Rinderhackfleisch~ground_beef
+Gemischtes Hackfleisch~ground_beef
+Schweinehackfleisch~pork
+Rindergulasch~beef
+Schweineschnitzel~pork
+Schweinefilet~pork
+Rindersteak~steak
+Bratwurst~sausage
+Wiener Würstchen~sausage
+Salami~salami
+Kochschinken~ham
+Rohschinken~ham
+Speck~bacon
+Leberwurst~sausage
+Fleischwurst~sausage
+Geflügelaufschnitt~turkey
+Vegetarischer Aufschnitt~tofu
+Fisch & Meeresfrüchte|g|fish
+Lachs~salmon
+Seelachs~fish
+Kabeljau~fish
+Forelle~fish
+Thunfisch frisch~tuna
+Garnelen~shrimp
+Muscheln~mussels
+Räucherlachs~salmon
+Matjes~herring
+Fischstäbchen~fish
+Milchprodukte & Eier|g|milk
+Vollmilch~milk~ml~Frische Vollmilch
+Fettarme Milch~milk~ml
+H-Milch~milk~ml~Haltbare Milch
+Haferdrink~oat_milk~ml~Hafermilch
+Sojadrink~soy_milk~ml~Sojamilch
+Mandeldrink~almond_milk~ml~Mandelmilch
+Butter~butter
+Margarine~butter
+Naturjoghurt~yogurt
+Fruchtjoghurt~yogurt
+Griechischer Joghurt~yogurt
+Skyr~yogurt
+Magerquark~cottage_cheese
+Speisequark~cottage_cheese
+Frischkäse~cream_cheese
+Hüttenkäse~cottage_cheese~g~Körniger Frischkäse
+Gouda~cheese
+Emmentaler~cheese
+Parmesan~parmesan
+Mozzarella~mozzarella
+Feta~feta
+Camembert~cheese
+Schlagsahne~cream~ml
+Saure Sahne~cream
+Crème fraîche~cream
+Schmand~cream
+Buttermilch~milk~ml
+Kefir~milk~ml
+Eier~egg~piece~Hühnereier
+Eiersatz~egg
+Pudding~panna_cotta~g~Puddings
+Milchreis~rice~g~Milchreisbrei,Rice pudding
+Schmelzkäse~cream_cheese~g~Processed cheese
+Mascarpone~mascarpone
+Brot & Backwaren|g|bread
+Weizenbrot~bread
+Vollkornbrot~bread
+Roggenbrot~bread
+Mischbrot~bread
+Toastbrot~toast
+Sandwichbrot~toast
+Brötchen~bread_roll~piece~Semmeln
+Aufbackbrötchen~bread_roll~piece
+Baguette~baguette
+Croissants~croissant~piece
+Knäckebrot~crispbread
+Zwieback~toast
+Tortillas~tortilla
+Pitabrot~pita
+Burgerbrötchen~bread_roll
+Hotdogbrötchen~bread_roll
+Laugengebäck~pretzel
+Wraps~tortilla
+Dinkelbrot~bread~g~Spelt bread
+Pumpernickel~bread
+Kuchen~apple_pie~g~Cakes
+Muffins~muffin_tin~g~Muffin
+Nudeln, Reis & Getreide|g|pasta
+Spaghetti~spaghetti
+Penne~pasta
+Fusilli~pasta
+Farfalle~pasta
+Lasagneplatten~lasagna
+Suppennudeln~pasta
+Vollkornnudeln~pasta
+Reisnudeln~noodles
+Gnocchi~gnocchi
+Tortellini~tortellini
+Langkornreis~rice
+Basmatireis~rice
+Jasminreis~rice
+Risottoreis~rice
+Vollkornreis~rice
+Couscous~couscous
+Bulgur~bulgur
+Quinoa~quinoa
+Haferflocken~oatmeal
+Weizenmehl~flour
+Dinkelmehl~flour
+Roggenmehl~flour
+Speisestärke~corn_starch
+Grieß~semolina
+Nudeln~pasta~g~Pasta,Noodles
+Spätzle~pasta~g~Eierspätzle
+Makkaroni~pasta~g~Macaroni,Makaroni
+Bandnudeln~fettuccine_pasta~g~Tagliatelle
+Woknudeln~ramen_noodles~g~Wok-Nudeln
+Expressreis~fried_rice~g~Mikrowellenreis,Reisgerichte
+Konserven & Vorräte|g|can
+Passierte Tomaten~tomato~g~Passata
+Gehackte Tomaten~tomato~g~Stückige Tomaten
+Tomatenmark~tomato_paste
+Kidneybohnen~beans
+Weiße Bohnen~beans
+Schwarze Bohnen~beans
+Kichererbsen~chickpeas
+Linsen~lentils
+Rote Linsen~lentils
+Erbsenkonserven~peas
+Maiskonserven~corn
+Sauerkraut~cabbage
+Gewürzgurken~pickle
+Oliven~olive
+Kapern~capers
+Thunfischkonserven~tuna
+Sardinenkonserven~sardines
+Kokosmilch~coconut_milk~ml
+Apfelmus~apple
+Pfirsichkonserven~peach
+Ananaskonserven~pineapple
+Gemüsebrühe~soup
+Fertigsuppen~minestrone~g~Dosensuppen,Canned soups,Ready-made soups
+Eintöpfe~chili_con_carne~g~Stews
+Ravioli~pasta~g~Raviolis
+Würstchen im Glas~sausage~g~Würstchen in Lake
+Apfelmark~applesauce
+Stachelbeerkonserven~gooseberry~g~Stachelbeeren in Dosen
+Peperoni eingelegt~chili_pepper~g~Eingelegte Peperoni
+Kartoffelpüree~potato~g~Kartoffelbrei
+Fertignudelgerichte~fettuccine_pasta~g~Nudelgerichte,Pasta dishes
+Karottensalat~carrot~g~Möhrensalat
+Soßen & Gewürze|g|salt
+Tomatenketchup~ketchup~ml~Ketchup
+Curryketchup~ketchup~ml
+Mayonnaise~mayonnaise~g~Mayo,Mayonnaises
+Senf~mustard~g~Mustards,Senfe
+Sojasoße~soy_sauce~ml~Sojasauce
+Worcestersoße~sauce~ml~Worcestersauce
+Chilisoße~hot_sauce~ml~Chilisauce
+Barbecuesoße~sauce~ml~BBQ Sauce
+Salatdressing~salad_dressing~ml
+Pesto grün~pesto
+Pesto rot~pesto
+Tomatensoße~tomato~ml~Tomatensauce
+Olivenöl~olive_oil~ml
+Rapsöl~oil~ml
+Sonnenblumenöl~oil~ml
+Weißweinessig~vinegar~ml
+Balsamico~vinegar~ml
+Speisesalz~salt~g~Salz,Meersalz,Jodsalz
+Schwarzer Pfeffer~pepper
+Paprikapulver~paprika
+Currypulver~curry
+Zimt~cinnamon
+Oregano~oregano
+Basilikum~basil
+Rosmarin~rosemary
+Thymian~thyme
+Kreuzkümmel~cumin
+Chilipulver~chili
+Vanillezucker~vanilla
+Backpulver~baking_powder
+Trockenhefe~yeast
+Zucker~sugar
+Puderzucker~sugar
+Honig~honey
+Ahornsirup~maple_syrup~ml
+Remoulade~mayonnaise~g~Remouladensoße
+Knoblauchsoße~garlic~ml~Knoblauchsauce,Garlic sauce
+Cocktailsauce~mayonnaise~ml~Cocktailsoße,Cocktail sauces
+Currypaste~curry_paste_massaman~g~Curry pastes
+Bratensoße~gravy_boat~ml~Bratensauce,Gravy
+Essig~white_wine_vinegar~ml~Vinegar
+Essigessenz~white_wine_vinegar~ml~Essig-Essenz
+Sauce Béarnaise~gravy_boat~ml~Béarnaisesoße,Bearnaise sauce
+Dessertsoßen~gravy_boat~ml~Dessertsauce,Eissoße,Eis- und Dessertsauce
+Currysoße~curry_paste_massaman~ml~Currysauce
+Pesto Calabrese~pesto~g~Pesto alla Calabrese
+Ajvar~ajvar~g~Paprikapaste
+Salsa~tomato~g~Tomatensalsa,Taco-Sauce,Taco Sauce
+Mayonnaise (Volumen)~mayonnaise~ml~Mayonnaise,Mayonaise,Mayo
+Tiefkühlprodukte|g|snowflake
+TK-Erbsen~peas
+TK-Spinat~spinach
+TK-Brokkoli~broccoli
+TK-Gemüsemischung~vegetables
+TK-Beeren~berry
+TK-Pommes~french_fries
+TK-Pizza~pizza~piece
+TK-Fischfilet~fish
+TK-Hähnchen~chicken
+Speiseeis~ice_cream~ml
+TK-Kräuter~parsley
+TK-Blätterteig~dough
+TK-Brötchen~bread_roll~piece
+TK-Garnelen~shrimp
+TK-Kroketten~potato~g~Kroketten,Croquettes
+TK-Chicken Nuggets~fried_chicken~g~Chicken Nuggets,Hähnchen-Nuggets
+TK-Kartoffelpuffer~pancakes~g~Kartoffelpuffer,Reibekuchen
+Süßwaren & Snacks|g|chocolate
+Vollmilchschokolade~chocolate
+Zartbitterschokolade~chocolate
+Weiße Schokolade~chocolate
+Gummibärchen~gummy_bears
+Fruchtgummi~candy
+Bonbons~candy
+Kekse~cookie~g~Keks
+Waffeln~waffle
+Kartoffelchips~chips
+Salzstangen~pretzel
+Cracker~cracker
+Popcorn~popcorn
+Studentenfutter~nuts
+Mandeln~almond
+Walnüsse~walnut
+Haselnüsse~hazelnut
+Cashewkerne~cashew
+Erdnüsse~peanut
+Rosinen~raisin
+Datteln~dates
+Getrocknete Aprikosen~apricot
+Müsliriegel~granola_bar
+Cornflakes~cereal
+Müsli~muesli
+Erdbeermarmelade~jam
+Aprikosenkonfitüre~jam
+Nuss-Nougat-Creme~chocolate_spread
+Erdnussbutter~peanut_butter
+Konfitüre~jam~g~Konfitüren,Jams
+Kirschkonfitüre~jam~g~Kirschmarmelade,Cherry jams
+Schokoriegel~chocolate~g~Schokoladenriegel,Chocolate bars
+Schokocreme~chocolate_spread~g~Schokoladencreme,Chocolate spreads
+Apfelkonfitüre~apple~g~Apfelmarmelade
+Salzbrezeln~lucide:croissant~g~Salzbrezel,Mini-Brezeln
+Süßgebäck~lucide:cookie~g~Süßes Gebäck
+Kuchenglasur~piping_bag~g~Vanilleglasur,Schokoladenglasur
+Backdekor~piping_bag~piece~Zuckerdekor,Backdekoration
+Backoblaten~lucide:cookie~piece~Oblaten
+Kuchenbackmischung~flour~g~Kuchenbackmischungen,Cake mix
+Getränke|ml|water
+Mineralwasser~water
+Stilles Wasser~water
+Apfelsaft~apple_juice
+Orangensaft~orange_juice
+Multivitaminsaft~juice
+Traubensaft~grape_juice
+Cola~cola
+Zitronenlimonade~lemonade
+Orangenlimonade~orange_juice
+Eistee~iced_tea
+Energy-Drink~energy_drink
+Alkoholfreies Bier~beer
+Bier~beer
+Rotwein~red_wine
+Weißwein~white_wine
+Sekt~champagne
+Kaffeebohnen~coffee_beans~g
+Gemahlener Kaffee~coffee~g
+Instantkaffee~coffee~g
+Schwarzer Tee~tea~g
+Grüner Tee~tea~g
+Kräutertee~tea~g
+Früchtetee~tea~g
+Kakaopulver~cocoa~g
+Teebeutel~tea~piece~Tee im Beutel
+Teepackungen~tea~package~Teepackung,Tee in Packungen
+Haushalt & Reinigung|piece|fallback
+Toilettenpapier~fallback~piece~Klopapier
+Küchenrolle~fallback~piece~Küchenpapier
+Taschentücher~fallback~package
+Müllbeutel~fallback~piece
+Gefrierbeutel~fallback~piece
+Frischhaltefolie~fallback~piece
+Aluminiumfolie~fallback~piece
+Backpapier~fallback~piece
+Spülmittel~fallback~ml
+Spülmaschinentabs~fallback~piece
+Spülmaschinensalz~salt~g
+Klarspüler~fallback~ml
+Flüssigwaschmittel~lucide:washing-machine~ml~Flüssiges Waschmittel
+Waschpulver~lucide:washing-machine~g~Pulverwaschmittel
+Waschmittel-Pods~lucide:washing-machine~piece~Waschkapseln,Waschmittelkapseln
+Weichspüler~fallback~ml
+Allzweckreiniger~fallback~ml
+Glasreiniger~fallback~ml
+WC-Reiniger~fallback~ml
+Schwämme~fallback~piece
+Entkalker~lucide:droplets~ml~Flüssigentkalker
+Scheuermilch~lucide:brush-cleaning~ml
+Desinfektionsmittel~lucide:shield-check~ml
+Kaffeefilter~coffee_dripper~piece~Filtertüten
+Gefrierbeutel (Packung)~lucide:refrigerator~package~Gefrierbeutel-Packung
+Drogerie & Hygiene|ml|fallback
+Shampoo~fallback
+Duschgel~fallback
+Flüssigseife~fallback
+Zahnpasta~fallback
+Deodorant~fallback
+Bodylotion~fallback
+Handcreme~fallback
+Sonnencreme~fallback
+Wattepads~fallback~piece
+Wattestäbchen~fallback~piece
+Damenbinden~fallback~piece
+Tampons~fallback~piece
+Windeln~fallback~piece
+Feuchttücher~fallback~package
+Rasierklingen~fallback~piece
+Zahnbürsten~lucide:toothbrush~piece~Zahnbürste
+Feste Seife~lucide:soap-dispenser-droplet~g~Seifenstück,Stückseife
+Tierbedarf|g|fallback
+Katzen-Nassfutter~fallback
+Katzen-Trockenfutter~fallback
+Hunde-Nassfutter~fallback
+Hunde-Trockenfutter~fallback
+Katzensnacks~fallback
+Hundesnacks~fallback
+Katzenstreu~fallback~ml
+Vogelfutter~fallback
+Sonstiges|g|fallback
+Tofu~tofu
+Tempeh~tofu
+Seitan~tofu
+Vegane Burger~burger
+Vegane Würstchen~sausage
+Hummus~hummus

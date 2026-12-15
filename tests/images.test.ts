@@ -3,8 +3,53 @@ import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import sharp from 'sharp';
-import { ImageStore } from '../src/lib/server/catalog/images';
+import { ImageStore, ImageFailure } from '../src/lib/server/catalog/images';
 describe('immutable private image boundary', () => {
+  it('classifies invalid sources and download failures without exposing provider diagnostics', async () => {
+    await expect(
+      new ImageStore(tmpdir()).prepare('http://127.0.0.1/private'),
+    ).rejects.toMatchObject({ failureClass: 'invalid' });
+    const fetcher = async () => {
+      throw Error('private upstream diagnostics');
+    };
+    const error = await new ImageStore(tmpdir(), fetcher)
+      .prepare('https://images.openfoodfacts.org/images/products/a.png')
+      .catch((e) => e);
+    expect(error).toBeInstanceOf(ImageFailure);
+    expect(error.failureClass).toBe('download');
+    expect(error.message).not.toContain('private');
+  });
+  it('classifies decoder failure separately from unavailable provider', async () => {
+    const store = new ImageStore(
+      tmpdir(),
+      async () =>
+        new Response('not image', { headers: { 'Content-Type': 'image/png' } }),
+    );
+    await expect(
+      store.prepare('https://images.openfoodfacts.org/images/products/a.png'),
+    ).rejects.toMatchObject({ failureClass: 'invalid' });
+  });
+  it('classifies local durable publication failure as storage', async () => {
+    const root = await mkdtemp(join(tmpdir(), 'grocyflow-image-fault-'));
+    try {
+      const file = join(root, 'not-a-directory');
+      await writeFile(file, 'synthetic');
+      const png = await sharp({
+        create: { width: 1, height: 1, channels: 3, background: '#38a' },
+      })
+        .png()
+        .toBuffer();
+      await expect(
+        new ImageStore(
+          file,
+          async () =>
+            new Response(png, { headers: { 'Content-Type': 'image/png' } }),
+        ).prepare('https://images.openfoodfacts.org/images/products/a.png'),
+      ).rejects.toMatchObject({ failureClass: 'storage' });
+    } finally {
+      await rm(root, { recursive: true, force: true });
+    }
+  });
   it('bounds optional image work without queueing accepted stock operations', async () => {
     const resolve: Array<(response: Response) => void> = [];
     const request = vi.fn<typeof fetch>(

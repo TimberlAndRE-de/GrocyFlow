@@ -40,6 +40,31 @@ afterEach(() => {
   vi.restoreAllMocks();
   vi.unstubAllGlobals();
 });
+it('logs bounded optional failure identifiers without payloads or arbitrary classes', () => {
+  log('warn', 'catalog.optional', {
+    product_id: '123',
+    barcode: '0000000000024',
+    stage: 'image',
+    failure_class: 'storage',
+    payload: { secret: 'private' },
+  } as never);
+  expect(lines[0]).toMatchObject({
+    product_id: '123',
+    barcode: '0000000000024',
+    stage: 'image',
+    failure_class: 'storage',
+  });
+  expect(JSON.stringify(lines)).not.toContain('private');
+  log('warn', 'catalog.optional', {
+    product_id: '../secret',
+    barcode: 'malicious',
+    stage: 'raw-url',
+    failure_class: 'private exception',
+  } as never);
+  expect(lines[1]).not.toHaveProperty('barcode');
+  expect(lines[1]).not.toHaveProperty('stage');
+  expect(lines[1]).not.toHaveProperty('failure_class');
+});
 it('correlates parallel calls, counts them and measures body completion', async () => {
   await withOperation('stock.refresh', async () => {
     await Promise.all([

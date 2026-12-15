@@ -117,6 +117,33 @@ async function check(name, work) {
   console.log(`ok M5 ${++checks} - ${name}`);
 }
 try {
+  await check(
+    'German disaster-recovery SSH command blocks parse as POSIX shell without execution',
+    async () => {
+      const text =
+        (await readFile('docs/disaster-recovery.md', 'utf8')) +
+        '\n' +
+        (await readFile('docs/deployment-v0.5.0.md', 'utf8'));
+      const blocks = [...text.matchAll(/```sh\r?\n([\s\S]*?)```/g)].map(
+        (m) => m[1],
+      );
+      assert.ok(blocks.length >= 7);
+      docker(
+        [
+          'run',
+          '--rm',
+          '-i',
+          '--network',
+          'none',
+          '--entrypoint',
+          'sh',
+          operator,
+          '-n',
+        ],
+        { input: blocks.join('\n') },
+      );
+    },
+  );
   await mkdir(join(root, 'backups'), { mode: 0o700 });
   const generated = spawnSync(
     process.execPath,
@@ -161,6 +188,51 @@ try {
   }
   const source = projects[0],
     target = projects[1];
+  await check(
+    'populated schema-4 backup restores, migrates to 5 and produces a verified new recovery set',
+    async () => {
+      const legacy = JSON.parse(
+        op(source, ['legacy-seed'], true).split('\n').at(-1),
+      );
+      if (process.env.GF_M5_LEGACY_OPERATOR_IMAGE) {
+        const args = opArguments(source, ['backup']);
+        for (let i = args.length - 1; i > 0; i--)
+          if (
+            args[i].includes('target=/app/src,') ||
+            args[i].includes('target=/app/tests,')
+          )
+            args.splice(i - 1, 2);
+        args[args.indexOf(operator)] = process.env.GF_M5_LEGACY_OPERATOR_IMAGE;
+        const output = JSON.parse(docker(args).split('\n').at(-1));
+        legacy.id = output.result.split('/').at(-1);
+        args[args.length - 1] = 'verify';
+        args.push('/backups/' + legacy.id);
+        docker(args);
+        console.log(
+          'Published operator 0.4.0 created and verified the schema-4 recovery set; no source overlays.',
+        );
+      }
+      compose(target, ['up', '-d', 'db-m5']);
+      await wait(target);
+      compose(target, ['create', 'app-m5']);
+      op(target, ['bootstrap']);
+      op(target, ['verify', '/backups/' + legacy.id]);
+      op(target, ['restore', '/backups/' + legacy.id, '--fresh']);
+      op(target, ['migrate']);
+      op(target, ['validate']);
+      op(target, ['legacy-verify'], true);
+      op(target, ['ack', legacy.id, '--accept-restored-state']);
+      const fresh = JSON.parse(op(target, ['backup']).split('\n').at(-1));
+      op(target, ['verify', fresh.result]);
+      // Only the generated and explicitly labelled disposable target is reset.
+      const ids = JSON.parse(
+        docker(['volume', 'inspect', target + '_postgres', target + '_images']),
+      );
+      for (const volume of ids)
+        assert.equal(volume.Labels['com.grocyflow.m5.disposable'], 'true');
+      compose(target, ['down', '--volumes']);
+    },
+  );
   op(source, ['migrate']);
   op(source, ['seed'], true);
   compose(source, ['start', 'app-m5']);
@@ -194,6 +266,36 @@ try {
     },
   );
   let backupPath;
+  await check(
+    'container About reports actual package, source commit and schema',
+    async () => {
+      const config = JSON.parse(
+        await readFile(join(root, 'secrets/runtime.json'), 'utf8'),
+      );
+      const base = 'http://localhost:4281';
+      const login = await fetch(base + '/login', {
+        method: 'POST',
+        redirect: 'manual',
+        headers: {
+          Origin: base,
+          Accept: 'text/html',
+          'Content-Type': 'application/x-www-form-urlencoded',
+        },
+        body: new URLSearchParams({ password: config.GROCYFLOW_PASSWORD }),
+      });
+      assert.equal(login.status, 303);
+      const r = await fetch(base + '/api/standalone/about', {
+        headers: { Cookie: login.headers.get('set-cookie').split(';')[0] },
+      });
+      assert.equal(r.status, 200);
+      const metadata = await r.json();
+      assert.equal(metadata.version, '0.5.0');
+      assert.equal(metadata.schemaVersion, 5);
+      assert.match(metadata.commit, /^[a-f0-9]{40}$/);
+      if (process.env.GF_EXPECT_BUILD_COMMIT)
+        assert.equal(metadata.commit, process.env.GF_EXPECT_BUILD_COMMIT);
+    },
+  );
   await check('live consistent exported-snapshot DB/image backup', async () => {
     const id = compose(source, ['ps', '-q', 'app-m5']),
       time = new Intl.DateTimeFormat('sv-SE', {

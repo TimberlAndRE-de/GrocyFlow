@@ -1,0 +1,765 @@
+{
+  "source": {
+    "repository": "https://github.com/michaelbollin/food-icons",
+    "commit": "6ac3ac63cc44fb8ed5b9fa5936a381f214092583",
+    "license": "CC-BY-4.0"
+  },
+  "files": {
+    "ingredients-apple": {
+      "path": "ingredients/svg/apple.svg",
+      "sha256": "e3c6c5d7de613cfd83bc899e3f8dbd451cd57a3d9e0ef19d637be99b057aef3f"
+    },
+    "ingredients-pear": {
+      "path": "ingredients/svg/pear.svg",
+      "sha256": "d317497da395e9f9f5f040b41f042fff8f5a28162a29063b727f1e9bd3d8f322"
+    },
+    "ingredients-banana": {
+      "path": "ingredients/svg/banana.svg",
+      "sha256": "ad0ca31a44c14c667b2504c6d41a6bb56e6985ca0fe14aacd00bafdaa1c99b6a"
+    },
+    "ingredients-orange": {
+      "path": "ingredients/svg/orange.svg",
+      "sha256": "f656935a75a834ca3d8460e2b7f1c129c3c677bbfcb01220f835d5f26e06aea4"
+    },
+    "ingredients-lemon": {
+      "path": "ingredients/svg/lemon.svg",
+      "sha256": "034c88509d7632e50ef41dd007b92475b5927d76f8519c06d27747ca67d88ec9"
+    },
+    "ingredients-lime": {
+      "path": "ingredients/svg/lime.svg",
+      "sha256": "7180f59c4d6218af09e5eb3f06e4c743c5cccae0659e052a96f48885b0a53339"
+    },
+    "ingredients-grapefruit": {
+      "path": "ingredients/svg/grapefruit.svg",
+      "sha256": "09d902d1cc414d2bbecbc0f09327fc871aa1f3d87e307c263044362e600f44ff"
+    },
+    "ingredients-grape": {
+      "path": "ingredients/svg/grape.svg",
+      "sha256": "3a718f15dbde7d0cf09d042d000eda3f11b86066fe96da366f8670b45a6932d2"
+    },
+    "ingredients-strawberry": {
+      "path": "ingredients/svg/strawberry.svg",
+      "sha256": "4d3ae1aa4ed80ab3853397e4c4c26bcf682a6e8cc0e831b83ce5d4cd3df0777d"
+    },
+    "ingredients-raspberry": {
+      "path": "ingredients/svg/raspberry.svg",
+      "sha256": "2bc9c45d25f49ecf5b1c4807665d229553a1a3e01a06d3c6424c5567c97ad27e"
+    },
+    "ingredients-blueberry": {
+      "path": "ingredients/svg/blueberry.svg",
+      "sha256": "133e328488d8b278b06dc945bcf56119b427b134d17bed4283aa3a5d09f9b22a"
+    },
+    "ingredients-blackberry": {
+      "path": "ingredients/svg/blackberry.svg",
+      "sha256": "44dd126c67be76588760c93fadf22c84bdf86c37d7c552f5a7a4dad01df59561"
+    },
+    "ingredients-cherry": {
+      "path": "ingredients/svg/cherry.svg",
+      "sha256": "ae591d8878e5aecd39f49c05ccbd6859bebd99c4297f766c0372802e9c7aa57e"
+    },
+    "ingredients-peach": {
+      "path": "ingredients/svg/peach.svg",
+      "sha256": "f90439a7218f053c45c255c1e21144b64dbbe772db4551ebaaad16c3c69e3741"
+    },
+    "ingredients-plum": {
+      "path": "ingredients/svg/plum.svg",
+      "sha256": "dc0a756953c5065e820a6130018feb2cd1011d06dd4ff7c3ab0b262ce556b42c"
+    },
+    "ingredients-apricot": {
+      "path": "ingredients/svg/apricot.svg",
+      "sha256": "1ff87cb98123be37c22ed2484bd8603bb84c50d8365a185dcee32cf0fca79306"
+    },
+    "ingredients-kiwi": {
+      "path": "ingredients/svg/kiwi.svg",
+      "sha256": "1c487e13874fe2e52cc70db24bade3ef116bef8fc4b017ed24bf61989d69fbc8"
+    },
+    "ingredients-pineapple": {
+      "path": "ingredients/svg/pineapple.svg",
+      "sha256": "33cd85a4b2e1767fc7808a8041da3cabdf1537e760e78ed52828405a25adf001"
+    },
+    "ingredients-mango": {
+      "path": "ingredients/svg/mango.svg",
+      "sha256": "1c7e9b30d84f6ec82735e519ad64731d1456f73238d1cc2a66b8f7b53d00c789"
+    },
+    "ingredients-cantaloupe": {
+      "path": "ingredients/svg/cantaloupe.svg",
+      "sha256": "50cf2289eb7d595247da4a0694396ebc1ea0db10e02e8ba80c08a7d1a40562ea"
+    },
+    "ingredients-watermelon": {
+      "path": "ingredients/svg/watermelon.svg",
+      "sha256": "72fda73cd3c1d2d360ec94c4cf5d59aadcaa09fa58e149187a3eca90722830a9"
+    },
+    "ingredients-avocado": {
+      "path": "ingredients/svg/avocado.svg",
+      "sha256": "545942681476df2ef07cce82b012502e4a50b8275b1b8d44fb546f2b34c3f99b"
+    },
+    "ingredients-pomegranate": {
+      "path": "ingredients/svg/pomegranate.svg",
+      "sha256": "3604656e1a431dffc2b7d295029885ddc7675c180b672a7153618cfea991d411"
+    },
+    "ingredients-gooseberry": {
+      "path": "ingredients/svg/gooseberry.svg",
+      "sha256": "77c9251267cda569f4e55e50d4c162f8cfd01598dcf372021a309fcfdf169a20"
+    },
+    "ingredients-tomato": {
+      "path": "ingredients/svg/tomato.svg",
+      "sha256": "d650b3c2b83d8cdd227bfaf8814a6034ab6bf46dc0460f7d6a09054a6a697c05"
+    },
+    "ingredients-cucumber": {
+      "path": "ingredients/svg/cucumber.svg",
+      "sha256": "ce7f9304dd7da6670cb18a78eb3c1291da5acac5a0a1a2f4703bf02e9517c8d4"
+    },
+    "ingredients-bell_pepper": {
+      "path": "ingredients/svg/bell_pepper.svg",
+      "sha256": "53353364fb3556f71fcf0ba82dccb012821cf5b1d962b7865c5c5f78dc4ba8af"
+    },
+    "ingredients-carrot": {
+      "path": "ingredients/svg/carrot.svg",
+      "sha256": "94a5dc3f1f8e7ce16d2e3057decb6ea057253f375d238f210ff528db6b37d132"
+    },
+    "ingredients-potato": {
+      "path": "ingredients/svg/potato.svg",
+      "sha256": "71a5887f54ac57dcac200c59be0407c60d23b96ea4cb290058a5bbd0bb34cfda"
+    },
+    "ingredients-sweet_potato": {
+      "path": "ingredients/svg/sweet_potato.svg",
+      "sha256": "84b6b831ec6290922f1823c392270739ae7f9fbac35c3f82aea023d93ee04f22"
+    },
+    "ingredients-onion": {
+      "path": "ingredients/svg/onion.svg",
+      "sha256": "deaa6cacfffb0758452a10c04edfdf1297efaac4be4cbf89a9b7b3c9f5f36541"
+    },
+    "ingredients-garlic": {
+      "path": "ingredients/svg/garlic.svg",
+      "sha256": "fdc7fbe897ebd7f7be5bc65dee1a6d9e63b49765cab52d15a3bac1e33b106e0d"
+    },
+    "ingredients-leek": {
+      "path": "ingredients/svg/leek.svg",
+      "sha256": "be61001be53f7aaad1df5d1b56d38818fb41b6c18dea1e6fd9447cd1c706c179"
+    },
+    "ingredients-scallion": {
+      "path": "ingredients/svg/scallion.svg",
+      "sha256": "036ef2b386f5b4d0a00f1178e6f149049bf00629da437d56ff130326e7f12358"
+    },
+    "ingredients-broccoli": {
+      "path": "ingredients/svg/broccoli.svg",
+      "sha256": "b7b15103f6d50db5835ee13350134ddaf1587378033162c1bd9791de77c2f0ab"
+    },
+    "ingredients-cauliflower": {
+      "path": "ingredients/svg/cauliflower.svg",
+      "sha256": "0c360722bc394c11bd7670a4d6b6f88d872d5e9ab2c51c87a56a556f8c90234e"
+    },
+    "ingredients-zucchini": {
+      "path": "ingredients/svg/zucchini.svg",
+      "sha256": "0834a49551cf771aa3adce2b212e739561ba939c21e0c957e10d109b2025b895"
+    },
+    "ingredients-eggplant": {
+      "path": "ingredients/svg/eggplant.svg",
+      "sha256": "be24e0206a00339224c8c469faa6bcd335ad75c13301f3ed6cf1da6e08b21aeb"
+    },
+    "ingredients-mushroom": {
+      "path": "ingredients/svg/mushroom.svg",
+      "sha256": "e1ce4b2b0bdcf6dc788f2c872c7d91ea13e54d5fecf440e349a762aef7de63d7"
+    },
+    "ingredients-spinach": {
+      "path": "ingredients/svg/spinach.svg",
+      "sha256": "8946093fa800505eeaeaed472bda9774f761183ee854ee62e95c4fa2a2b495ef"
+    },
+    "ingredients-lettuce": {
+      "path": "ingredients/svg/lettuce.svg",
+      "sha256": "86d0e3f944d2c8eb51149ada13d3c077edc9e895be1863efb9707158f76cabf3"
+    },
+    "ingredients-arugula": {
+      "path": "ingredients/svg/arugula.svg",
+      "sha256": "1a57a4d5e5716f2221558917bedb3bfa853a7f0e469d7d55ff8641c643c1ca56"
+    },
+    "ingredients-endive": {
+      "path": "ingredients/svg/endive.svg",
+      "sha256": "c24d89df1249656598bf82643fda104b3ab2eb4f9f04176fc79622ea405deb6a"
+    },
+    "ingredients-cabbage": {
+      "path": "ingredients/svg/cabbage.svg",
+      "sha256": "d2c95fb642f3a4d2ea7d8d209b2277b6a350e283b4043ce16c0e6d1a74cedd75"
+    },
+    "ingredients-red_cabbage": {
+      "path": "ingredients/svg/red_cabbage.svg",
+      "sha256": "e1fce7ea68ea1b155729e3de2dd12316598743b9efe027c53c177e8d0a48f596"
+    },
+    "ingredients-brussels_sprouts": {
+      "path": "ingredients/svg/brussels_sprouts.svg",
+      "sha256": "75c9d4cfb773aa1f015170d3ee505247a04e0f24c462f6518fd80cf35424dc63"
+    },
+    "ingredients-kohlrabi": {
+      "path": "ingredients/svg/kohlrabi.svg",
+      "sha256": "cee2428ce41930bd12460c5f245521b59790ee2bd64b7875b8af00e3deadcf18"
+    },
+    "ingredients-celery": {
+      "path": "ingredients/svg/celery.svg",
+      "sha256": "a96255c2e6c4b2928266dbf466057f9434ac4717c4a0399dc46213636dde9898"
+    },
+    "ingredients-beet": {
+      "path": "ingredients/svg/beet.svg",
+      "sha256": "41870eee1afdaa4422bc50a46063524fdf3d20f159e56ace69bd0457555b77af"
+    },
+    "ingredients-radish": {
+      "path": "ingredients/svg/radish.svg",
+      "sha256": "cf6df0daf1f8146ed3b7ac9731311e2b1d1bb5b1a884bb90b0d0602e888fa387"
+    },
+    "ingredients-asparagus": {
+      "path": "ingredients/svg/asparagus.svg",
+      "sha256": "a16a29a2a28ea4697269ba35c0107142c0e12c2e057be4c0f88ea804ec1666c4"
+    },
+    "ingredients-chicken": {
+      "path": "ingredients/svg/chicken.svg",
+      "sha256": "1b643e335b31f8e50927486475e5ee176b2b3f620d524eead3160c709cdb497f"
+    },
+    "ingredients-turkey": {
+      "path": "ingredients/svg/turkey.svg",
+      "sha256": "74f41f92c5c4193105c2b555634c870736a7033a2e027606026f7e7915df79a6"
+    },
+    "ingredients-ground_beef": {
+      "path": "ingredients/svg/ground_beef.svg",
+      "sha256": "813f34793907ef4bba04216f6613e595ee9a4505a759a762c4206c00e220e66e"
+    },
+    "ingredients-pork": {
+      "path": "ingredients/svg/pork.svg",
+      "sha256": "ee96566620aa8664751f1d00098b99b35d7f5143a3f91ffda4d29470ca26b1fa"
+    },
+    "ingredients-beef": {
+      "path": "ingredients/svg/beef.svg",
+      "sha256": "c06b5dbad6241ec5c6d73916bdbdc1d9521ad1a5c6dc83e848d22faccc7e5181"
+    },
+    "ingredients-steak_beef": {
+      "path": "ingredients/svg/steak_beef.svg",
+      "sha256": "d79a442d37aace3b8058ca95a04686c533a1798aae8e9d474be3f898b44cb2bc"
+    },
+    "ingredients-sausage": {
+      "path": "ingredients/svg/sausage.svg",
+      "sha256": "8b09e6321bc11e1597a1bbdf4eac482d86ccc1d760ad24f45ba386080c529146"
+    },
+    "ingredients-salami": {
+      "path": "ingredients/svg/salami.svg",
+      "sha256": "6013ae3b8762a7a403ff70faf30e06141ea7c26d2e54ba5839a1b2e85e90b37d"
+    },
+    "ingredients-ham": {
+      "path": "ingredients/svg/ham.svg",
+      "sha256": "82952993cf946d1dabc4072bae5f84803bb56a1aa1fb90fefc360a327caef928"
+    },
+    "ingredients-bacon": {
+      "path": "ingredients/svg/bacon.svg",
+      "sha256": "b747fc8ad84bfecbcc7ce3cb126245d2eb36eabe428faae2563aeeed2203ac68"
+    },
+    "ingredients-tofu": {
+      "path": "ingredients/svg/tofu.svg",
+      "sha256": "207dbd1edd8f2055914679b4c00ddd240829873d47c3939ce73eb658d2bf9682"
+    },
+    "ingredients-salmon": {
+      "path": "ingredients/svg/salmon.svg",
+      "sha256": "811141ec9c0f45bbb675ca8bbecfe7ff4ac3ed6cdcbdf507d60a4f7ac609d354"
+    },
+    "ingredients-whitefish": {
+      "path": "ingredients/svg/whitefish.svg",
+      "sha256": "05aacc9c8e2f555c4315841f1417939ba567546ec7fdb3ce3c02279196e5cf13"
+    },
+    "ingredients-tuna": {
+      "path": "ingredients/svg/tuna.svg",
+      "sha256": "92bb01c664a5f4b5705b9654ebf2ba19d8889d5da9b5ab9019ea214172f479a9"
+    },
+    "ingredients-shrimp": {
+      "path": "ingredients/svg/shrimp.svg",
+      "sha256": "38c6eb08117927f3d131d437e3a5d9b50edef6e743eee84c8ea19a527c6e81cf"
+    },
+    "ingredients-mussels": {
+      "path": "ingredients/svg/mussels.svg",
+      "sha256": "db70f5393d092d1a8fe68b1a3b2ee048bfea17cbbde56180a2b46f115054f354"
+    },
+    "ingredients-herring": {
+      "path": "ingredients/svg/herring.svg",
+      "sha256": "792a106e2e1dcab843e67ff51e5a9d0e2c4cd48246c35b3c16735e9b165df21f"
+    },
+    "beverages-milk": {
+      "path": "beverages/svg/milk.svg",
+      "sha256": "7bd0bcc8cd0e306fad84f0da96b6f995740c8234510ccd47790c06cf727e6a2b"
+    },
+    "beverages-oat_milk": {
+      "path": "beverages/svg/oat_milk.svg",
+      "sha256": "a60991ca88ee01d8130ad32948d8d1bff7728db25980c0fd3a0525fe0d97a3bf"
+    },
+    "ingredients-soy_milk": {
+      "path": "ingredients/svg/soy_milk.svg",
+      "sha256": "d1af2dddf19f6aa3e2ff0f2a635583f66e9c91e72301781fbc9df1b923e3c007"
+    },
+    "beverages-almond_milk": {
+      "path": "beverages/svg/almond_milk.svg",
+      "sha256": "b45628f0e41a204437bb1d36be8745585c01580c765bdf4c7db2e344c86c5b29"
+    },
+    "ingredients-butter": {
+      "path": "ingredients/svg/butter.svg",
+      "sha256": "e688ac303759923d4b1bc415d1d8257bec2910ab8d1c0bdcaa0aab893b76c162"
+    },
+    "ingredients-yogurt": {
+      "path": "ingredients/svg/yogurt.svg",
+      "sha256": "205769dfa34a948ce84c4c3231710d694c0c379328b67541924f177c25de815e"
+    },
+    "ingredients-cottage_cheese": {
+      "path": "ingredients/svg/cottage_cheese.svg",
+      "sha256": "add152abce8ace79b967a9942cd36ecca9718f27af267e215484247c40f57257"
+    },
+    "ingredients-cream_cheese": {
+      "path": "ingredients/svg/cream_cheese.svg",
+      "sha256": "155ac03083dd8218f28c0b72bd9d51c50b70ce67330be6c42d80c6cc4b581cac"
+    },
+    "ingredients-gouda": {
+      "path": "ingredients/svg/gouda.svg",
+      "sha256": "d8fdaefe1ad25e72f3d273742fe7645e2b5ac09dbd39937f528cc785976749c8"
+    },
+    "ingredients-emmental": {
+      "path": "ingredients/svg/emmental.svg",
+      "sha256": "27298797f48f1571bae24be37c0eecadf0f04422fcf04c66dd4ec6e3651728d6"
+    },
+    "ingredients-parmesan": {
+      "path": "ingredients/svg/parmesan.svg",
+      "sha256": "dd1e406c1af24fb9757219f2ffc8d837e1b7b7b6718a70e51a5c807af9b132f8"
+    },
+    "ingredients-mozzarella": {
+      "path": "ingredients/svg/mozzarella.svg",
+      "sha256": "99a294844255012ed0dd3275cb27407534503f0199721cfcf6210a149bfc0888"
+    },
+    "ingredients-feta": {
+      "path": "ingredients/svg/feta.svg",
+      "sha256": "f3ae22517f244a36fdecb979343d214414df2236fbe656c70d96051be1a87bd5"
+    },
+    "ingredients-camembert": {
+      "path": "ingredients/svg/camembert.svg",
+      "sha256": "e8e3e9914f5ee48b58a645e59b41270a0654a2a4556197e554531cf9fe2bec30"
+    },
+    "ingredients-cream": {
+      "path": "ingredients/svg/cream.svg",
+      "sha256": "065a677c9956d615f0c740a01a22b51f48d5492ddccf0807a99690a3d554d112"
+    },
+    "ingredients-eggs": {
+      "path": "ingredients/svg/eggs.svg",
+      "sha256": "b2366b2b2efedcb2ca9e59392efe9417bcd90d1ede8ae9cd1edb039d2f2ac62a"
+    },
+    "dishes-panna_cotta": {
+      "path": "dishes/svg/panna_cotta.svg",
+      "sha256": "3e8d6624e021037589dcca263a1d430db6fdfbefe3af29ffafff69ba51599ea1"
+    },
+    "ingredients-rice": {
+      "path": "ingredients/svg/rice.svg",
+      "sha256": "5f4557c077f512bd91dfa33d7c457ab0e879ea9784056565485ba0f01372151e"
+    },
+    "ingredients-mascarpone": {
+      "path": "ingredients/svg/mascarpone.svg",
+      "sha256": "56ab6af9759cf6f6a3a16e33b5c6120b3e81b152044d7941f7827ce447cd37c6"
+    },
+    "dishes-cornbread": {
+      "path": "dishes/svg/cornbread.svg",
+      "sha256": "cd3cd35b95d74bd448b296c0cb9627c75d3d850cb41f10a84f825000fcee7403"
+    },
+    "utensils-bread_knife": {
+      "path": "utensils/svg/bread_knife.svg",
+      "sha256": "6fec41b196de6f06e2a00bfb7e06d947604987d1aa34c018dfa99a4a1f8738ea"
+    },
+    "dishes-quesadilla": {
+      "path": "dishes/svg/quesadilla.svg",
+      "sha256": "f3dd7bf9b4575d71830a57217fad326a409d33cfa30bbbdd24ed8dd9c16f6603"
+    },
+    "dishes-hamburger": {
+      "path": "dishes/svg/hamburger.svg",
+      "sha256": "8301774ad56a3cd77d91a61b71b7315556c41722d957a1e8cfdd7292a1812e44"
+    },
+    "dishes-hot_dog": {
+      "path": "dishes/svg/hot_dog.svg",
+      "sha256": "14029987ffe9bb8647e277f1a21b4bb64991a1bf4020225d13f74e3f2f33f71a"
+    },
+    "dishes-burrito": {
+      "path": "dishes/svg/burrito.svg",
+      "sha256": "2274917c125fbb5b5a041a764a2b05857474f5b0c1ed1ad92b90aad6a64f4372"
+    },
+    "dishes-apple_pie": {
+      "path": "dishes/svg/apple_pie.svg",
+      "sha256": "c92bc5b6451c3d0b8e6eac950704402810d0c69f625acd204e9fd6f37d91bc80"
+    },
+    "utensils-muffin_tin": {
+      "path": "utensils/svg/muffin_tin.svg",
+      "sha256": "f83fd8543db450f2b4bf7756994c2932535a2ceb450ee54053151d328fb0c5b7"
+    },
+    "dishes-fettuccine_pasta": {
+      "path": "dishes/svg/fettuccine_pasta.svg",
+      "sha256": "23244a7357ebec3a66e257628177d80140ed622841a3c11db568dd9f7e88e0ad"
+    },
+    "ingredients-pasta": {
+      "path": "ingredients/svg/pasta.svg",
+      "sha256": "34023052835148a328d0b59d14989ad7f2c5688b3b88c0ebb681492394d2ea58"
+    },
+    "dishes-lasagna": {
+      "path": "dishes/svg/lasagna.svg",
+      "sha256": "2c867fbde4cf5bb8aa88475fb23a2dde01faf4ac9020fac323f4e1d3ecfcf512"
+    },
+    "ingredients-rice_noodles": {
+      "path": "ingredients/svg/rice_noodles.svg",
+      "sha256": "288df1bc3c87b0ca4cff9f87b1aebf1fc636af733f2e43f53ebd9f02b2ff8fdc"
+    },
+    "ingredients-couscous": {
+      "path": "ingredients/svg/couscous.svg",
+      "sha256": "7516968b54b96c91529a0c92f0d004a62fd0d68ec8e09dee8613d64b4a0f3603"
+    },
+    "ingredients-bulgur": {
+      "path": "ingredients/svg/bulgur.svg",
+      "sha256": "35f125035461a4b4d3c36c7ab1597a36391349c953ae717573400be222d35d4e"
+    },
+    "ingredients-quinoa": {
+      "path": "ingredients/svg/quinoa.svg",
+      "sha256": "82cf99fb00b8c4fe3189eb73bfbbdc573a3aa6c2f9894ad764c98505d08ac1ab"
+    },
+    "ingredients-barley": {
+      "path": "ingredients/svg/barley.svg",
+      "sha256": "6176e77be03fcfff356a1cc8a785fcef99cd53b7eb10441b8233ee55f405fde6"
+    },
+    "ingredients-flour": {
+      "path": "ingredients/svg/flour.svg",
+      "sha256": "6b1c31d12753d10f2cc3d2f5cd35c47d53623fb8adc922d6b46381ae8924c67e"
+    },
+    "ingredients-cornstarch": {
+      "path": "ingredients/svg/cornstarch.svg",
+      "sha256": "c1603a9ee06a8abe8c83f46c107b5d02e528439616ad8fc0973a6d094cfb2bec"
+    },
+    "ingredients-ramen_noodles": {
+      "path": "ingredients/svg/ramen_noodles.svg",
+      "sha256": "c174eab1d193f0e3fc6c4067f18577dc7ded0687b5eb3c47225b5fec2fbf52d5"
+    },
+    "dishes-fried_rice": {
+      "path": "dishes/svg/fried_rice.svg",
+      "sha256": "b78f6cbc35f2ee8b67bd6a8f322f0b12491d15d0261098198ec2de14b811dadb"
+    },
+    "ingredients-kidney_beans": {
+      "path": "ingredients/svg/kidney_beans.svg",
+      "sha256": "042e8f18ce607ebf575533455f3e0e2af42540c770cbb3801f95b1a929503525"
+    },
+    "ingredients-chickpeas": {
+      "path": "ingredients/svg/chickpeas.svg",
+      "sha256": "db53a87e08cc1bc8a20b45b453d93a33737ec7a37cc858eb2c671ff515c63260"
+    },
+    "ingredients-lentils": {
+      "path": "ingredients/svg/lentils.svg",
+      "sha256": "f3bdc9b317b8c4c6ee953acdf2b7c6a77a85bdab5b217e5945c200b91af69a64"
+    },
+    "ingredients-snap_peas": {
+      "path": "ingredients/svg/snap_peas.svg",
+      "sha256": "9c197ffc6e3d4a515662fde3f063444812fb535cb235152c8ba4b2712f5b31eb"
+    },
+    "ingredients-corn": {
+      "path": "ingredients/svg/corn.svg",
+      "sha256": "36d4c49354d473da905ead1fb2f9ea7bb6a840790d52c115748421d9cef0597b"
+    },
+    "ingredients-pickles": {
+      "path": "ingredients/svg/pickles.svg",
+      "sha256": "50c424448dde0c8b1eaa84f79090ed6a21f25e57b05f7c6ff6cbb1db612ac00c"
+    },
+    "ingredients-olive_oil": {
+      "path": "ingredients/svg/olive_oil.svg",
+      "sha256": "a911890cd7b429a3ec4f961033cd859fa64396aabd4a080c6c8d6a693242c5a1"
+    },
+    "ingredients-capers": {
+      "path": "ingredients/svg/capers.svg",
+      "sha256": "e69a8f87a9c59c377e00e622dea691c4da1b7f722677107bd972cc189c69c9e9"
+    },
+    "ingredients-sardine": {
+      "path": "ingredients/svg/sardine.svg",
+      "sha256": "f00f645fc5bc6c9971aaebacae38e3e5d6c8faf5072b7ade83b832fd441a6c1d"
+    },
+    "ingredients-coconut_milk": {
+      "path": "ingredients/svg/coconut_milk.svg",
+      "sha256": "3c698009fe788469faf2dd832dd7aa79b6068cb97395488c4d8434710da95b49"
+    },
+    "ingredients-vegetable_stock": {
+      "path": "ingredients/svg/vegetable_stock.svg",
+      "sha256": "0566b49a1944797df5cd55a5ac5bb0925395c19908f97ae7923320c96c505695"
+    },
+    "dishes-minestrone": {
+      "path": "dishes/svg/minestrone.svg",
+      "sha256": "7343aad6fec712a9b30e0730f27cef897bb6d15754ff539de859d6a98ffcb064"
+    },
+    "dishes-chili_con_carne": {
+      "path": "dishes/svg/chili_con_carne.svg",
+      "sha256": "aa2f08eae01a3617bc9e1eeff5cd68df4d4b2818239f2032daed7c00370d8e2c"
+    },
+    "ingredients-applesauce": {
+      "path": "ingredients/svg/applesauce.svg",
+      "sha256": "44fbb2a69971140ab0c787610a165aa9da007b0b9dca543b06e068a622a69f2a"
+    },
+    "ingredients-chili_pepper": {
+      "path": "ingredients/svg/chili_pepper.svg",
+      "sha256": "1ab5f2c4bf01fe2f1c2c34363e4ebae06444cad41018ddc4dfff85b1a4137452"
+    },
+    "ingredients-ketchup": {
+      "path": "ingredients/svg/ketchup.svg",
+      "sha256": "281599d66ae0b16dffa009fc12388f530cfd30b3175ccdb206fe623d08f0cc69"
+    },
+    "ingredients-mayonnaise": {
+      "path": "ingredients/svg/mayonnaise.svg",
+      "sha256": "f9c5ce37df39f59b53a45291cf1c593afbca9cc13cf34fc7dcdab9baf9345a41"
+    },
+    "ingredients-mustard": {
+      "path": "ingredients/svg/mustard.svg",
+      "sha256": "faa613044eccd5ad0d9fc762e1f70ae0e07bd3bbb8f4447a5de66f6b7f4d2140"
+    },
+    "ingredients-soy_sauce": {
+      "path": "ingredients/svg/soy_sauce.svg",
+      "sha256": "cd389975edc55eb3fad56842f597a1ea69e8a29af1aa71a240c246d7a66961b0"
+    },
+    "ingredients-worcestershire": {
+      "path": "ingredients/svg/worcestershire.svg",
+      "sha256": "af5dcf7fbbb87963d259af7720787f88360224452e8afa841bdccbb60e7b0733"
+    },
+    "ingredients-hot_sauce": {
+      "path": "ingredients/svg/hot_sauce.svg",
+      "sha256": "ec55b87df63b494a8aead043dffb181e111fdcd5e2347439c965291e7f89621e"
+    },
+    "ingredients-bbq_sauce": {
+      "path": "ingredients/svg/bbq_sauce.svg",
+      "sha256": "170fce59cc0072c77cc18d065620e726288a70e089a7c3b5d857971539eb91b2"
+    },
+    "utensils-gravy_boat": {
+      "path": "utensils/svg/gravy_boat.svg",
+      "sha256": "df43a80fd7e5d68f570c6f3f993f4200efc03ea1c4d2e893bd4e9a870b39b2cb"
+    },
+    "ingredients-pesto": {
+      "path": "ingredients/svg/pesto.svg",
+      "sha256": "ea8b38d50dea1590e2458e55bba014b651e05993a5f9e253f0036a90e2ee16bf"
+    },
+    "ingredients-vegetable_oil": {
+      "path": "ingredients/svg/vegetable_oil.svg",
+      "sha256": "59013d25bb203cf129250ccc89845b47a3454b9dea5a39e58d16e2a3ed8ee185"
+    },
+    "ingredients-white_wine_vinegar": {
+      "path": "ingredients/svg/white_wine_vinegar.svg",
+      "sha256": "afd4e8bd0cf66c60533aa6cdf5553622257e59d1c0de1ba6b687551fca22a6ca"
+    },
+    "ingredients-salt": {
+      "path": "ingredients/svg/salt.svg",
+      "sha256": "caa8874ff51a4e5838546d0a64723e9c8de957136c9274202d9499caebed159f"
+    },
+    "ingredients-black_pepper": {
+      "path": "ingredients/svg/black_pepper.svg",
+      "sha256": "9ff5257dd69f07f1af9de4d5606b8d794ddd3e2d7fd1c646ce954fcbef2eaef1"
+    },
+    "ingredients-paprika": {
+      "path": "ingredients/svg/paprika.svg",
+      "sha256": "4a60ec75406712685b30c7090a2badfb9ee155b546ea2ae458f681d1f7cae0f2"
+    },
+    "dishes-curry": {
+      "path": "dishes/svg/curry.svg",
+      "sha256": "7bfe2d3762bcc93985b6cc3133d4dd02dca8eb79debf5020d19cee8df02fd244"
+    },
+    "ingredients-cinnamon": {
+      "path": "ingredients/svg/cinnamon.svg",
+      "sha256": "2a0a52da4b67434c46bb405bea40f7b515274dadd6cf158edacf7fc48bdd7a56"
+    },
+    "ingredients-oregano": {
+      "path": "ingredients/svg/oregano.svg",
+      "sha256": "24788623c7cbfebc2b07b8aa83867fe45c0872f418992026f985c9eafc102958"
+    },
+    "ingredients-basil": {
+      "path": "ingredients/svg/basil.svg",
+      "sha256": "03992949642ec1f7240038bdfe935bc2c878e6df4896c388b5e9bccc5d0afed9"
+    },
+    "ingredients-rosemary": {
+      "path": "ingredients/svg/rosemary.svg",
+      "sha256": "a7b9b7826d6c0aaf93a5bf03ce24be8939878e9b818b79c30e558b5688916a8a"
+    },
+    "ingredients-thyme": {
+      "path": "ingredients/svg/thyme.svg",
+      "sha256": "e65c0e2bcd1dd47205331e0907a643e4810aa66555950af8a85fddd168a513e4"
+    },
+    "ingredients-cumin_seed": {
+      "path": "ingredients/svg/cumin_seed.svg",
+      "sha256": "80b4db55c945d81db3cd8277949c25a2fdbf317aa957c0a3d4cf3522e50cd472"
+    },
+    "ingredients-vanilla_bean": {
+      "path": "ingredients/svg/vanilla_bean.svg",
+      "sha256": "6a6d1b8062eb92c84b4687b702aa2cf976da464c3d4611a41ac9c0a4e572577c"
+    },
+    "ingredients-baking_powder": {
+      "path": "ingredients/svg/baking_powder.svg",
+      "sha256": "643f34424669ab7fd2b9a06b555cfa11abf1565bdb5855df4986983b8d50ce40"
+    },
+    "ingredients-active_dry_yeast": {
+      "path": "ingredients/svg/active_dry_yeast.svg",
+      "sha256": "7589f1e2e44cbf2c66190d273c257d492f2119c0affb71b1edf95c82c865fcc4"
+    },
+    "ingredients-sugar": {
+      "path": "ingredients/svg/sugar.svg",
+      "sha256": "f85ade1fd9aa1f1ae9340a602a52ad1ace1dfe5656f8d4a4686dfc2b8f910afc"
+    },
+    "ingredients-honey": {
+      "path": "ingredients/svg/honey.svg",
+      "sha256": "5208fd110dc3ee2e25f8c836685f49ffc8a9169bf5eeb74499e5084688f02a90"
+    },
+    "ingredients-maple_syrup": {
+      "path": "ingredients/svg/maple_syrup.svg",
+      "sha256": "b9abe0be1ff2b95f55695423da2d3495a6a22ec54fdca06f7ab62f198be633ad"
+    },
+    "ingredients-curry_paste_massaman": {
+      "path": "ingredients/svg/curry_paste_massaman.svg",
+      "sha256": "1aaaa40fde089bdb4749c71944ae44f8c11d472c34af7fad80bba6683c18e99e"
+    },
+    "ingredients-ajvar": {
+      "path": "ingredients/svg/ajvar.svg",
+      "sha256": "18f337c8e0341fe5554cb7faac281caa676fb3fbf0b9e894e721188bda74de03"
+    },
+    "ingredients-berries": {
+      "path": "ingredients/svg/berries.svg",
+      "sha256": "a269fb4cd283ef0cb372eae79774950087ef53ea8d5b9f96e4c18a2e25cd8e17"
+    },
+    "dishes-french_fries": {
+      "path": "dishes/svg/french_fries.svg",
+      "sha256": "31092c2e64e75708e64d1924be491394649fc9fe487186d2580fb60ffc351be0"
+    },
+    "dishes-pizza": {
+      "path": "dishes/svg/pizza.svg",
+      "sha256": "3bc8a4861af85a4a853e6e62eeeeaea97281d903a2e945d85b1ad7a2e95ea567"
+    },
+    "utensils-ice_cream_scoop": {
+      "path": "utensils/svg/ice_cream_scoop.svg",
+      "sha256": "da4e05d2e27c5ddbe7d7d9014547d746264bfb4d2bef63472d2b7dfb5168e58c"
+    },
+    "ingredients-parsley": {
+      "path": "ingredients/svg/parsley.svg",
+      "sha256": "b9e8aaa0c15e7ff8d1b60779b9db01104c67ebd4468c386aae50bc6e1ed5a4f4"
+    },
+    "utensils-rolling_pin": {
+      "path": "utensils/svg/rolling_pin.svg",
+      "sha256": "5f7759c43567c9bff2427eef5c09b879ee8436c3e19dbd952a2436ec91bbda9a"
+    },
+    "dishes-fried_chicken": {
+      "path": "dishes/svg/fried_chicken.svg",
+      "sha256": "496584a4e35859f25cb23b205acf8b495a59d7d010c3d81221a00f3f42ff7021"
+    },
+    "dishes-pancakes": {
+      "path": "dishes/svg/pancakes.svg",
+      "sha256": "ec2d9516d9f393658a5cefac1660bcdb952a6f544b41450b86eaad67b951bab8"
+    },
+    "ingredients-chocolate_chips": {
+      "path": "ingredients/svg/chocolate_chips.svg",
+      "sha256": "baf8055b08a4ab240df5f2fdf742b9d139e8ae438dffb0d0e307bb26327add62"
+    },
+    "dishes-waffles": {
+      "path": "dishes/svg/waffles.svg",
+      "sha256": "59f9e0928449609c367dce2fb80ebf5f9e66fbf6c145ff862d27931203d11e66"
+    },
+    "ingredients-almonds": {
+      "path": "ingredients/svg/almonds.svg",
+      "sha256": "a89a2d5c43bfd4de7418bc842919a7cceed73b27209d5cc544ca278beadcf0ed"
+    },
+    "ingredients-walnuts": {
+      "path": "ingredients/svg/walnuts.svg",
+      "sha256": "a068c2b919bc9d2151cb5af4a7ca7d78eac84e470aa76cb18082e1d47198d281"
+    },
+    "ingredients-hazelnuts": {
+      "path": "ingredients/svg/hazelnuts.svg",
+      "sha256": "82037c49ae54f2cc8db339e2efebf2fb7bdf2424b8dca3a1c5adc6aad11630a2"
+    },
+    "ingredients-cashews": {
+      "path": "ingredients/svg/cashews.svg",
+      "sha256": "56202e59dba8b8608d1d009923e947a5d800de9c0547b3432c48ff05ca2acc94"
+    },
+    "ingredients-peanuts": {
+      "path": "ingredients/svg/peanuts.svg",
+      "sha256": "4cf975629b2180af48e96c1d4d80926bd3a7e8ed38fb58e4602c0fb3e64b2b51"
+    },
+    "ingredients-date": {
+      "path": "ingredients/svg/date.svg",
+      "sha256": "9948dc8d752bd3806ccad00dd3225bf608883be7418b4ebd491077ab21270ee4"
+    },
+    "ingredients-cranberry_sauce": {
+      "path": "ingredients/svg/cranberry_sauce.svg",
+      "sha256": "f15bedc1600cce9977544b7a67bd13d3fdfbe4af94fd0915810f236e954a9b5d"
+    },
+    "utensils-piping_bag": {
+      "path": "utensils/svg/piping_bag.svg",
+      "sha256": "8d5633829322a0efd24fe99c5c29f238038e790d4c975e4b4d501829b4c99eef"
+    },
+    "ingredients-water": {
+      "path": "ingredients/svg/water.svg",
+      "sha256": "381b35416bd22565d94505e9ab66a290e918f48af2f55a83f43a50d02c856851"
+    },
+    "beverages-apple_juice": {
+      "path": "beverages/svg/apple_juice.svg",
+      "sha256": "c50ad210b29b15c14919cec682cb6a48e09d5c6b59ae2347cca1956590b869c5"
+    },
+    "beverages-orange_juice": {
+      "path": "beverages/svg/orange_juice.svg",
+      "sha256": "f3efc636530bdeb0b208a51cdffca8082f547689faf6c9dfe1cd9f84dd8dd16b"
+    },
+    "beverages-fruit_punch": {
+      "path": "beverages/svg/fruit_punch.svg",
+      "sha256": "5223bb2759a0156f425539531e12c77313f2ad71ea8c2afdb17b51bd4acac33f"
+    },
+    "beverages-grape_juice": {
+      "path": "beverages/svg/grape_juice.svg",
+      "sha256": "08e24b93edb5b33a2e97d88ccbd2c780f557f7e1d788305141f2a460a0c83cc8"
+    },
+    "beverages-coca_cola": {
+      "path": "beverages/svg/coca_cola.svg",
+      "sha256": "1d5b91e147fd5705ddb93b453b81b544eaa4fc9a6e519410b3f505da6b3de5ac"
+    },
+    "beverages-lemonade": {
+      "path": "beverages/svg/lemonade.svg",
+      "sha256": "3cd19f6d5dd158d5d1440901592419015655b9cfa7d360bfcc7c6e2a2db54a1c"
+    },
+    "beverages-iced_tea": {
+      "path": "beverages/svg/iced_tea.svg",
+      "sha256": "8ece1d2f759cca395d8c58d8eca83ef9233c5f10a7eb431be6281ab78b44c7bc"
+    },
+    "beverages-energy_drink": {
+      "path": "beverages/svg/energy_drink.svg",
+      "sha256": "c15bf5d32001b28728b01f4be9eb3a13bacbb37614f55f67e157511f940483b5"
+    },
+    "beverages-beer": {
+      "path": "beverages/svg/beer.svg",
+      "sha256": "0d6ab82ef55f620cf2a17e26137ea99db5c0ec062c7e7761328ff9d0f6fda673"
+    },
+    "beverages-red_wine": {
+      "path": "beverages/svg/red_wine.svg",
+      "sha256": "3aed291a5978b40f21485510f95e9d0eb7db0efc17a18a5048979ba785ebc8f1"
+    },
+    "beverages-white_wine": {
+      "path": "beverages/svg/white_wine.svg",
+      "sha256": "5aaaf674a229f1a463070f2579a229c673eb938426202227cddf28481175cdd6"
+    },
+    "beverages-champagne": {
+      "path": "beverages/svg/champagne.svg",
+      "sha256": "2d285eea9b73284f368acab55278bddf2283a8620e58cc1786278f5884f15316"
+    },
+    "ingredients-coffee": {
+      "path": "ingredients/svg/coffee.svg",
+      "sha256": "a94f5590ccbf534a150fcb3c9487a41caa52a251ec8cdd07c5e661aa3a3b3221"
+    },
+    "ingredients-tea": {
+      "path": "ingredients/svg/tea.svg",
+      "sha256": "a77ee5e5aa7b4799cdbec11be0b5c2f025f9bc48bcae69850f677a1c3c1b8528"
+    },
+    "ingredients-cocoa_powder": {
+      "path": "ingredients/svg/cocoa_powder.svg",
+      "sha256": "7352f59464eea4bdadb012a92a3b1fd4d7bb6f116a459bab3058083a4c5ce7b6"
+    },
+    "utensils-paper_towel_holder": {
+      "path": "utensils/svg/paper_towel_holder.svg",
+      "sha256": "a8cc97b91e1edbabb052841d6e8e98c92e78b60a73b11b6facf4ae667e760ef2"
+    },
+    "utensils-baking_sheet": {
+      "path": "utensils/svg/baking_sheet.svg",
+      "sha256": "b19ccdf982555b46256c083f95a0e32fdf33245d8af0f433050a709c724f3040"
+    },
+    "utensils-coffee_dripper": {
+      "path": "utensils/svg/coffee_dripper.svg",
+      "sha256": "96b2b200887308b34d70b8957e50092252f4a6a384d181bd070f8c90993c5798"
+    },
+    "dishes-hummus": {
+      "path": "dishes/svg/hummus.svg",
+      "sha256": "5b2594e9e19172c5fd002aa493070ee02fde8ad77642f43128571073b666054b"
+    }
+  }
+}
