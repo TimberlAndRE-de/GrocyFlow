@@ -2,6 +2,7 @@ import { execFileSync } from 'node:child_process';
 import { readFile, mkdir, writeFile } from 'node:fs/promises';
 import { pathToFileURL } from 'node:url';
 export const minimum = '1:4.17.5-0+deb13u1';
+/** @param {string} text */
 export function parsePackages(text) {
   const rows = text
     .trim()
@@ -16,12 +17,14 @@ export function parsePackages(text) {
     throw Error('Missing security package evidence');
   return Object.fromEntries(rows);
 }
+/** @param {string[]} args */
 function docker(args) {
   return execFileSync('docker', args, {
     encoding: 'utf8',
     stdio: ['ignore', 'pipe', 'pipe'],
   }).trim();
 }
+/** @param {string} image @param {string} entry @param {string[]} args */
 function run(image, entry, args) {
   return docker([
     'run',
@@ -39,6 +42,7 @@ function run(image, entry, args) {
     ...args,
   ]);
 }
+/** @param {string[]} images @param {string|undefined} [expected] */
 export async function verifyImages(
   images,
   expected = process.env.GF_EXPECT_BUILD_COMMIT,
@@ -92,11 +96,12 @@ export async function verifyImages(
     evidence.push({
       image,
       buildManifestDigest,
-      configDigest: info.Id,
+      imageId: info.Id,
       repositoryDigests: info.RepoDigests,
       platform: 'linux/amd64',
       postgres,
       os,
+      debianVersion: run(image, 'cat', ['/etc/debian_version']),
       packages,
       sourceCommit:
         info.Config.Labels?.['org.opencontainers.image.revision'] ?? null,

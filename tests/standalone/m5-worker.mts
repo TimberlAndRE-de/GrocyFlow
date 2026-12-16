@@ -82,6 +82,11 @@ async function imageState() {
         "SELECT system_identifier::text,current_setting('data_directory') AS data_directory,current_setting('server_version_num') AS version FROM pg_control_system()",
       )
     ).rows,
+    collation: (
+      await admin.query(
+        'SELECT datcollversion,pg_database_collation_actual_version(oid) AS actual FROM pg_database WHERE datname=current_database()',
+      )
+    ).rows,
     roles: (
       await admin.query(
         "SELECT rolname,encode(sha256(convert_to(to_jsonb(r)::text,'UTF8')),'hex') AS fingerprint FROM pg_authid r ORDER BY rolname",
@@ -111,8 +116,11 @@ try {
     const proof = JSON.parse(
       await readFile('/backups/image-switch-proof.json', 'utf8'),
     );
-    assert.deepEqual(JSON.parse(JSON.stringify(await imageState())), proof);
+    const current = await imageState();
+    assert.deepEqual(JSON.parse(JSON.stringify(current)), proof);
     assert.equal(await database.ready(), true);
+    const collation = current.collation[0];
+    assert.equal(collation.datcollversion, collation.actual);
     const runtime = new pg.Client({ connectionString: url(c, 'runtime') });
     await runtime.connect();
     try {

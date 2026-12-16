@@ -17,9 +17,9 @@ Ein alter Buildcache darf den Mindeststand nicht umgehen; nicht ausreichende
 Paketstände führen zum Build-/Prüfabbruch. Keine CVE-Ausnahme, kein neues Repository,
 kein Fremdpaket und unveränderte Trivy-Policy HIGH/CRITICAL, Exit 1, ignore-unfixed.
 
-Tatsächliche Versionen, Plattform, Source, Config- und Build-Manifest-Digests stehen
+Tatsächliche Versionen, Plattform, Source, Docker-Image-IDs und Build-Manifest-Digests stehen
 im CI-Artefakt `v051-image-evidence.json` unter `standalone-m5-restore`.
-**Build-/Config-Digests lokaler Kandidaten sind keine veröffentlichten GHCR-
+**Build-Digests/Image-IDs lokaler Kandidaten sind keine veröffentlichten GHCR-
 Referenzen.** Nach späterem Publishing erzeugt die Pipeline alle drei unveränderlichen
 Registry-Referenzen, prüft anonyme Pulls, Metadaten und Pakete erneut und verwendet
 genau diese Digests für die erneute Restore-Probe. Release Notes enthalten diese
@@ -128,6 +128,7 @@ GF_DB_CONTAINER=$(stack ps -q db-m5)
 test "$(docker inspect "$GF_DB_CONTAINER" --format '{{range .Mounts}}{{if eq .Destination "/var/lib/postgresql"}}{{.Source}}{{end}}{{end}}')" = "$GF_OLD_MOUNT"
 db_scalar "SELECT system_identifier::text||':'||current_setting('data_directory')||':'||current_setting('server_version_num') FROM pg_control_system()" > "$GF_UPGRADE_DIR/cluster-after"
 cmp "$GF_UPGRADE_DIR/cluster-before" "$GF_UPGRADE_DIR/cluster-after"
+test "$(db_scalar 'SELECT datcollversion IS NOT DISTINCT FROM pg_database_collation_actual_version(oid) FROM pg_database WHERE datname=current_database()')" = t
 fingerprints > "$GF_UPGRADE_DIR/after"
 cmp "$GF_UPGRADE_DIR/before" "$GF_UPGRADE_DIR/after"
 restore_operator validate
@@ -140,6 +141,8 @@ restore_operator validate
 
 **Bei jedem Fehler abbrechen und App gestoppt lassen.** Keine Init-Verzeichnisse,
 Migrationen, Sperrlöschungen oder neuen Secrets als vermeintliche Reparatur.
+Bei einer Collation-Abweichung ebenfalls abbrechen; keine automatische
+Versionsbestätigung oder Index-Neuerstellung als Teil dieses Imagewechsels.
 Erst nach diesen Prüfungen App **und** Operator auf ihre verifizierten 0.5.1-
 Digests umstellen, dann gemäß [Update-Anleitung](deployment-v0.5.1.md) App starten,
 Health/About und Bestand prüfen, neuen geschützten Satz erzeugen und verifizieren.
