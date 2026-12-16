@@ -295,6 +295,12 @@ try {
       );
       compose(source, ['up', '-d', '--no-deps', '--force-recreate', 'db-m5']);
       await wait(source);
+      assert.equal(
+        JSON.parse(
+          docker(['inspect', compose(source, ['ps', '-q', 'db-m5'])]),
+        )[0].Image,
+        JSON.parse(docker(['image', 'inspect', image]))[0].Id,
+      );
       assert.equal(mount(), volume);
       op(source, ['validate']);
       op(source, ['image-verify'], true);

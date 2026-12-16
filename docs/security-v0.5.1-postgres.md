@@ -153,6 +153,7 @@ stack config --quiet
 stack up -d --no-deps --force-recreate db-m5
 wait_database
 GF_DB_CONTAINER=$(stack ps -q db-m5)
+test "$(docker inspect "$GF_DB_CONTAINER" --format '{{.Image}}')" = "$(docker image inspect "$GF_NEW_DATABASE_IMAGE" --format '{{.Id}}')"
 test "$(docker inspect "$GF_DB_CONTAINER" --format '{{range .Mounts}}{{if eq .Destination "/var/lib/postgresql"}}{{.Source}}{{end}}{{end}}')" = "$GF_OLD_MOUNT"
 db_scalar "SELECT system_identifier::text||':'||current_setting('data_directory')||':'||current_setting('server_version_num') FROM pg_control_system()" > "$GF_UPGRADE_DIR/cluster-after"
 cmp "$GF_UPGRADE_DIR/cluster-before" "$GF_UPGRADE_DIR/cluster-after"
