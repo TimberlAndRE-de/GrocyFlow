@@ -1,8 +1,8 @@
 # GrocyFlow Standalone
 
-Current work: [v0.5.1 draft report](docs/v0.5.1-review.md) and
+Current release: [v0.5.1 report](docs/v0.5.1-review.md) and
 [schema-5 update/acceptance guide](docs/deployment-v0.5.1.md).
-No v0.5.1 release or production deployment is authorized yet.
+The owner authorizes v0.5.1 publication; production deployment remains separate.
 The [security amendment](docs/security-v0.5.1-postgres.md) prepares a patched
 PostgreSQL 18 image alongside app/operator, with a controlled existing-cluster
 image switch and unchanged data directory, roles and secrets.

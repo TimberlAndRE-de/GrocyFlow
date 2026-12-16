@@ -1,5 +1,16 @@
 # Agent instructions
 
+## Official v0.5.1 release authorization
+
+Owner approved PR #65 at 39d6dd31cbd0081854644203d70c0b2c3894007a and CI #129.
+Correct interactive SSH error handling and Docker-inspect state checks, complete
+green CI, merge through develop and a release PR to main, then publish official
+v0.5.1 and immutable AMD64 app/operator/PostgreSQL images through the established
+gates. Preserve schema 5, manifest 1, original PGDATA/roles/secrets and all old tags.
+No TIMBERHOME access, production deployment/migration, private inventory or issue
+closure. Productive acceptance remains with the owner. This authorization
+supersedes the historical draft-only restrictions below.
+
 ## v0.5.1 security amendment
 
 Owner authorizes preparing and testing a new linux/amd64 0.5.1-postgres image

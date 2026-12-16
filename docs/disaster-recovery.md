@@ -1,15 +1,15 @@
 # GrocyFlow: Datensicherung und Wiederherstellung
 
-Die v0.5.1-Security-Ergänzung bereitet zusätzlich ein gepatchtes PostgreSQL-18-
-Image vor. Siehe [kontrollierter Imagewechsel](security-v0.5.1-postgres.md).
+Der freigegebene v0.5.1-Release enthält zusätzlich ein gepatchtes PostgreSQL-18-
+Image. Siehe [kontrollierter Imagewechsel](security-v0.5.1-postgres.md).
 Schema 5 und Manifest 1 bleiben unverändert; Original-Secrets und PGDATA werden
 nicht ersetzt. Neuer Operator 0.5.1 unterstützt weiter Schema-4/5-Sätze. Kein
-Publishing oder produktiver Wechsel ohne neue Freigabe. Frühere Anweisungen,
+produktiver Wechsel ohne gesonderte Freigabe. Frühere Anweisungen,
 PostgreSQL 0.4.0 beizubehalten, sind für diesen vorgesehenen Security-Wechsel
 überholt; das historische Image/Backup bleibt als private Rückfallevidenz erhalten.
 
-Für v0.5.1 wird das [schema-kompatible Update](deployment-v0.5.1.md) vorbereitet;
-es gibt noch keine Release-/Installationsfreigabe. Schema 5, Manifest 1 und alle
+Für v0.5.1 beschreibt das [schema-kompatible Update](deployment-v0.5.1.md) den
+späteren Owner-Ablauf; die Release-Freigabe ist keine Installationsfreigabe. Schema 5, Manifest 1 und alle
 Original-Secrets bleiben erhalten. Die unten beschriebene 4→5-Migration ist nur
 für entsprechend alte Sicherungen, nicht für das Routine-Update 0.5.0→0.5.1.
 
@@ -88,14 +88,51 @@ anderen Inhalt aus einer frischen Installation vermischen.
 
 ## SSH-Sitzung und Operator-Funktionen
 
+**Wichtig für Synology Compose v2.20.1 und interaktive SSH-Sitzungen:** Die
+folgenden `sh`-Blöcke sind **Dateiinhalt eines separaten POSIX-Shell-Skripts**,
+nicht direkt in die interaktive Root-Shell einzufügen. Zuerst diesen gemeinsamen
+Funktionsblock und anschließend genau den benötigten Ablauf (Backup oder Restore;
+für das 0.5.1-Upgrade Abschnitte 1–3 des PostgreSQL-Runbooks) in eine private Datei
+`/root/grocyflow-procedure.sh` übernehmen. Keine alternativen Restore-Verfahren
+zusammenkopieren. Die Datei vollständig prüfen, Modus 600 setzen und erst dann
+als eigenen Prozess starten:
+
+```console
+sudo -i
+set +e
+set +u
+(
+  set -eu
+  chmod 600 /root/grocyflow-procedure.sh
+  exec sh /root/grocyflow-procedure.sh
+)
+GF_RESULT=$?
+printf 'Runbook beendet, Status %s. Bei Fehler nicht fortfahren oder blind wiederholen.\n' "$GF_RESULT"
+```
+
+`set -eu` und `exit 1` wirken ausschließlich im Kindprozess. Bei einem Fehler
+endet der gewählte Ablauf vor dem nächsten Schritt; die interaktive Root-/SSH-
+Sitzung bleibt bestehen. Das Skript nicht mit `source`/`.` einlesen und nicht in
+`if sh …`, `sh … || …` oder andere Bedingungen verpacken. Nach einem Fehler die
+letzte erfolgreich beendete Phase und private Sicherungen/Fingerprints prüfen;
+keine automatischen Wiederholungen und keine ungeprüfte Fortsetzung.
+
+Containerzustände werden über Projekt-/Dienstlabels mit `docker ps --all --quiet`
+ermittelt und anschließend mit `docker inspect` verifiziert. Kein
+`docker compose ps --status …` wird für Sicherheitsentscheidungen verwendet.
+Fehlende/mehrere Dienstcontainer, unbekannte Zustände und Docker-Fehler brechen
+das Upgrade ab; nur `created`/`exited`, nicht laufend und nicht neu startend,
+gelten als gestoppt. Lediglich die vollständige Recovery darf einen leeren Stack
+vorfinden. Das reproduzierte Compose-Fehlerverhalten und die Eltern-Shell werden
+automatisiert geprüft; eine echte NAS-Ausführung wird nicht behauptet.
+
 Auf einem vertrauenswürdigen Rechner `ssh <NAS-Benutzer>@TIMBERHOME` öffnen,
-anschließend auf dem NAS folgende Befehle ausführen. Beim `read` den **geprüften
+anschließend die oben beschriebene Skriptdatei vorbereiten. Beim `read` den **geprüften
 vollständigen Operator-Image-Verweis einschließlich Digest** aus den Release Notes
 einfügen. Für Schema 5 den freigegebenen Operator 0.5.0 oder nach seiner
 Veröffentlichung 0.5.1 verwenden; keinen Operator 0.4.0.
 
 ```sh
-sudo -i
 set -eu
 umask 077
 export GF_STACK_DIR=/volume1/docker/dockhand/stacks/TIMBERHOME/grocyflow
@@ -122,6 +159,45 @@ stack() {
   docker compose --project-name "$COMPOSE_PROJECT_NAME" \
     --project-directory "$GF_STACK_DIR" --env-file "$GF_STACK_DIR/.env" \
     -f "$GF_STACK_DIR/compose.yaml" "$@"
+}
+# POSIX sh. Read-only Docker state checks; no Compose ps flags required.
+gf_service_container() {
+  case "${1-}" in app-m5|db-m5) ;; *) printf 'Unbekannter Dienst\n' >&2; return 1 ;; esac
+  gf_ids=$(docker ps --all --quiet \
+    --filter "label=com.docker.compose.project=${COMPOSE_PROJECT_NAME:?}" \
+    --filter "label=com.docker.compose.service=$1") || {
+      printf 'Containerliste konnte nicht gelesen werden\n' >&2; return 1;
+    }
+  set -- $gf_ids
+  if [ "$#" -ne 1 ]; then
+    printf 'Genau ein vorhandener Dienstcontainer wird erwartet\n' >&2; return 1
+  fi
+  case "$1" in ''|*[!a-f0-9]*) printf 'Ungueltige Container-ID\n' >&2; return 1 ;; esac
+  printf '%s\n' "$1"
+}
+gf_assert_container_stopped() {
+  gf_state=$(docker inspect --format '{{.State.Status}}:{{.State.Running}}:{{.State.Restarting}}' "$1") || {
+    printf 'Containerzustand konnte nicht gelesen werden\n' >&2; return 1;
+  }
+  case "$gf_state" in
+    created:false:false|exited:false:false) return 0 ;;
+    *) printf 'Container ist nicht nachweislich gestoppt\n' >&2; return 1 ;;
+  esac
+}
+gf_assert_service_stopped() {
+  gf_id=$(gf_service_container "$1") || return 1
+  gf_assert_container_stopped "$gf_id"
+}
+gf_assert_stack_stopped() {
+  gf_ids=$(docker ps --all --quiet \
+    --filter "label=com.docker.compose.project=${COMPOSE_PROJECT_NAME:?}") || {
+      printf 'Containerliste konnte nicht gelesen werden\n' >&2; return 1;
+    }
+  # Empty is valid only for a complete recovery with no existing containers.
+  for gf_id in $gf_ids; do
+    case "$gf_id" in *[!a-f0-9]*) printf 'Ungueltige Container-ID\n' >&2; return 1 ;; esac
+    gf_assert_container_stopped "$gf_id" || return 1
+  done
 }
 operator_with() {
   credential=$1; shift
@@ -283,7 +359,7 @@ backup_operator verify "/backups/$BACKUP_ID"
 
 ```sh
 stack stop
-test -z "$(stack ps --status running -q)"
+gf_assert_stack_stopped
 ARCHIVE=/volume1/docker/grocyflow-before-restore-$(date +%Y%m%d-%H%M%S)
 test ! -e "$ARCHIVE"
 test "$(readlink -f "$GF_DATA_DIR")" = /volume1/docker/grocyflow

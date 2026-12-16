@@ -1,6 +1,6 @@
-# v0.5.1 – vorbereitetes App-/Operator-/PostgreSQL-Update und Abnahme
+# v0.5.1 – App-/Operator-/PostgreSQL-Update und Abnahme
 
-**Draft. Kein Release, keine Images und keine produktive Installationsfreigabe.**
+**Release freigegeben; produktive Installation ausschließlich separat durch den Owner.**
 Der Owner bestätigt: v0.5.0 wurde auf TIMBERHOME mit erfolgreicher Schema-5-
 Migration, Datenintegritätsprüfung und Healthchecks installiert. Erste Desktop-/
 Android-Prüfungen waren positiv. Das ist keine Abnahme der neuen v0.5.1-Funktionen
@@ -23,12 +23,22 @@ und kein Nachweis für iOS, NAS-RTO oder externe Dockhand-Wiederherstellung.
 
 ## Owner-Schritte nach Freigabe
 
-Der Owner hat die **Vorbereitung**, nicht die Veröffentlichung oder Installation,
-eines gepatchten PostgreSQL-Images entschieden. Siehe den ausführbaren
+Der Owner hat den Release einschließlich des gepatchten PostgreSQL-Images
+freigegeben. Siehe den ausführbaren
 [kontrollierten PostgreSQL-Imagewechsel mit Backup, Fingerprints und Rollback](security-v0.5.1-postgres.md).
 Dieser Schritt ist vor dem App-Start separat abzuarbeiten und abzunehmen.
-Es gibt keine neuen veröffentlichten Digests, solange Publishing nicht erneut
-freigegeben wurde. Alte 0.4.0-Digests sind kein gepatchter Ersatz.
+Verifizierte veröffentlichte Digests aus dem [offiziellen Release](https://github.com/TimberlAndRE-de/GrocyFlow/releases/tag/v0.5.1)
+verwenden und den vollständigen Pipeline-Erfolg prüfen. Alte 0.4.0-Digests sind kein gepatchter Ersatz.
+Keine `sh`-Blöcke direkt in eine interaktive Root-Shell einfügen: gemeinsamen
+Funktionsblock und gewählten Ablauf als private Datei in separatem `sh` ausführen,
+wie im DR-Runbook beschrieben. Compose v2.20.1-Statusfehler oder fehlgeschlagene
+Prüfungen beenden dann den Ablauf, nicht die SSH-Sitzung. `docker inspect` muss
+den gestoppten Zustand bestätigen; kein Ersatz durch `|| true`.
+
+Der Owner hat das heutige Schema-5-Backup bereits als erfolgreich erstellt und
+verifiziert bestätigt. Die konkrete private Backup-ID beim späteren Upgrade erneut
+verifizieren; nach zwischenzeitlichen Buchungen einen aktuellen Sicherungspunkt
+bilden. Der Agent hat weder das Backup noch TIMBERHOME geöffnet.
 
 1. Verifizierte **unveränderliche** neue App-/Operator-/PostgreSQL-Referenzen und Source-SHA
    aus den späteren Release Notes übernehmen. Bis dahin keine neuen Tags raten.

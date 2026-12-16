@@ -36,14 +36,18 @@ Die aktuelle Compose-Datei und lokale `.env` sind vor Änderungen zu archivieren
 Nach separater Installationsfreigabe `ssh <NAS-Benutzer>@TIMBERHOME` öffnen.
 Vorher freien Platz, Passwortmanager-Anhänge sämtlicher Original-Secrets und
 Haushalts-Buchungspause sicherstellen. Keine neuen Secrets erzeugen. Alle Blöcke
-in **derselben Root-Sitzung** der Reihe nach ausführen; bei einem Fehler abbrechen,
+als **eine private Skriptdatei in einem separaten `sh`-Prozess** der Reihe nach
+ausführen, niemals interaktiv oder per `source`; bei einem Fehler abbrechen,
 die App gestoppt lassen und Spuren sichern. Kein automatischer Buchungs-Retry.
 Das [DR-Runbook](disaster-recovery.md) erklärt Secret-Escrow und externe Backups.
+Seine SSH-Sicherheitsanleitung zeigt den Start mit deaktiviertem `errexit`/
+`nounset` in der Eltern-Shell; `set -eu` bleibt ausschließlich im Kindskript.
+Damit beendet ein Fehler den Ablauf, aber nicht die interaktive SSH-Sitzung.
 
 ```sh
-sudo -i
 set -eu
 umask 077
+COMPOSE_PROJECT_NAME=grocyflow
 GF_STACK_DIR=/volume1/docker/dockhand/stacks/TIMBERHOME/grocyflow
 GF_DATA_DIR=/volume1/docker/grocyflow
 GF_UPGRADE_DIR=/volume1/docker/grocyflow-upgrade-$(date +%Y%m%d-%H%M%S)
@@ -59,6 +63,45 @@ cp -p "$GF_STACK_DIR/.env" "$GF_UPGRADE_DIR/.env"
 stack() {
   docker compose --project-name grocyflow --project-directory "$GF_STACK_DIR" \
     --env-file "$GF_STACK_DIR/.env" -f "$GF_STACK_DIR/compose.yaml" "$@"
+}
+# POSIX sh. Read-only Docker state checks; no Compose ps flags required.
+gf_service_container() {
+  case "${1-}" in app-m5|db-m5) ;; *) printf 'Unbekannter Dienst\n' >&2; return 1 ;; esac
+  gf_ids=$(docker ps --all --quiet \
+    --filter "label=com.docker.compose.project=${COMPOSE_PROJECT_NAME:?}" \
+    --filter "label=com.docker.compose.service=$1") || {
+      printf 'Containerliste konnte nicht gelesen werden\n' >&2; return 1;
+    }
+  set -- $gf_ids
+  if [ "$#" -ne 1 ]; then
+    printf 'Genau ein vorhandener Dienstcontainer wird erwartet\n' >&2; return 1
+  fi
+  case "$1" in ''|*[!a-f0-9]*) printf 'Ungueltige Container-ID\n' >&2; return 1 ;; esac
+  printf '%s\n' "$1"
+}
+gf_assert_container_stopped() {
+  gf_state=$(docker inspect --format '{{.State.Status}}:{{.State.Running}}:{{.State.Restarting}}' "$1") || {
+    printf 'Containerzustand konnte nicht gelesen werden\n' >&2; return 1;
+  }
+  case "$gf_state" in
+    created:false:false|exited:false:false) return 0 ;;
+    *) printf 'Container ist nicht nachweislich gestoppt\n' >&2; return 1 ;;
+  esac
+}
+gf_assert_service_stopped() {
+  gf_id=$(gf_service_container "$1") || return 1
+  gf_assert_container_stopped "$gf_id"
+}
+gf_assert_stack_stopped() {
+  gf_ids=$(docker ps --all --quiet \
+    --filter "label=com.docker.compose.project=${COMPOSE_PROJECT_NAME:?}") || {
+      printf 'Containerliste konnte nicht gelesen werden\n' >&2; return 1;
+    }
+  # Empty is valid only for a complete recovery with no existing containers.
+  for gf_id in $gf_ids; do
+    case "$gf_id" in *[!a-f0-9]*) printf 'Ungueltige Container-ID\n' >&2; return 1 ;; esac
+    gf_assert_container_stopped "$gf_id" || return 1
+  done
 }
 db_scalar() {
   stack exec -T db-m5 psql -X -U postgres -d grocyflow -v ON_ERROR_STOP=1 -At -c "$1"
@@ -121,7 +164,7 @@ docker pull "$GF_OPERATOR_IMAGE"
 backup_operator backup
 select_backup
 stack stop app-m5
-test -z "$(stack ps --status running -q app-m5)"
+gf_assert_service_stopped app-m5
 wait_database
 backup_operator backup
 select_backup
@@ -285,7 +328,7 @@ case "$GF_OPERATOR_IMAGE" in ghcr.io/timberlandre-de/grocyflow:0.5.0-operator@sh
 case "$BACKUP_ID" in ''|*[!A-Za-z0-9._-]*) exit 1 ;; esac
 backup_operator verify "/backups/$BACKUP_ID"
 stack stop
-test -z "$(stack ps --status running -q)"
+gf_assert_stack_stopped
 ROLLBACK_ARCHIVE=/volume1/docker/grocyflow-failed-upgrade-$(date +%Y%m%d-%H%M%S)
 test ! -e "$ROLLBACK_ARCHIVE"
 test "$(readlink -f "$GF_DATA_DIR")" = /volume1/docker/grocyflow

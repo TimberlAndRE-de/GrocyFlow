@@ -2,9 +2,9 @@
 
 ## Freigabegrenze und Nachweis
 
-Der Owner autorisiert die Vorbereitung von `0.5.1-postgres` in Draft-PR #65.
-**Kein Merge, Tag, Release, Publishing oder TIMBERHOME-Zugriff ohne erneute
-ausdrückliche Freigabe.** Alle nachfolgenden SSH-Befehle sind ausschließlich für
+Der Owner hat den v0.5.1-Release einschließlich aller drei Images freigegeben.
+**TIMBERHOME-Zugriff, produktive Installation und private Imports bleiben
+ausgeschlossen.** Alle nachfolgenden SSH-Befehle sind ausschließlich für
 die spätere manuelle Owner-Ausführung; der Agent führt sie nicht auf dem NAS aus.
 
 Der alte unveränderte Digest
@@ -66,9 +66,14 @@ Die Proben sind keine NAS-/Dockhand- oder Smartphone-Abnahme.
 - Original-Secrets sind zusätzlich im Passwortmanager gesichert. Dockhand-Abschluss
   prüfen; ab 00:25 gilt der fünfminütige Schutzpuffer vor 00:30. 00:30 allein ist
   kein Nachweis des externen Abschlusses.
-- Die Befehle setzen die Funktionen `stack`, `backup_operator`, `restore_operator`
+- Die Befehle setzen die Funktionen `stack`, `gf_service_container`,
+  `gf_assert_service_stopped`, `backup_operator`, `restore_operator`
   und `wait_database` aus der [SSH-/Operator-Sektion der DR-Anleitung](disaster-recovery.md)
-  in derselben Root-Sitzung voraus. Zunächst den bisherigen Operator 0.5.0 auswählen.
+  voraus. Den gemeinsamen Funktionsblock und die folgenden drei Ablaufblöcke in
+  **eine private Skriptdatei** übernehmen und mit separatem `sh` gemäß DR-Anleitung
+  starten. Nicht direkt in die interaktive Root-Shell einfügen. `set -eu` bleibt
+  im Kindskript; ein Fehler lässt die SSH-Sitzung bestehen, beendet aber den Ablauf.
+  Zunächst den bisherigen Operator 0.5.0 auswählen.
 
 ## 1. App stoppen, geschütztes Backup und private Vergleichsbasis
 
@@ -76,7 +81,7 @@ Die Proben sind keine NAS-/Dockhand- oder Smartphone-Abnahme.
 set -eu
 umask 077
 stack stop app-m5
-test -z "$(stack ps --status running -q app-m5)"
+gf_assert_service_stopped app-m5
 wait_database
 backup_operator backup
 printf 'Vollständige soeben erzeugte Backup-ID eingeben: '
@@ -89,7 +94,7 @@ cp -p "$GF_STACK_DIR/compose.yaml" "$GF_UPGRADE_DIR/compose.yaml"
 cp -p "$GF_STACK_DIR/.env" "$GF_UPGRADE_DIR/.env"
 printf '%s\n' "$GF_PREVIOUS_BACKUP" > "$GF_UPGRADE_DIR/backup-id"
 db_scalar() { stack exec -T db-m5 psql -U postgres -d grocyflow -At -v ON_ERROR_STOP=1 -c "$1"; }
-GF_DB_CONTAINER=$(stack ps -q db-m5)
+GF_DB_CONTAINER=$(gf_service_container db-m5)
 GF_OLD_DATABASE_IMAGE=$(docker inspect "$GF_DB_CONTAINER" --format '{{.Config.Image}}')
 GF_OLD_MOUNT=$(docker inspect "$GF_DB_CONTAINER" --format '{{range .Mounts}}{{if eq .Destination "/var/lib/postgresql"}}{{.Source}}{{end}}{{end}}')
 test "$GF_OLD_MOUNT" = "$GF_DATA_DIR/postgres"
@@ -152,7 +157,7 @@ unset GF_DATABASE_IMAGE
 stack config --quiet
 stack up -d --no-deps --force-recreate db-m5
 wait_database
-GF_DB_CONTAINER=$(stack ps -q db-m5)
+GF_DB_CONTAINER=$(gf_service_container db-m5)
 test "$(docker inspect "$GF_DB_CONTAINER" --format '{{.Image}}')" = "$(docker image inspect "$GF_NEW_DATABASE_IMAGE" --format '{{.Id}}')"
 test "$(docker inspect "$GF_DB_CONTAINER" --format '{{range .Mounts}}{{if eq .Destination "/var/lib/postgresql"}}{{.Source}}{{end}}{{end}}')" = "$GF_OLD_MOUNT"
 db_scalar "SELECT system_identifier::text||':'||current_setting('data_directory')||':'||current_setting('server_version_num') FROM pg_control_system()" > "$GF_UPGRADE_DIR/cluster-after"

@@ -128,12 +128,13 @@ try {
   await check(
     'German disaster-recovery SSH command blocks parse as POSIX shell without execution',
     async () => {
-      const text =
+      const text = (
         (await readFile('docs/disaster-recovery.md', 'utf8')) +
         '\n' +
         (await readFile('docs/deployment-v0.5.0.md', 'utf8')) +
         (await readFile('docs/deployment-v0.5.1.md', 'utf8')) +
-        (await readFile('docs/security-v0.5.1-postgres.md', 'utf8'));
+        (await readFile('docs/security-v0.5.1-postgres.md', 'utf8'))
+      ).replace(/\r\n/g, '\n');
       const blocks = [...text.matchAll(/```sh\r?\n([\s\S]*?)```/g)].map(
         (m) => m[1],
       );
@@ -152,6 +153,42 @@ try {
         ],
         { input: blocks.join('\n') },
       );
+    },
+  );
+  await check(
+    'POSIX runbook keeps the parent SSH shell alive and fails closed on Compose 2.20.1/state errors',
+    async () => {
+      const helpers = (await readFile('ops/runbook-status.sh', 'utf8'))
+        .replace(/\r\n/g, '\n')
+        .trim();
+      for (const path of [
+        'docs/disaster-recovery.md',
+        'docs/deployment-v0.5.0.md',
+      ])
+        assert.ok(
+          (await readFile(path, 'utf8'))
+            .replace(/\r\n/g, '\n')
+            .includes(helpers),
+        );
+      const fixture = (await readFile('tests/runbook-shell.sh', 'utf8'))
+        .replace(/\r\n/g, '\n')
+        .replace('__GF_STATUS_HELPERS__', helpers);
+      const output = docker(
+        [
+          'run',
+          '--rm',
+          '-i',
+          '--network',
+          'none',
+          '--tmpfs',
+          '/tmp:size=16m',
+          '--entrypoint',
+          'sh',
+          operator,
+        ],
+        { input: fixture },
+      );
+      assert.ok(output.includes('parent-session-alive'));
     },
   );
   await mkdir(join(root, 'backups'), { mode: 0o700 });
