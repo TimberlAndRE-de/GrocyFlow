@@ -22,6 +22,13 @@ und kein Nachweis für iOS, NAS-RTO oder externe Dockhand-Wiederherstellung.
 
 ## Owner-Schritte nach Freigabe
 
+**Derzeit zusätzliches Release-Gate:** Im unveränderten PostgreSQL-0.4.0-Digest
+meldet Trivy `CVE-2026-150246` für `passwd`/`login.defs` (HIGH). Details und
+Fix-Version im [Prüfbericht](v0.5.1-review.md). Die vorbereitete Release-Pipeline
+blockiert diesen Befund. Ein frisch gebautes grünes CI-Datenbankimage ersetzt
+nicht den veröffentlichten Digest. Vor Freigabe die Behandlung dieses separaten
+Security-Punkts mit dem Owner klären; keine Ausnahme oder Tag-Überschreibung.
+
 1. Verifizierte **unveränderliche** neue App-/Operator-Referenzen und Source-SHA
    aus den späteren Release Notes übernehmen. Bis dahin keine neuen Tags raten.
    Bisherige App-/Operator-Digests und Compose/.env privat archivieren.

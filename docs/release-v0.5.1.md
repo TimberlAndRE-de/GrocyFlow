@@ -25,6 +25,11 @@ Secrets und PostgreSQL 0.4.0 bleiben unverändert. Keine Migration und keine neu
 Pflichtkonfiguration.** Operator unterstützt weiter Schema-4/5-Recovery-Sätze.
 Es gibt noch keine veröffentlichten 0.5.1-Image-Digests.
 
+Offenes Release-Gate: Der unveränderte PostgreSQL-0.4.0-Digest hat im aktuellen
+Trivy-Scan zwei HIGH-Paketfunde zu `CVE-2026-150246`. Siehe Prüfbericht; die
+Release-Pipeline würde blockieren. Keine Scan-Ausnahme, kein neues PostgreSQL-
+Image und keine produktive Änderung sind erfolgt.
+
 Siehe [Umsetzungsbericht](v0.5.1-review.md), [Update und Abnahme](deployment-v0.5.1.md)
 und [Disaster Recovery](disaster-recovery.md). Eine MHD-Überschreitung ist eine
 konservative Planungsregel und kein Nachweis verdorbener Lebensmittel.
