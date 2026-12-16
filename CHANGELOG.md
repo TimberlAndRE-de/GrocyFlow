@@ -15,7 +15,7 @@
   the last verified backup and all existing deadline/recovery protections.
 - #64: verify migration-history prefix and expected append separately from the
   full old business-data fingerprint; corrected executable upgrade documentation.
-- App/operator 0.5.1 prepared; schema 5/manifest 1 and PostgreSQL 0.4.0 unchanged.
+- App/operator/PostgreSQL images 0.5.1 prepared; schema 5/manifest 1 and PostgreSQL 18 retained.
   No new migration, mandatory configuration, secrets or production actions.
 
 ## 0.5.0 — 2026-12-15

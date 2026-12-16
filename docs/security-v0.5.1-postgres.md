@@ -25,7 +25,35 @@ Registry-Referenzen, prüft anonyme Pulls, Metadaten und Pakete erneut und verwe
 genau diese Digests für die erneute Restore-Probe. Release Notes enthalten diese
 Nachweise automatisch. Bis zur Freigabe gibt es keine finalen Registry-Digests.
 
-## Voraussetzungen
+## Automatisierter Prüfstand der Security-Ergänzung
+
+Die [CI #127](https://github.com/TimberlAndRE-de/GrocyFlow/actions/runs/49766190200)
+des Implementierungsstands `e6c3901d466b0cfd9c947bec6ad92c9f8296a623` bestand
+vollständig: Test, Container/Restore/Trivy und CodeQL. Die jeweils letzte
+Dokumentationsrevision wird zusätzlich am [Draft-PR #65](https://github.com/TimberlAndRE-de/GrocyFlow/pull/65/checks)
+geprüft. Tatsächlicher Paketstand: **PostgreSQL 18.7 (18.7-1.pgdg13+5), Debian 13.8,
+passwd und login.defs jeweils 1:4.17.5-0+deb13u1**.
+
+| Prüfung                                                   | Ergebnis                                   |
+| --------------------------------------------------------- | ------------------------------------------ |
+| Unit-/Fehlerinjektion                                     | 515 Tests, 34 Dateien                      |
+| Vollständiger PostgreSQL-Engine-Lauf auf gepatchtem Image | 131 Fälle                                  |
+| HTTP-Security/Cancellation                                | 6 Fälle                                    |
+| Standalone-Browser                                        | 62 Desktop-/Mobilfälle                     |
+| Container/Backup/Verify/Restore/Wechsel                   | 17 Fälle                                   |
+| Historische Grocy-4.7.1-/Browserregression                | 62 API- und 48 Browserfälle                |
+| Typechecks/Lint/Build/Audit/Compose                       | grün; Audit ohne gemeldete Vulnerabilities |
+| Trivy der drei tatsächlichen CI-Kandidaten                | bestehende HIGH/CRITICAL-Policy bestanden  |
+
+Lokale Bootstrap-/Restore-/Imagewechselproben und der vollständige Engine-/Browser-
+Wiederholungslauf bestanden ebenfalls. Ein erster lokaler Browserlauf überschritt
+unter gleichzeitigem Image-Build die bestehende 5s-Assertion einer Stammdaten-
+Dialogaktualisierung. Der vollständige frische Wiederholungslauf bestand ohne
+Änderung des Tests oder Limits. Ein anfänglicher CI-Typecheck fand fehlende
+JSDoc-Typen des neuen Prüfskripts; sie wurden korrigiert, keine Prüfung entfernt.
+Die Proben sind keine NAS-/Dockhand- oder Smartphone-Abnahme.
+
+## Voraussetzungen für den späteren Owner-Wechsel
 
 - Schema 5 ist bereits erfolgreich installiert; kein `migrate`, `bootstrap`,
   `initdb`, Restore oder Secret-Neuerzeugen beim normalen Imagewechsel.
