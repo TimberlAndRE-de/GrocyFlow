@@ -72,8 +72,96 @@ async function fingerprints() {
   return result;
 }
 const action = process.argv[2];
+async function imageState() {
+  return {
+    tables: await fingerprints(),
+    epoch: (await admin.query('SELECT * FROM gf.command_epoch ORDER BY epoch'))
+      .rows,
+    cluster: (
+      await admin.query(
+        "SELECT system_identifier::text,current_setting('data_directory') AS data_directory,current_setting('server_version_num') AS version FROM pg_control_system()",
+      )
+    ).rows,
+    roles: (
+      await admin.query(
+        "SELECT rolname,encode(sha256(convert_to(to_jsonb(r)::text,'UTF8')),'hex') AS fingerprint FROM pg_authid r ORDER BY rolname",
+      )
+    ).rows,
+    memberships: (
+      await admin.query(
+        'SELECT roleid,member,grantor,admin_option,inherit_option,set_option FROM pg_auth_members ORDER BY roleid,member,grantor',
+      )
+    ).rows,
+    permissions: (
+      await admin.query(
+        "SELECT relname,relowner,relacl::text FROM pg_class WHERE relnamespace='gf'::regnamespace ORDER BY relname",
+      )
+    ).rows,
+  };
+}
 try {
-  if (action === 'legacy-seed') {
+  if (action === 'image-checkpoint') {
+    await writeFile(
+      '/backups/image-switch-proof.json',
+      JSON.stringify(await imageState()),
+      { mode: 0o600 },
+    );
+    console.log('Private disposable image-switch checkpoint created');
+  } else if (action === 'image-verify') {
+    const proof = JSON.parse(
+      await readFile('/backups/image-switch-proof.json', 'utf8'),
+    );
+    assert.deepEqual(JSON.parse(JSON.stringify(await imageState())), proof);
+    assert.equal(await database.ready(), true);
+    const runtime = new pg.Client({ connectionString: url(c, 'runtime') });
+    await runtime.connect();
+    try {
+      await assert.rejects(runtime.query('SET ROLE gf_migration'));
+      await assert.rejects(
+        runtime.query('CREATE TABLE public.image_switch_forbidden(id int)'),
+      );
+    } finally {
+      await runtime.end();
+    }
+    const reader = new pg.Client({
+      host: 'db-m5',
+      database: c.database,
+      user: 'gf_archiver',
+      password: c.backupPassword,
+    });
+    await reader.connect();
+    try {
+      await reader.query('SELECT count(*) FROM gf.products');
+      await assert.rejects(
+        reader.query("UPDATE gf.products SET name='forbidden'"),
+      );
+    } finally {
+      await reader.end();
+    }
+    console.log(
+      'Every business table, schema/history, epoch, cluster/PGDATA, role/password hash, membership and ACL unchanged; runtime/backup isolation passed',
+    );
+  } else if (action === 'fresh-schema') {
+    assert.equal(await database.ready(), true);
+    assert.equal(
+      (await admin.query('SELECT version FROM gf.schema_contract')).rows[0]
+        .version,
+      5,
+    );
+    assert.equal(
+      (await admin.query('SELECT count(*)::int AS n FROM gf.products')).rows[0]
+        .n,
+      0,
+    );
+    assert.equal(
+      (
+        await admin.query(
+          'SELECT count(*)::int AS n FROM gf.catalog_seed_decisions',
+        )
+      ).rows[0].n,
+      391,
+    );
+  } else if (action === 'legacy-seed') {
     await migrate(url(c, 'migration'), 4);
     const legacy = new Database(url(c, 'runtime'));
     try {

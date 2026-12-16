@@ -1,5 +1,13 @@
 # GrocyFlow: Datensicherung und Wiederherstellung
 
+Die v0.5.1-Security-Ergänzung bereitet zusätzlich ein gepatchtes PostgreSQL-18-
+Image vor. Siehe [kontrollierter Imagewechsel](security-v0.5.1-postgres.md).
+Schema 5 und Manifest 1 bleiben unverändert; Original-Secrets und PGDATA werden
+nicht ersetzt. Neuer Operator 0.5.1 unterstützt weiter Schema-4/5-Sätze. Kein
+Publishing oder produktiver Wechsel ohne neue Freigabe. Frühere Anweisungen,
+PostgreSQL 0.4.0 beizubehalten, sind für diesen vorgesehenen Security-Wechsel
+überholt; das historische Image/Backup bleibt als private Rückfallevidenz erhalten.
+
 Für v0.5.1 wird das [schema-kompatible Update](deployment-v0.5.1.md) vorbereitet;
 es gibt noch keine Release-/Installationsfreigabe. Schema 5, Manifest 1 und alle
 Original-Secrets bleiben erhalten. Die unten beschriebene 4→5-Migration ist nur
@@ -83,7 +91,8 @@ anderen Inhalt aus einer frischen Installation vermischen.
 Auf einem vertrauenswürdigen Rechner `ssh <NAS-Benutzer>@TIMBERHOME` öffnen,
 anschließend auf dem NAS folgende Befehle ausführen. Beim `read` den **geprüften
 vollständigen Operator-Image-Verweis einschließlich Digest** aus den Release Notes
-einfügen. Für Schema 5 muss dies der zu v0.5.0 gehörige Operator sein.
+einfügen. Für Schema 5 den freigegebenen Operator 0.5.0 oder nach seiner
+Veröffentlichung 0.5.1 verwenden; keinen Operator 0.4.0.
 
 ```sh
 sudo -i

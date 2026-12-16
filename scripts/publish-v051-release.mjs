@@ -11,9 +11,22 @@ const digests = await readFile(
   'utf8',
 );
 const references = verifiedReferences(digests).join('\n');
+const evidence = JSON.parse(
+  await readFile('test-results/v051-image-evidence.json', 'utf8'),
+);
+if (
+  evidence.length !== 3 ||
+  evidence.some(
+    (e) =>
+      e.sourceCommit !== source ||
+      e.version !== '0.5.1' ||
+      e.platform !== 'linux/amd64',
+  )
+)
+  throw Error('Missing published runtime evidence');
 const body =
   (await readFile('docs/release-v0.5.1.md', 'utf8')) +
-  `\n\nSource: \`${source}\`\n\nVerified published images:\n\n\`\`\`text\n${references}\n\`\`\`\n`;
+  `\n\nSource: \`${source}\`\n\nVerified published images:\n\n\`\`\`text\n${references}\n\`\`\`\n\nVerified PostgreSQL / Debian package evidence:\n\n\`\`\`json\n${JSON.stringify(evidence, null, 2)}\n\`\`\`\n`;
 const response = await fetch(
   'https://api.github.com/repos/TimberlAndRE-de/GrocyFlow/releases',
   {

@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { guard, unused } from '../scripts/release-v051-guard.mjs';
 import { verifiedReferences } from '../scripts/release-v051-evidence.mjs';
 import { readFileSync } from 'node:fs';
+import { parsePackages } from '../scripts/verify-v051-images.mjs';
 const sha = 'a'.repeat(40),
   env = {
     GITHUB_REPOSITORY: 'TimberlAndRE-de/GrocyFlow',
@@ -15,12 +16,63 @@ const response = (body: unknown, status = 200) =>
     headers: { 'Content-Type': 'application/json' },
   });
 describe('official release gates', () => {
-  it('accepts only both distinct app/operator digest records', () => {
+  it('requires both real security package records without duplicates or unknown keys', () => {
+    expect(
+      parsePackages(
+        'passwd\t1:4.17.5-0+deb13u1\nlogin.defs\t1:4.17.5-0+deb13u1\n',
+      ),
+    ).toEqual({
+      passwd: '1:4.17.5-0+deb13u1',
+      'login.defs': '1:4.17.5-0+deb13u1',
+    });
+    for (const bad of [
+      '',
+      'passwd\t1\npasswd\t2',
+      'passwd\t1',
+      'passwd\t1\nother\t2',
+      'passwd\t1\textra\nlogin.defs\t2',
+    ])
+      expect(() => parsePackages(bad)).toThrow('evidence');
+  });
+  it('orders digest evidence by image role independent of record order and refuses missing database evidence', () => {
+    const row = (tag: string) =>
+      `ghcr.io/timberlandre-de/grocyflow:${tag} ghcr.io/timberlandre-de/grocyflow@sha256:${'b'.repeat(64)}`;
+    expect(
+      verifiedReferences(
+        ['0.5.1-postgres', '0.5.1', '0.5.1-operator'].map(row).join('\n'),
+      )[2],
+    ).toContain(':0.5.1-postgres@');
+    expect(() =>
+      verifiedReferences(['0.5.1', '0.5.1-operator'].map(row).join('\n')),
+    ).toThrow('verification');
+  });
+  it('checks installed package versions in finished images independently of build cache and retains fail-closed CVE policy', () => {
+    const file = readFileSync('Dockerfile', 'utf8');
+    const verifier = readFileSync('scripts/verify-v051-images.mjs', 'utf8');
+    expect(file).toContain("ge '1:4.17.5-0+deb13u1'");
+    expect(verifier).toContain("'--compare-versions'");
+    const workflow = readFileSync(
+      '.github/workflows/release-v0.5.1.yml',
+      'utf8',
+    );
+    expect(workflow).toContain('--target database');
+    expect(workflow).toContain('Resolve verified digest references');
+    expect(workflow).toContain('"$GF_M5_DATABASE_IMAGE"');
+    expect(workflow.match(/exit-code: '1'/g)).toHaveLength(3);
+    expect(workflow).not.toContain('trivyignore');
+  });
+  it('accepts only all three distinct app/operator/PostgreSQL digest records', () => {
     const row = (tag: string) =>
       `ghcr.io/timberlandre-de/grocyflow:${tag} ghcr.io/timberlandre-de/grocyflow@sha256:${'a'.repeat(64)}`;
     expect(
-      verifiedReferences(row('0.5.1') + '\n' + row('0.5.1-operator')),
-    ).toHaveLength(2);
+      verifiedReferences(
+        row('0.5.1') +
+          '\n' +
+          row('0.5.1-operator') +
+          '\n' +
+          row('0.5.1-postgres'),
+      ),
+    ).toHaveLength(3);
     for (const bad of [
       row('0.5.1'),
       row('0.5.1') + '\n' + row('0.5.1'),
@@ -30,13 +82,15 @@ describe('official release gates', () => {
     ])
       expect(() => verifiedReferences(bad)).toThrow('verification');
   });
-  it('builds exact source, tests/scans candidates and publishes only two tags without rebuilding', () => {
+  it('builds exact source, tests/scans candidates and publishes only three tags without rebuilding', () => {
     const workflow = readFileSync(
       '.github/workflows/release-v0.5.1.yml',
       'utf8',
     );
     expect(workflow).toContain('--build-arg GF_BUILD_COMMIT="$GITHUB_SHA"');
-    expect(workflow).toContain('for tag in 0.5.1 0.5.1-operator; do');
+    expect(workflow).toContain(
+      'for tag in 0.5.1 0.5.1-operator 0.5.1-postgres; do',
+    );
     expect(workflow).toContain('GF_M5_LEGACY_OPERATOR_IMAGE:');
     expect(workflow).toContain('GF_EXPECT_BUILD_COMMIT:');
     const publishing = workflow.slice(workflow.indexOf('\n  publish:'));
@@ -128,7 +182,7 @@ describe('official release gates', () => {
     ).rejects.toThrow('main');
   });
   it('never overwrites the app release tag', async () => {
-    for (const tag of ['0.5.1', '0.5.1-operator'])
+    for (const tag of ['0.5.1', '0.5.1-operator', '0.5.1-postgres'])
       await expect(
         unused(env, async () =>
           response([{ metadata: { container: { tags: [tag] } } }]),

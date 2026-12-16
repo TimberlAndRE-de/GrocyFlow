@@ -23,8 +23,12 @@ jobs:
       - run: npm run build
       - run: npm run build:reference
       - run: npx playwright install --with-deps chromium
+      - name: Build patched PostgreSQL for complete engine regression
+        run: docker build --platform linux/amd64 --target database -t grocyflow:pg-security-test .
       - name: Real isolated PostgreSQL 18 foundation
         run: npm run test:postgres
+        env:
+          GF_TEST_DATABASE_IMAGE: grocyflow:pg-security-test
       - run: npm audit --audit-level=moderate
       - name: Validate development and Dockhand Compose files
         run: |
@@ -80,18 +84,24 @@ jobs:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
       - uses: docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f # v3
       - uses: docker/build-push-action@10e90e3645eae34f1e60eeb005ba3a3d33f178e8 # v6
+        id: app_image
         with:
           context: .
           platforms: linux/amd64
           load: true
           push: false
           tags: grocyflow:ci
+          labels: |
+            org.opencontainers.image.source=https://github.com/TimberlAndRE-de/GrocyFlow
+            org.opencontainers.image.revision=${{ github.sha }}
+            org.opencontainers.image.version=0.5.1
           build-args: GF_BUILD_COMMIT=${{ github.sha }}
       - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
         with:
           node-version: 24
       - run: npm ci
       - uses: docker/build-push-action@10e90e3645eae34f1e60eeb005ba3a3d33f178e8 # v6
+        id: operator_image
         with:
           context: .
           target: operator
@@ -99,7 +109,12 @@ jobs:
           load: true
           push: false
           tags: grocyflow:m5-operator-ci
+          labels: |
+            org.opencontainers.image.source=https://github.com/TimberlAndRE-de/GrocyFlow
+            org.opencontainers.image.revision=${{ github.sha }}
+            org.opencontainers.image.version=0.5.1
       - uses: docker/build-push-action@10e90e3645eae34f1e60eeb005ba3a3d33f178e8 # v6
+        id: database_image
         with:
           context: .
           target: database
@@ -107,6 +122,17 @@ jobs:
           load: true
           push: false
           tags: grocyflow:m5-postgres-ci
+          labels: |
+            org.opencontainers.image.source=https://github.com/TimberlAndRE-de/GrocyFlow
+            org.opencontainers.image.revision=${{ github.sha }}
+            org.opencontainers.image.version=0.5.1
+      - name: Verify finished image package versions, platform and metadata
+        run: node scripts/verify-v051-images.mjs grocyflow:ci grocyflow:m5-operator-ci grocyflow:m5-postgres-ci
+        env:
+          GF_EXPECT_BUILD_COMMIT: '${{ github.sha }}'
+          GF_APP_BUILD_DIGEST: '${{ steps.app_image.outputs.digest }}'
+          GF_OPERATOR_BUILD_DIGEST: '${{ steps.operator_image.outputs.digest }}'
+          GF_DATABASE_BUILD_DIGEST: '${{ steps.database_image.outputs.digest }}'
       - name: Consistent snapshot, fresh restore, epoch fencing and fault rehearsal
         run: npm run test:m5
         env:
@@ -114,12 +140,15 @@ jobs:
           GF_M5_OPERATOR_IMAGE: grocyflow:m5-operator-ci
           GF_M5_DATABASE_IMAGE: grocyflow:m5-postgres-ci
           GF_EXPECT_BUILD_COMMIT: '${{ github.sha }}'
+          GF_M5_PREVIOUS_DATABASE_IMAGE: ghcr.io/timberlandre-de/grocyflow:0.4.0-postgres@sha256:5da6bd3805d2ab9be6a08519df19b1dd862c0a8c2a1d6823a8db35e3055553b6
           GF_M5_LEGACY_OPERATOR_IMAGE: ghcr.io/timberlandre-de/grocyflow:0.4.0-operator@sha256:ad5eb2623bbbfccb4bc36abe2959b50c540c019cb551f4a7e9643792a5a3bf0d
       - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
         if: always()
         with:
           name: standalone-m5-restore
-          path: test-results/standalone-m5-restore.json
+          path: |
+            test-results/standalone-m5-restore.json
+            test-results/v051-image-evidence.json
           if-no-files-found: ignore
       - name: Check hardened container runtime
         run: node scripts/container-smoke.mjs grocyflow:ci

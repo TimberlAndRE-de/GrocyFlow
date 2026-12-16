@@ -1,5 +1,16 @@
 # Agent instructions
 
+## v0.5.1 security amendment
+
+Owner authorizes preparing and testing a new linux/amd64 0.5.1-postgres image
+for CVE-2026-150246, official Debian passwd/login.defs >=1:4.17.5-0+deb13u1.
+App/operator/database release candidates must all be verified and scanned without
+exceptions. Preserve PostgreSQL 18, existing PGDATA, roles, secrets, schema 5 and
+manifest 1. Test controlled reuse/restart/rollback of an existing database and
+backup/restore. This supersedes the earlier requirement to keep the database image
+on 0.4.0. Keep PR #65 draft on fix/v0.5.1; no production access, merge, tag, release,
+publishing or issue closure until renewed explicit owner approval.
+
 ## v0.5.1 authorized draft
 
 Implement #61–#64 from current develop: camera cover/visible ROI, global 2000ms

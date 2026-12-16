@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs';
 const name = `grocyflow-m1-${randomBytes(6).toString('hex')}`;
 const password = randomBytes(24).toString('hex');
 const image =
+  process.env.GF_TEST_DATABASE_IMAGE ||
   'postgres:18@sha256:64c8b0d31e4ab6ea665e8426ea406a94bf52de3c05b3a4a8bf713704eefa9328';
 /** @param {string[]} args @param {string | undefined} input */
 function docker(args, input = undefined) {

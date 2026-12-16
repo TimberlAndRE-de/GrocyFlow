@@ -2,6 +2,16 @@
 
 ## v0.5.1 draft
 
+Security amendment: the complete engine regression also runs on the patched
+database target. M5 additionally covers fresh schema 5 and a populated original
+0.4.0 cluster switched to the new image on exactly the same named volume, restarted,
+rolled back and switched forward. Full table fingerprints (including epoch and
+migration history), cluster identity/PGDATA/server version, role/password hashes,
+membership, ACLs and secret-file hashes must match; runtime/backup role attacks
+remain denied. Original 0.4.0 is a labelled disposable compatibility fixture,
+never a new release candidate. All three finished release candidates are scanned
+and package/platform/source evidence is uploaded in `v051-image-evidence.json`.
+
 See [current implementation and verification evidence](v0.5.1-review.md).
 New tests cover visible cover-crop coordinates, global camera cooldown and dialog
 rearming, retained absence protection, exact available/expired quantities, both

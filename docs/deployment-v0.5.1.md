@@ -1,4 +1,4 @@
-# v0.5.1 – vorbereitetes App-/Operator-Update und Abnahme
+# v0.5.1 – vorbereitetes App-/Operator-/PostgreSQL-Update und Abnahme
 
 **Draft. Kein Release, keine Images und keine produktive Installationsfreigabe.**
 Der Owner bestätigt: v0.5.0 wurde auf TIMBERHOME mit erfolgreicher Schema-5-
@@ -12,8 +12,9 @@ und kein Nachweis für iOS, NAS-RTO oder externe Dockhand-Wiederherstellung.
   und kein Migrationslauf beim App-Start oder Routine-Update.
 - App und temporärer Operator werden nach separater Freigabe gemeinsam auf
   **0.5.1** aktualisiert. Operator unterstützt weiterhin Schema-4/5-Sätze.
-- PostgreSQL bleibt unverändert:
-  `ghcr.io/timberlandre-de/grocyflow:0.4.0-postgres@sha256:5da6bd3805d2ab9be6a08519df19b1dd862c0a8c2a1d6823a8db35e3055553b6`.
+- PostgreSQL bleibt **18**, erhält aber gemäß Owner-Entscheidung ein neues
+  Security-Image **0.5.1-postgres**. Der bisherige 0.4.0-Digest wird nicht verändert
+  oder überschrieben. PGDATA, Mount, Cluster, Rollen und Secrets bleiben erhalten.
 - Keine neuen Pflichtvariablen oder Secrets, keine neuen permanenten Dienste,
   keine strukturellen Compose-/ENV-Änderungen. Vorhandene Secrets unverändert.
 - Compose/.env: `/volume1/docker/dockhand/stacks/TIMBERHOME/grocyflow`.
@@ -22,16 +23,16 @@ und kein Nachweis für iOS, NAS-RTO oder externe Dockhand-Wiederherstellung.
 
 ## Owner-Schritte nach Freigabe
 
-**Derzeit zusätzliches Release-Gate:** Im unveränderten PostgreSQL-0.4.0-Digest
-meldet Trivy `CVE-2026-150246` für `passwd`/`login.defs` (HIGH). Details und
-Fix-Version im [Prüfbericht](v0.5.1-review.md). Die vorbereitete Release-Pipeline
-blockiert diesen Befund. Ein frisch gebautes grünes CI-Datenbankimage ersetzt
-nicht den veröffentlichten Digest. Vor Freigabe die Behandlung dieses separaten
-Security-Punkts mit dem Owner klären; keine Ausnahme oder Tag-Überschreibung.
+Der Owner hat die **Vorbereitung**, nicht die Veröffentlichung oder Installation,
+eines gepatchten PostgreSQL-Images entschieden. Siehe den ausführbaren
+[kontrollierten PostgreSQL-Imagewechsel mit Backup, Fingerprints und Rollback](security-v0.5.1-postgres.md).
+Dieser Schritt ist vor dem App-Start separat abzuarbeiten und abzunehmen.
+Es gibt keine neuen veröffentlichten Digests, solange Publishing nicht erneut
+freigegeben wurde. Alte 0.4.0-Digests sind kein gepatchter Ersatz.
 
-1. Verifizierte **unveränderliche** neue App-/Operator-Referenzen und Source-SHA
+1. Verifizierte **unveränderliche** neue App-/Operator-/PostgreSQL-Referenzen und Source-SHA
    aus den späteren Release Notes übernehmen. Bis dahin keine neuen Tags raten.
-   Bisherige App-/Operator-Digests und Compose/.env privat archivieren.
+   Bisherige drei Digests und Compose/.env privat archivieren.
 2. Household-Buchungen pausieren, App geordnet stoppen, PostgreSQL weiterlaufen
    lassen. Mit dem bisherigen Operator einen geschützten Schema-5-Satz erzeugen
    und verifizieren; vollständige ID privat festhalten. Die SSH-Funktionen im
@@ -43,8 +44,10 @@ Security-Punkts mit dem Owner klären; keine Ausnahme oder Tag-Überschreibung.
 4. Mit dem neuen Operator `restore_operator validate` auf dem vorhandenen Schema 5
    ausführen; **kein `migrate`**, kein `bootstrap`, kein Restore für das Routine-
    Update. Schema, Images, Chargen-/Bewegungsbilanz und Original-Secrets prüfen.
-5. Nur die vorhandenen öffentlichen Image-Verweise `GF_APP_IMAGE` und
-   `GF_OPERATOR_IMAGE` in der lokalen `.env` ändern; PostgreSQL-Verweis behalten.
+5. Zuerst den verlinkten kontrollierten PostgreSQL-Imagewechsel samt Prüfung
+   durchführen: nur `GF_DATABASE_IMAGE` ändern, bestehendes PGDATA weiterverwenden.
+   Anschließend die vorhandenen öffentlichen Image-Verweise `GF_APP_IMAGE` und
+   `GF_OPERATOR_IMAGE` in der lokalen `.env` auf verifizierte 0.5.1-Digests ändern.
    `stack config --quiet` ausführen, anschließend `stack up -d --no-deps app-m5`.
    Lokalen und HTTPS-Healthcheck sowie About mit tatsächlicher Version/Commit/5
    prüfen. Alle Browser/PWAs neu laden, alte unklare Vorgänge ausdrücklich abgleichen.
@@ -64,6 +67,10 @@ verwenden. App stoppen, nur diese beiden `.env`-Imagewerte zurücksetzen,
 Bestände prüfen. **Keine Datenbank zurückspielen**, sofern kein tatsächlicher
 Daten-Recovery-Fall vorliegt: bestätigte Buchungen sollen erhalten bleiben.
 Schema 5 und alle Receipts/Secrets/Images sind kompatibel.
+Das gepatchte PostgreSQL-Image dabei bevorzugt behalten. Ein Datenbank-Image-
+Rückwechsel ist ein **eigener** kontrollierter Notfallschritt im verlinkten
+Runbook: nur nach sauberem Stop und nachgewiesen gleichem PostgreSQL-Binärstand;
+der alte Digest bringt den bekannten CVE zurück. Kein pauschales PG-Downgrade.
 
 Fachlich gilt beim alten 0.5.0-Code wieder der physische statt verfügbare Bestand
 für die Einkaufsplanung; neue Statuscodes können dort nur als Code erscheinen.
@@ -75,7 +82,10 @@ Bestandsabgleich; siehe korrigierte [Schema-4/5-Anleitung](deployment-v0.5.0.md)
 
 - [ ] Vorher-/Nachher-Sätze verifiziert, ursprüngliche Secrets separat verfügbar.
 - [ ] About zeigt tatsächliches 0.5.1, freigegebenen SHA und Schema 5. Kein
-      Migrationslauf, genau zwei permanente Dienste, PostgreSQL-Digest unverändert.
+      Migrationslauf, genau zwei permanente Dienste, neuer PostgreSQL-Digest geprüft.
+- [ ] Kontrollierter PostgreSQL-Imagewechsel: Original-PGDATA/Cluster, fachliche
+      Fingerprints, Rollen, Schema und Secrets unverändert; Mindestpaketstände,
+      Restart/Health und neues verifiziertes Backup bestätigt.
 - [ ] Android/iOS/Desktop: Hochformatkamera füllt Breite ohne Verzerrung, sichtbarer
       Erkennungsrahmen stimmt mit Vorschau überein; Light/Dark/kleine Displays.
 - [ ] Einlagern und Verbrauchen: zwei Sekunden Sperre für gleiche/andere Codes,

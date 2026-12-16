@@ -1,7 +1,7 @@
 import { readFile } from 'node:fs/promises';
 import { pathToFileURL } from 'node:url';
 const repo = 'TimberlAndRE-de/GrocyFlow';
-export const tags = ['0.5.1', '0.5.1-operator'];
+export const tags = ['0.5.1', '0.5.1-operator', '0.5.1-postgres'];
 export async function guard(env = process.env, request = fetch) {
   if (
     env.GITHUB_REPOSITORY !== repo ||

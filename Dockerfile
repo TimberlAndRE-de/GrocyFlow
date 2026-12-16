@@ -18,7 +18,11 @@ FROM node:24-bookworm-slim@sha256:115c0283a4266dd3efe6c0cd3841738842d8fd66fb8b4f
 FROM postgres:18@sha256:64c8b0d31e4ab6ea665e8426ea406a94bf52de3c05b3a4a8bf713704eefa9328 AS postgres-upstream
 FROM postgres-upstream AS pg-tools
 # App/operator need only client tools, never the upstream root entrypoint/gosu.
-RUN apt-get update && apt-get upgrade -y && rm -rf /var/lib/apt/lists/* \
+RUN apt-get update && apt-get upgrade -y \
+    && apt-get install -y --no-install-recommends passwd login.defs \
+    && dpkg --compare-versions "$(dpkg-query -W -f='${Version}' passwd)" ge '1:4.17.5-0+deb13u1' \
+    && dpkg --compare-versions "$(dpkg-query -W -f='${Version}' login.defs)" ge '1:4.17.5-0+deb13u1' \
+    && rm -rf /var/lib/apt/lists/* \
     && rm -f /usr/local/bin/gosu /usr/local/bin/docker-entrypoint.sh /usr/local/bin/docker-enforce-initdb.sh /usr/local/bin/docker-ensure-initdb.sh
 FROM pg-tools AS database
 # Run upstream initialization directly as postgres: no privilege-switch helper needed.

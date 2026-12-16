@@ -2,6 +2,11 @@
 
 ## 0.5.1 — unreleased draft
 
+- Security amendment: prepare 0.5.1-postgres with official Debian passwd/login.defs
+  fixes for CVE-2026-150246. Verify finished package versions, scan all three images
+  and rehearse controlled existing-cluster replacement/restart/rollback. No PGDATA,
+  role/secret/schema migration; no publication or production access authorized.
+
 - #61: cover-cropped camera preview and matching decoder ROI, global 2000ms
   camera cooldown in addition to observed absence; aligned 48px batch actions.
 - #62: hide physical-zero stock cards without deleting metadata; exact shared

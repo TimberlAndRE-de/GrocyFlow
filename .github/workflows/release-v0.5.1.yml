@@ -24,18 +24,20 @@ jobs:
         env: { GH_TOKEN: '${{ github.token }}' }
       - run: npm ci
       - uses: docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f # v3
-      - name: Build exact AMD64 app and operator candidates
+      - name: Build exact AMD64 app, operator and PostgreSQL candidates
         run: |
           docker build --platform linux/amd64 --build-arg GF_BUILD_COMMIT="$GITHUB_SHA" --label org.opencontainers.image.source=https://github.com/TimberlAndRE-de/GrocyFlow --label org.opencontainers.image.revision="$GITHUB_SHA" --label org.opencontainers.image.version=0.5.1 -t "$IMAGE:0.5.1" .
           docker build --platform linux/amd64 --target operator --label org.opencontainers.image.source=https://github.com/TimberlAndRE-de/GrocyFlow --label org.opencontainers.image.revision="$GITHUB_SHA" --label org.opencontainers.image.version=0.5.1 -t "$IMAGE:0.5.1-operator" .
-      - name: Pull unchanged published PostgreSQL
-        run: |
-          docker pull "$IMAGE:0.4.0-postgres@sha256:5da6bd3805d2ab9be6a08519df19b1dd862c0a8c2a1d6823a8db35e3055553b6"
+          docker build --platform linux/amd64 --target database --label org.opencontainers.image.source=https://github.com/TimberlAndRE-de/GrocyFlow --label org.opencontainers.image.revision="$GITHUB_SHA" --label org.opencontainers.image.version=0.5.1 -t "$IMAGE:0.5.1-postgres" .
+      - name: Verify finished image package versions, platform and source
+        run: node scripts/verify-v051-images.mjs "$IMAGE:0.5.1" "$IMAGE:0.5.1-operator" "$IMAGE:0.5.1-postgres"
+        env: { GF_EXPECT_BUILD_COMMIT: '${{ github.sha }}' }
       - run: npm run test:m5
         env:
           GF_M5_APP_IMAGE: ghcr.io/timberlandre-de/grocyflow:0.5.1
-          GF_M5_DATABASE_IMAGE: ghcr.io/timberlandre-de/grocyflow:0.4.0-postgres@sha256:5da6bd3805d2ab9be6a08519df19b1dd862c0a8c2a1d6823a8db35e3055553b6
+          GF_M5_DATABASE_IMAGE: ghcr.io/timberlandre-de/grocyflow:0.5.1-postgres
           GF_M5_OPERATOR_IMAGE: ghcr.io/timberlandre-de/grocyflow:0.5.1-operator
+          GF_M5_PREVIOUS_DATABASE_IMAGE: ghcr.io/timberlandre-de/grocyflow:0.4.0-postgres@sha256:5da6bd3805d2ab9be6a08519df19b1dd862c0a8c2a1d6823a8db35e3055553b6
           GF_EXPECT_BUILD_COMMIT: '${{ github.sha }}'
           GF_M5_LEGACY_OPERATOR_IMAGE: ghcr.io/timberlandre-de/grocyflow:0.4.0-operator@sha256:ad5eb2623bbbfccb4bc36abe2959b50c540c019cb551f4a7e9643792a5a3bf0d
       - run: node scripts/container-smoke.mjs "$IMAGE:0.5.1"
@@ -57,14 +59,14 @@ jobs:
           ignore-unfixed: true
       - uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
         with:
-          image-ref: ghcr.io/timberlandre-de/grocyflow:0.4.0-postgres@sha256:5da6bd3805d2ab9be6a08519df19b1dd862c0a8c2a1d6823a8db35e3055553b6
+          image-ref: ghcr.io/timberlandre-de/grocyflow:0.5.1-postgres
           version: v0.77.0
           severity: HIGH,CRITICAL
           exit-code: '1'
           ignore-unfixed: true
       - name: Export scanned images
         run: |
-          docker save -o "$RUNNER_TEMP/release.tar" "$IMAGE:0.5.1" "$IMAGE:0.5.1-operator"
+          docker save -o "$RUNNER_TEMP/release.tar" "$IMAGE:0.5.1" "$IMAGE:0.5.1-operator" "$IMAGE:0.5.1-postgres"
           cd "$RUNNER_TEMP"
           sha256sum release.tar > release.tar.sha256
       - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
@@ -113,7 +115,7 @@ jobs:
         run: |
           set -euo pipefail
           : > "$RUNNER_TEMP/digests.txt"
-          for tag in 0.5.1 0.5.1-operator; do
+          for tag in 0.5.1 0.5.1-operator 0.5.1-postgres; do
             docker push "$IMAGE:$tag"
             ref=$(docker inspect "$IMAGE:$tag" --format '{{index .RepoDigests 0}}')
             echo "$IMAGE:$tag $ref" >> "$RUNNER_TEMP/digests.txt"
@@ -124,12 +126,16 @@ jobs:
             test "$(docker inspect "$ref" --format '{{index .Config.Labels "org.opencontainers.image.revision"}}')" = "$GITHUB_SHA"
           done
           node scripts/container-smoke.mjs "$IMAGE:0.5.1"
-      - name: Rehearse exact published app and operator with unchanged PostgreSQL
-        run: npm ci && npm run test:m5
+      - name: Resolve verified digest references for runtime tests
+        run: |
+          node --input-type=module -e 'import {readFile,appendFile} from "node:fs/promises";import {verifiedReferences} from "./scripts/release-v051-evidence.mjs";const refs=verifiedReferences(await readFile(process.env.RUNNER_TEMP+"/digests.txt","utf8"));await appendFile(process.env.GITHUB_ENV,["GF_M5_APP_IMAGE="+refs[0],"GF_M5_OPERATOR_IMAGE="+refs[1],"GF_M5_DATABASE_IMAGE="+refs[2]].join("\n")+"\n");'
+      - name: Rehearse all three published immutable images
+        run: |
+          npm ci
+          node scripts/verify-v051-images.mjs "$GF_M5_APP_IMAGE" "$GF_M5_OPERATOR_IMAGE" "$GF_M5_DATABASE_IMAGE"
+          npm run test:m5
         env:
-          GF_M5_APP_IMAGE: ghcr.io/timberlandre-de/grocyflow:0.5.1
-          GF_M5_OPERATOR_IMAGE: ghcr.io/timberlandre-de/grocyflow:0.5.1-operator
-          GF_M5_DATABASE_IMAGE: ghcr.io/timberlandre-de/grocyflow:0.4.0-postgres@sha256:5da6bd3805d2ab9be6a08519df19b1dd862c0a8c2a1d6823a8db35e3055553b6
+          GF_M5_PREVIOUS_DATABASE_IMAGE: ghcr.io/timberlandre-de/grocyflow:0.4.0-postgres@sha256:5da6bd3805d2ab9be6a08519df19b1dd862c0a8c2a1d6823a8db35e3055553b6
           GF_EXPECT_BUILD_COMMIT: '${{ github.sha }}'
           GF_M5_LEGACY_OPERATOR_IMAGE: ghcr.io/timberlandre-de/grocyflow:0.4.0-operator@sha256:ad5eb2623bbbfccb4bc36abe2959b50c540c019cb551f4a7e9643792a5a3bf0d
       - name: Create official GitHub release
