@@ -54,8 +54,9 @@ export async function startScheduler() {
       await updateStatus(root, {
         lastScheduledDate: date,
         lastAttemptAt: new Date().toISOString(),
-        phase: 'failed',
-        failure: 'missed_before_dockhand',
+        phase: 'rejected',
+        attemptStarted: false,
+        failure: 'insufficient_backup_window',
         lastDeadline: new Date(deadline).toISOString(),
         deadlineExceeded: true,
       });
@@ -88,7 +89,7 @@ export async function startScheduler() {
     }, allowed);
     try {
       const [code] = await once(child, 'exit');
-      if (code !== 0 && code !== 2) {
+      if (code !== 0 && code !== 2 && code !== 3) {
         await updateStatus(root, {
           phase: 'failed',
           lastScheduledDate: date,

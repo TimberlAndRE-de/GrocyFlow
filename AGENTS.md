@@ -1,5 +1,39 @@
 # Agent instructions
 
+## Official v0.5.1 release authorization
+
+Owner approved PR #65 at 39d6dd31cbd0081854644203d70c0b2c3894007a and CI #129.
+Correct interactive SSH error handling and Docker-inspect state checks, complete
+green CI, merge through develop and a release PR to main, then publish official
+v0.5.1 and immutable AMD64 app/operator/PostgreSQL images through the established
+gates. Preserve schema 5, manifest 1, original PGDATA/roles/secrets and all old tags.
+No TIMBERHOME access, production deployment/migration, private inventory or issue
+closure. Productive acceptance remains with the owner. This authorization
+supersedes the historical draft-only restrictions below.
+
+## v0.5.1 security amendment
+
+Owner authorizes preparing and testing a new linux/amd64 0.5.1-postgres image
+for CVE-2026-150246, official Debian passwd/login.defs >=1:4.17.5-0+deb13u1.
+App/operator/database release candidates must all be verified and scanned without
+exceptions. Preserve PostgreSQL 18, existing PGDATA, roles, secrets, schema 5 and
+manifest 1. Test controlled reuse/restart/rollback of an existing database and
+backup/restore. This supersedes the earlier requirement to keep the database image
+on 0.4.0. Keep PR #65 draft on fix/v0.5.1; no production access, merge, tag, release,
+publishing or issue closure until renewed explicit owner approval.
+
+## v0.5.1 authorized draft
+
+Implement #61–#64 from current develop: camera cover/visible ROI, global 2000ms
+camera cooldown plus existing absence/idempotency protection, aligned batch actions,
+hide physical-zero products without deletion, exact date-aware available/expired
+planning shared by shopping/minimum notices, midnight/resume refresh, safe backup
+start-rejection diagnostics and corrected upgrade-history validation. Schema 5 and
+manifest 1 stay unchanged; ask before any new migration. App/operator version 0.5.1,
+PostgreSQL 0.4.0, no new mandatory configuration. One draft PR to develop only;
+no merge/tag/release/image publishing, TIMBERHOME access, private inventory or issue
+closure. Existing history/tests/security/FEFO and manual demand remain protected.
+
 ## Official v0.5.0 release authorization
 
 The owner completed technical review of PR #59 and authorizes executable upgrade/

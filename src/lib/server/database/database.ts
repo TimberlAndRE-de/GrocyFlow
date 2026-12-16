@@ -1,6 +1,7 @@
 import pg from 'pg';
 import type { PoolClient, QueryResultRow } from 'pg';
 import { schemaDigest, MIGRATIONS } from './schema.ts';
+import { householdDay } from '../../household-day.ts';
 export type DatabaseTiming = {
   phase: 'pool' | 'transaction' | 'commit';
   durationMs: number;
@@ -49,12 +50,24 @@ export class Database {
   private closing = false;
   private endPromise?: Promise<void>;
   readonly schemaVersion: 1 | 2 | 3 | 4 | 5;
+  readonly timezone: string;
+  private readonly now: () => number;
+  planningDay() {
+    return householdDay(this.now(), this.timezone);
+  }
   constructor(
     connectionString: string,
     maximum = 4,
-    options: { schemaVersion?: 1 | 2 | 3 | 4 | 5 } = {},
+    options: {
+      schemaVersion?: 1 | 2 | 3 | 4 | 5;
+      timezone?: string;
+      now?: () => number;
+    } = {},
   ) {
     this.schemaVersion = options.schemaVersion ?? 4;
+    this.timezone = options.timezone ?? 'Europe/Berlin';
+    this.now = options.now ?? Date.now;
+    this.planningDay();
     if (!Number.isInteger(maximum) || maximum < 1 || maximum > 10)
       throw new RangeError('Pool must have 1–10 clients');
     this.pool = new pg.Pool({

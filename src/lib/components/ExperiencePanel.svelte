@@ -1,5 +1,6 @@
 <script lang="ts">
   import { Bell, Settings } from '@lucide/svelte';
+  import { backupFailureText } from '#lib/backup-window.js';
   import { onMount } from 'svelte';
   import Modal from './Modal.svelte';
   import FoodIcon from './FoodIcon.svelte';
@@ -10,6 +11,13 @@
     MasterType,
     Category,
   } from '#lib/experience-types.js';
+  type BackupInfo = {
+    lastSuccessAt?: string | null;
+    lastAttemptAt?: string | null;
+    failure?: string | null;
+    phase?: string;
+    attemptStarted?: boolean;
+  };
   let {
     data = $bindable(),
     run,
@@ -25,7 +33,7 @@
     onactivity: (open: boolean) => void;
     onnavigate: (target: Record<string, string>) => void;
     onrule: () => void;
-    backup?: { lastSuccessAt?: string | null; failure?: string | null };
+    backup?: BackupInfo;
   } = $props();
   let panel = $state<'settings' | 'notifications' | null>(null),
     section = $state('types');
@@ -46,9 +54,7 @@
     position = $state(0),
     editingCategory = $state(false);
   let units = $state<Array<{ id: string; name: string }>>([]);
-  let backupStatus = $state<
-    { lastSuccessAt?: string | null; failure?: string | null } | undefined
-  >();
+  let backupStatus = $state<BackupInfo | undefined>();
   let toast = $state('');
   let toastTimer: ReturnType<typeof setTimeout>;
   let polling = false;
@@ -542,8 +548,22 @@
             )
           : 'Siehe Operator-Status'}
       </p>
+      {#if (backupStatus ?? backup)?.lastAttemptAt}<p>
+          Letzter Versuch: {new Date(
+            (backupStatus ?? backup)!.lastAttemptAt!,
+          ).toLocaleString('de-DE')} · {(backupStatus ?? backup)?.phase ===
+          'rejected'
+            ? 'Start abgelehnt'
+            : (backupStatus ?? backup)?.phase === 'running'
+              ? 'Läuft'
+              : (backupStatus ?? backup)?.phase === 'success'
+                ? 'Abgeschlossen'
+                : (backupStatus ?? backup)?.attemptStarted
+                  ? 'Begonnene Sicherung fehlgeschlagen'
+                  : 'Fehlgeschlagener Versuch'}
+        </p>{/if}
       {#if (backupStatus ?? backup)?.failure}<p role="alert">
-          {(backupStatus ?? backup)?.failure}
+          {backupFailureText((backupStatus ?? backup)?.failure)}
         </p>{/if}<a
         class="block min-h-12 underline"
         href={data.about.recovery}

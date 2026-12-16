@@ -7,6 +7,7 @@ import {
 } from '../../standalone/quantity.ts';
 import { InventoryError } from '../inventory/contract.ts';
 import type { Session } from '../inventory/commands.ts';
+import { planningDay, availabilityColumns } from '../stock-availability.ts';
 export type TypeState = {
   id: string;
   name: string;
@@ -17,6 +18,8 @@ export type TypeState = {
   aliases?: string[];
   minimum: ExactJSON;
   available: ExactJSON | null;
+  physical?: ExactJSON | null;
+  expired?: ExactJSON | null;
   automatic: ExactJSON | null;
   status: 'ok' | 'review';
   incompatibleProducts: string[];
@@ -55,8 +58,8 @@ export async function aggregates(
   if (!types.length) return [];
   const wanted = types.map((t) => t.id);
   const products = await s.query(
-    'SELECT p.id::text,p.type_id::text,p.stock_unit_id::text,coalesce(sum(b.remaining),0)::text AS amount FROM gf.products p LEFT JOIN gf.stock_batches b ON b.product_id=p.id AND b.remaining>0 WHERE p.type_id=ANY($1::bigint[]) GROUP BY p.id ORDER BY p.id',
-    [wanted],
+    `SELECT p.id::text,p.type_id::text,p.stock_unit_id::text,${availabilityColumns('$2')} FROM gf.products p LEFT JOIN gf.stock_batches b ON b.product_id=p.id AND b.remaining>0 WHERE p.type_id=ANY($1::bigint[]) GROUP BY p.id ORDER BY p.id`,
+    [wanted, planningDay(s)],
   );
   const units = await s.query(
     'SELECT id::text,name,dimension,scale_n::text,scale_d::text FROM gf.quantity_units',
@@ -84,7 +87,9 @@ export async function aggregates(
     factor: new Quantity(BigInt(m.numerator), BigInt(m.denominator)),
   }));
   return types.map((t) => {
-    let total = zero();
+    let total = zero(),
+      physical = zero(),
+      expired = zero();
     const invalid: string[] = [];
     for (const p of products.filter((p) => p.type_id === t.id)) {
       try {
@@ -95,7 +100,13 @@ export async function aggregates(
         const factor = convert(new Quantity(1n), from, to, p.id, allMappings);
         if (capture && capture.productId === p.id)
           capture.quantity = capture.amount.multiply(factor);
-        const amount = Quantity.decimal(p.amount, false).nonnegative();
+        const amount = Quantity.decimal(p.available, false).nonnegative();
+        physical = physical.add(
+          Quantity.decimal(p.amount, false).nonnegative().multiply(factor),
+        );
+        expired = expired.add(
+          Quantity.decimal(p.expired, false).nonnegative().multiply(factor),
+        );
         if (amount.numerator > 0n) total = total.add(amount.multiply(factor));
       } catch {
         invalid.push(p.id);
@@ -113,6 +124,8 @@ export async function aggregates(
       aliases: t.aliases,
       minimum: minimum.toJSON(),
       available: invalid.length ? null : total.toJSON(),
+      physical: invalid.length ? null : physical.toJSON(),
+      expired: invalid.length ? null : expired.toJSON(),
       automatic: invalid.length ? null : automatic.toJSON(),
       status: invalid.length ? 'review' : 'ok',
       incompatibleProducts: invalid,
@@ -249,17 +262,74 @@ export function afterStock(
   state: TypeState,
   quantity: Quantity,
   consume = false,
+  availableQuantity = quantity,
 ): TypeState {
   const available = consume
-    ? Quantity.fromJSON(state.available!).subtract(quantity)
-    : Quantity.fromJSON(state.available!).add(quantity);
+    ? Quantity.fromJSON(state.available!).subtract(availableQuantity)
+    : Quantity.fromJSON(state.available!).add(availableQuantity);
   available.nonnegative();
   const minimum = Quantity.fromJSON(state.minimum),
     automatic =
       available.compare(minimum) < 0 ? minimum.subtract(available) : zero();
   return {
     ...state,
+    physical: (consume
+      ? Quantity.fromJSON(state.physical ?? state.available!).subtract(quantity)
+      : Quantity.fromJSON(state.physical ?? state.available!).add(quantity)
+    )
+      .nonnegative()
+      .toJSON(),
+    expired: (consume
+      ? Quantity.fromJSON(state.expired ?? zero().toJSON()).subtract(
+          quantity.subtract(availableQuantity),
+        )
+      : Quantity.fromJSON(state.expired ?? zero().toJSON()).add(
+          quantity.subtract(availableQuantity),
+        )
+    )
+      .nonnegative()
+      .toJSON(),
     available: available.toJSON(),
     automatic: automatic.toJSON(),
   };
+}
+
+/** Calendar reconciliation under all affected type locks. Constant query count;
+ * no stock writes, no manual reductions and no version churn for unchanged rows. */
+export async function reconcileCalendar(s: Session, states: TypeState[]) {
+  if (!states.length) return;
+  const rows = await s.query<Entry>(
+    'SELECT e.id::text,e.type_id::text,coalesce(d.numerator,0)::text AS numerator,coalesce(d.denominator,1)::text AS denominator,coalesce(d.package_requests,0)::text AS packages FROM gf.shopping_entries e JOIN gf.shopping_lists l ON l.id=e.list_id AND l.active LEFT JOIN gf.manual_shopping_demand d ON d.entry_id=e.id WHERE e.type_id=ANY($1::bigint[]) ORDER BY e.id FOR UPDATE OF e',
+    [states.map((t) => t.id)],
+  );
+  const remove = rows
+    .filter(
+      (r) =>
+        !unresolved(
+          states.find((t) => t.id === r.type_id)!,
+          new Quantity(BigInt(r.numerator), BigInt(r.denominator)),
+          BigInt(r.packages),
+        ),
+    )
+    .map((r) => r.id);
+  const missing = states
+    .filter(
+      (t) => !rows.some((r) => r.type_id === t.id) && unresolved(t, zero(), 0n),
+    )
+    .map((t) => t.id);
+  if (remove.length) {
+    await s.query(
+      'DELETE FROM gf.manual_shopping_demand WHERE entry_id=ANY($1::bigint[])',
+      [remove],
+    );
+    await s.query(
+      'DELETE FROM gf.shopping_entries WHERE id=ANY($1::bigint[])',
+      [remove],
+    );
+  }
+  if (missing.length)
+    await s.query(
+      "INSERT INTO gf.shopping_entries(list_id,kind,type_id) SELECT l.id,'type',t.id FROM gf.shopping_lists l CROSS JOIN unnest($1::bigint[]) t(id) WHERE l.active",
+      [missing],
+    );
 }

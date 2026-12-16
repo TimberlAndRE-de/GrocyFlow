@@ -1,5 +1,4 @@
-import { householdDay } from './household-day.ts';
-export { householdDay };
+export { householdDay, untilNextDay } from './household-day.ts';
 import type { Entry, Product, Stock } from './types';
 import { NO_DATE } from './domain';
 export const sortModes = [
@@ -78,17 +77,7 @@ export function calendarDays(date: string, today: string): number {
       86400000,
   );
 }
-export function untilNextDay(now: number, timeZone: string): number {
-  const day = householdDay(now, timeZone);
-  let lo = now,
-    hi = now + 36 * 3600000;
-  while (hi - lo > 1000) {
-    const mid = Math.floor((lo + hi) / 2);
-    if (householdDay(mid, timeZone) === day) lo = mid;
-    else hi = mid;
-  }
-  return Math.max(1000, hi - now + 100);
-}
+
 export const dueGroups = [
   { id: 'overdue', label: 'Überfällig' },
   { id: 'today', label: 'Heute' },

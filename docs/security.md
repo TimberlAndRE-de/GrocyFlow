@@ -1,5 +1,23 @@
 # Security
 
+The owner approved preparing `0.5.1-postgres` for CVE-2026-150246, superseding
+the earlier unchanged-0.4.0 database-image boundary. All three finished images
+must have official passwd/login.defs >=1:4.17.5-0+deb13u1 and pass the existing
+HIGH/CRITICAL Trivy gate. Build assertions, independent runtime dpkg comparison,
+platform/source metadata checks and digest-based post-publication recovery tests
+fail closed. No ignore entry, lower severity threshold or old tag overwrite.
+Publishing is owner-authorized through the release gates; production remains separate.
+
+## v0.5.1 boundary
+
+The [v0.5.1 review](v0.5.1-review.md) preserves authentication, Origin checks,
+receipts, epoch fencing, exact quantities and least-privilege roles. Authenticated
+view composition can trigger bounded idempotent derived day maintenance, never
+inventory/manual-demand mutations. Restore-pending gates exclude this maintenance.
+Backup diagnostics expose allowlisted codes and fixed safe messages only; rejected
+starts never start a dump, weaken the deadline or replace the last successful set.
+No production/NAS access, private inventory, extra secrets or new migrations.
+
 ## v0.5.0 draft boundary
 
 All new master-data, preference, About and notification endpoints use the existing

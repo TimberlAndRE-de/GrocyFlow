@@ -1,4 +1,5 @@
 import * as env from '$app/env/private';
+import { backupFailureCode, backupFailureText } from '../backup-window';
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { latestBackupDue, dockhandDeadline } from '../backup-schedule';
@@ -39,6 +40,8 @@ export async function backupDiagnostics() {
     'phase',
     'failure',
     'deadlineExceeded',
+    'lastStartedAt',
+    'attemptStarted',
   ]) {
     const value = state[key];
     if (
@@ -50,5 +53,12 @@ export async function backupDiagnostics() {
       data[key] = value;
   }
   data.deadlineExceeded = missed || state.deadlineExceeded === true;
+  if (data.failure) data.failure = backupFailureCode(data.failure);
+  if (
+    data.phase &&
+    !['running', 'success', 'failed', 'rejected'].includes(String(data.phase))
+  )
+    data.phase = 'unknown';
+  data.failureMessage = backupFailureText(data.failure);
   return data;
 }

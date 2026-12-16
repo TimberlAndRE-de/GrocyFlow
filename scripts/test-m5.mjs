@@ -1,9 +1,16 @@
 import assert from 'node:assert/strict';
 import { spawnSync, spawn } from 'node:child_process';
-import { mkdtemp, readFile, writeFile, mkdir, rm } from 'node:fs/promises';
+import {
+  mkdtemp,
+  readFile,
+  writeFile,
+  mkdir,
+  rm,
+  readdir,
+} from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
-import { randomBytes, randomUUID } from 'node:crypto';
+import { randomBytes, randomUUID, createHash } from 'node:crypto';
 const prefix = 'grocyflow-m5-test-' + randomBytes(5).toString('hex'),
   root = await mkdtemp(join(tmpdir(), prefix + '-')),
   repo = process.cwd();
@@ -11,6 +18,7 @@ const app = process.env.GF_M5_APP_IMAGE || 'grocyflow:m5-local',
   databaseImage =
     process.env.GF_M5_DATABASE_IMAGE || 'grocyflow:m5-postgres-local',
   operator = process.env.GF_M5_OPERATOR_IMAGE || 'grocyflow:m5-operator-local';
+const previousDatabaseImage = process.env.GF_M5_PREVIOUS_DATABASE_IMAGE;
 const projects = [prefix + '-source', prefix + '-restore'];
 let checks = 0,
   restorationStart = 0;
@@ -120,10 +128,13 @@ try {
   await check(
     'German disaster-recovery SSH command blocks parse as POSIX shell without execution',
     async () => {
-      const text =
+      const text = (
         (await readFile('docs/disaster-recovery.md', 'utf8')) +
         '\n' +
-        (await readFile('docs/deployment-v0.5.0.md', 'utf8'));
+        (await readFile('docs/deployment-v0.5.0.md', 'utf8')) +
+        (await readFile('docs/deployment-v0.5.1.md', 'utf8')) +
+        (await readFile('docs/security-v0.5.1-postgres.md', 'utf8'))
+      ).replace(/\r\n/g, '\n');
       const blocks = [...text.matchAll(/```sh\r?\n([\s\S]*?)```/g)].map(
         (m) => m[1],
       );
@@ -142,6 +153,42 @@ try {
         ],
         { input: blocks.join('\n') },
       );
+    },
+  );
+  await check(
+    'POSIX runbook keeps the parent SSH shell alive and fails closed on Compose 2.20.1/state errors',
+    async () => {
+      const helpers = (await readFile('ops/runbook-status.sh', 'utf8'))
+        .replace(/\r\n/g, '\n')
+        .trim();
+      for (const path of [
+        'docs/disaster-recovery.md',
+        'docs/deployment-v0.5.0.md',
+      ])
+        assert.ok(
+          (await readFile(path, 'utf8'))
+            .replace(/\r\n/g, '\n')
+            .includes(helpers),
+        );
+      const fixture = (await readFile('tests/runbook-shell.sh', 'utf8'))
+        .replace(/\r\n/g, '\n')
+        .replace('__GF_STATUS_HELPERS__', helpers);
+      const output = docker(
+        [
+          'run',
+          '--rm',
+          '-i',
+          '--network',
+          'none',
+          '--tmpfs',
+          '/tmp:size=16m',
+          '--entrypoint',
+          'sh',
+          operator,
+        ],
+        { input: fixture },
+      );
+      assert.ok(output.includes('parent-session-alive'));
     },
   );
   await mkdir(join(root, 'backups'), { mode: 0o700 });
@@ -177,7 +224,7 @@ try {
   for (const [i, project] of projects.entries()) {
     await writeFile(
       join(root, project + '.env'),
-      `GF_PROJECT=${project}\nGF_APP_IMAGE=${app}\nGF_DATABASE_IMAGE=${databaseImage}\nGF_SECRETS_DIR=${root}/secrets\nGF_APP_PORT=${i ? 4282 : 4281}\nGF_BACKUP_ENABLED=false\nGF_TEST_BACKUPS_DIR=${root}/backups\nGF_DATA_DIR=${root}/unused\nGF_ORIGIN=http://localhost:${i ? 4282 : 4281}\nGF_DISPOSABLE=true\n`,
+      `GF_PROJECT=${project}\nGF_APP_IMAGE=${app}\nGF_DATABASE_IMAGE=${i === 0 && previousDatabaseImage ? previousDatabaseImage : databaseImage}\nGF_SECRETS_DIR=${root}/secrets\nGF_APP_PORT=${i ? 4282 : 4281}\nGF_BACKUP_ENABLED=false\nGF_TEST_BACKUPS_DIR=${root}/backups\nGF_DATA_DIR=${root}/unused\nGF_ORIGIN=http://localhost:${i ? 4282 : 4281}\nGF_DISPOSABLE=true\n`,
     );
     if (i === 0) {
       compose(project, ['up', '-d', 'db-m5']);
@@ -233,8 +280,95 @@ try {
       compose(target, ['down', '--volumes']);
     },
   );
+  await check(
+    'patched PostgreSQL bootstraps a fresh empty schema-5 installation',
+    async () => {
+      compose(target, ['up', '-d', 'db-m5']);
+      await wait(target);
+      compose(target, ['create', 'app-m5']);
+      op(target, ['bootstrap']);
+      op(target, ['migrate']);
+      op(target, ['validate']);
+      op(target, ['fresh-schema'], true);
+      const volumes = JSON.parse(
+        docker(['volume', 'inspect', target + '_postgres', target + '_images']),
+      );
+      for (const v of volumes)
+        assert.equal(v.Labels['com.grocyflow.m5.disposable'], 'true');
+      compose(target, ['down', '--volumes']);
+    },
+  );
   op(source, ['migrate']);
   op(source, ['seed'], true);
+  if (previousDatabaseImage) {
+    const secretProof = async () =>
+      Object.fromEntries(
+        await Promise.all(
+          (await readdir(join(root, 'secrets'))).sort().map(async (name) => [
+            name,
+            createHash('sha256')
+              .update(await readFile(join(root, 'secrets', name)))
+              .digest('hex'),
+          ]),
+        ),
+      );
+    const secretsBefore = await secretProof();
+    const mount = () =>
+      JSON.parse(
+        docker(['inspect', compose(source, ['ps', '-q', 'db-m5'])]),
+      )[0].Mounts.find((m) => m.Destination === '/var/lib/postgresql').Name;
+    const volume = mount();
+    const swap = async (image) => {
+      compose(source, ['stop', 'db-m5']);
+      const path = join(root, source + '.env');
+      const text = await readFile(path, 'utf8');
+      assert.match(text, /\nGF_DATABASE_IMAGE=[^\n]+\n/);
+      await writeFile(
+        path,
+        text.replace(
+          /\nGF_DATABASE_IMAGE=[^\n]+\n/,
+          '\nGF_DATABASE_IMAGE=' + image + '\n',
+        ),
+      );
+      compose(source, ['up', '-d', '--no-deps', '--force-recreate', 'db-m5']);
+      await wait(source);
+      assert.equal(
+        JSON.parse(
+          docker(['inspect', compose(source, ['ps', '-q', 'db-m5'])]),
+        )[0].Image,
+        JSON.parse(docker(['image', 'inspect', image]))[0].Id,
+      );
+      assert.equal(mount(), volume);
+      op(source, ['validate']);
+      op(source, ['image-verify'], true);
+      assert.deepEqual(await secretProof(), secretsBefore);
+    };
+    await check(
+      'controlled old-to-patched PG18 image switch retains populated PGDATA, every table, roles, secrets and epoch',
+      async () => {
+        const saved = JSON.parse(op(source, ['backup']).split('\n').at(-1));
+        op(source, ['verify', saved.result]);
+        op(source, ['image-checkpoint'], true);
+        await swap(databaseImage);
+      },
+    );
+    await check(
+      'patched PostgreSQL restart preserves the existing cluster and role isolation',
+      async () => {
+        compose(source, ['restart', 'db-m5']);
+        await wait(source);
+        op(source, ['image-verify'], true);
+        assert.equal(mount(), volume);
+      },
+    );
+    await check(
+      'same PostgreSQL binary version permits controlled image rollback and forward without reinitializing data',
+      async () => {
+        await swap(previousDatabaseImage);
+        await swap(databaseImage);
+      },
+    );
+  }
   compose(source, ['start', 'app-m5']);
   await check(
     'exactly two services, private database/no DB port, app-only secrets and health',
@@ -289,7 +423,10 @@ try {
       });
       assert.equal(r.status, 200);
       const metadata = await r.json();
-      assert.equal(metadata.version, '0.5.0');
+      assert.equal(
+        metadata.version,
+        JSON.parse(await readFile('package.json', 'utf8')).version,
+      );
       assert.equal(metadata.schemaVersion, 5);
       assert.match(metadata.commit, /^[a-f0-9]{40}$/);
       if (process.env.GF_EXPECT_BUILD_COMMIT)
@@ -319,6 +456,12 @@ try {
     ).result;
     op(source, ['verify', backupPath]);
   });
+  await check(
+    'backup window rejects before start, preserves last verified success and releases locks without poisoning abort state',
+    async () => {
+      op(source, ['window-rejection'], true);
+    },
+  );
   op(source, ['post-backup'], true);
   let rehearsal;
   await check(

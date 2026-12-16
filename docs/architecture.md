@@ -1,5 +1,23 @@
 # Architecture
 
+The v0.5.1 security amendment prepares app/operator/PostgreSQL images together.
+PostgreSQL remains 18 on the same cluster, data directory, roles and secrets;
+only the Debian security packages change. Schema 5/manifest 1 and explicit-only
+migrations are unchanged. See [controlled image replacement and recovery evidence](security-v0.5.1-postgres.md).
+
+## v0.5.1: calendar-aware planning
+
+See [the full calculation, locking and read-boundary review](v0.5.1-review.md).
+Positive physical batches are split into available/expired using the configured
+household calendar day; real past best-before/use-by dates are excluded from
+planning, without altering physical inventory. Exact type conversions and the
+existing command/receipt transaction remain authoritative. HTTP view composition
+may await idempotent daily derived shopping/notification maintenance; pure engine
+list/type reads remain read-only. This narrow exception never reduces manual
+demand or books stock. Day markers are process-local scheduling hints, not cached
+quantities. Bulk queries and ordered type locks avoid N+1 reads and stale shortage
+overwrites. Schema 5, backup manifest 1 and the two-service topology are unchanged.
+
 ## v0.5.0 draft: simple daily use, explicit administration
 
 **Im Hintergrund intelligent. Im Vordergrund einfach.** Schema 5 is an explicit,
