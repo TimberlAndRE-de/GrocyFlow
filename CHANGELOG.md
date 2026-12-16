@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.5.1 — unreleased draft
+
+- #61: cover-cropped camera preview and matching decoder ROI, global 2000ms
+  camera cooldown in addition to observed absence; aligned 48px batch actions.
+- #62: hide physical-zero stock cards without deleting metadata; exact shared
+  physical/available/expired planning, date edits and local midnight/resume refresh.
+- #63: safe `insufficient_backup_window` rejection status and CLI exit 3, preserving
+  the last verified backup and all existing deadline/recovery protections.
+- #64: verify migration-history prefix and expected append separately from the
+  full old business-data fingerprint; corrected executable upgrade documentation.
+- App/operator 0.5.1 prepared; schema 5/manifest 1 and PostgreSQL 0.4.0 unchanged.
+  No new migration, mandatory configuration, secrets or production actions.
+
 ## 0.5.0 — 2026-12-15
 
 - #55: additive schema 5, 391 reviewed household product types in 16 editable

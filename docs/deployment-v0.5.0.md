@@ -1,5 +1,10 @@
 # v0.5.0: Upgrade, Operatorwechsel und Abnahme
 
+**Korrektur vom 16.12.2026 (#64):** `gf.schema_migrations` wird separat geprüft,
+da 4 → 5 dort genau einen erwarteten Eintrag ergänzt. Nicht die unveränderte
+Fassung des historischen Tags v0.5.0 verwenden. Für ein bereits erfolgreich auf
+Schema 5 migriertes System gilt stattdessen [v0.5.1](deployment-v0.5.1.md).
+
 Der Owner hat den Release nach technischem Review freigegeben. Die produktive
 Installation/Migration bleibt eine separate Owner-Aktion. Diese Anleitung führt
 keine Änderung auf TIMBERHOME aus. Neue Image-Digests und Source-Commit stehen
@@ -130,10 +135,19 @@ fachlichen Tabellen einschließlich Bestände, Chargen, Belege, Einheiten, Minim
 Bilder und Einkaufsdaten. Für Arten/Kategorien werden nur vorherige IDs und
 vorherige Spalten verglichen. Neue Katalogdaten sind zulässig; sie ersetzen keine
 vorhandenen Daten. Schemavertrag und Befehls-Epoche werden gesondert behandelt:
-Vertrag ändert sich bei Migration, Epoche beim Restore.
+Vertrag ändert sich bei Migration, Epoche beim Restore. Die Migrationshistorie
+muss ihren vollständigen alten Prefix unverändert erhalten und genau die neue
+Migration ergänzen; sie wird nicht pauschal ignoriert.
 
 ```sh
-GF_OLD_TABLES=$(db_scalar "SELECT tablename FROM pg_tables WHERE schemaname='gf' AND tablename NOT IN ('schema_contract','command_epoch') ORDER BY tablename")
+GF_OLD_TABLES=$(db_scalar "SELECT tablename FROM pg_tables WHERE schemaname='gf' AND tablename NOT IN ('schema_contract','command_epoch','schema_migrations') ORDER BY tablename")
+GF_OLD_MIGRATION_MAX=$(db_scalar 'SELECT max(id) FROM gf.schema_migrations')
+case "$GF_OLD_MIGRATION_MAX" in ''|*[!0-9]*) exit 1 ;; esac
+printf '%s\n' "$GF_OLD_MIGRATION_MAX" > "$GF_UPGRADE_DIR/old-migration-max"
+migration_prefix() {
+  db_scalar "SELECT coalesce(jsonb_agg(to_jsonb(m) ORDER BY id),'[]'::jsonb) FROM gf.schema_migrations m WHERE id <= $GF_OLD_MIGRATION_MAX"
+}
+migration_prefix > "$GF_UPGRADE_DIR/before.migrations"
 GF_OLD_TYPE_MAX=$(db_scalar 'SELECT coalesce(max(id),0) FROM gf.product_types')
 GF_OLD_CATEGORY_MAX=$(db_scalar 'SELECT coalesce(max(id),0) FROM gf.categories')
 case "$GF_OLD_TYPE_MAX:$GF_OLD_CATEGORY_MAX" in *[!0-9:]*) exit 1 ;; esac
@@ -185,6 +199,13 @@ test "$(docker image inspect "$GF_OPERATOR_IMAGE" --format '{{index .Config.Labe
 operator_with migration migrate
 test "$(db_scalar 'SELECT version FROM gf.schema_contract WHERE singleton')" = 5
 restore_operator validate
+migration_prefix > "$GF_UPGRADE_DIR/after.migrations"
+cmp "$GF_UPGRADE_DIR/before.migrations" "$GF_UPGRADE_DIR/after.migrations"
+test "$(db_scalar "SELECT count(*) FROM gf.schema_migrations WHERE id > $GF_OLD_MIGRATION_MAX")" = 1
+test "$(db_scalar "SELECT name FROM gf.schema_migrations WHERE id > $GF_OLD_MIGRATION_MAX")" = 1797120000004_experience
+test "$(db_scalar 'SELECT count(*) FROM gf.catalog_seed_decisions')" = 391
+test "$(db_scalar 'SELECT count(*) FROM gf.categories WHERE app_group')" = 16
+test "$(db_scalar 'SELECT count(*) FROM gf.catalog_seed_decisions d JOIN gf.product_types t ON t.id=d.type_id WHERE t.catalog_key=d.key AND t.minimum<>0')" = 0
 fingerprint_existing > "$GF_UPGRADE_DIR/after.fingerprints"
 cmp "$GF_UPGRADE_DIR/before.fingerprints" "$GF_UPGRADE_DIR/after.fingerprints"
 ```
@@ -257,6 +278,8 @@ BACKUP_ID=$(cat "$GF_UPGRADE_DIR/schema4-backup-id")
 GF_OLD_TABLES=$(cat "$GF_UPGRADE_DIR/old-tables")
 GF_OLD_TYPE_MAX=$(cat "$GF_UPGRADE_DIR/old-type-max")
 GF_OLD_CATEGORY_MAX=$(cat "$GF_UPGRADE_DIR/old-category-max")
+GF_OLD_MIGRATION_MAX=$(cat "$GF_UPGRADE_DIR/old-migration-max")
+case "$GF_OLD_MIGRATION_MAX" in ''|*[!0-9]*) exit 1 ;; esac
 case "$GF_OLD_TYPE_MAX:$GF_OLD_CATEGORY_MAX" in *[!0-9:]*) exit 1 ;; esac
 case "$GF_OPERATOR_IMAGE" in ghcr.io/timberlandre-de/grocyflow:0.5.0-operator@sha256:*) ;; *) exit 1 ;; esac
 case "$BACKUP_ID" in ''|*[!A-Za-z0-9._-]*) exit 1 ;; esac
@@ -286,6 +309,9 @@ operator_with operator bootstrap
 restore_operator restore "/backups/$BACKUP_ID" --fresh
 test "$(db_scalar 'SELECT version FROM gf.schema_contract WHERE singleton')" = 4
 restore_operator validate
+migration_prefix > "$GF_UPGRADE_DIR/rollback.migrations"
+cmp "$GF_UPGRADE_DIR/before.migrations" "$GF_UPGRADE_DIR/rollback.migrations"
+test "$(db_scalar "SELECT count(*) FROM gf.schema_migrations WHERE id > $GF_OLD_MIGRATION_MAX")" = 0
 fingerprint_existing > "$GF_UPGRADE_DIR/rollback.fingerprints"
 cmp "$GF_UPGRADE_DIR/before.fingerprints" "$GF_UPGRADE_DIR/rollback.fingerprints"
 ```

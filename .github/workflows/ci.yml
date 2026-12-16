@@ -72,6 +72,7 @@ jobs:
             test-results/v041-*.png
             test-results/v042-*.png
             test-results/v050-*.png
+            test-results/v051-*.png
           if-no-files-found: ignore
   container:
     runs-on: ubuntu-latest

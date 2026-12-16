@@ -3,7 +3,7 @@ import { Database } from './database/database.ts';
 import { CommandExecutor, type Envelope } from './inventory/commands.ts';
 import { InventoryError, object, id, uuid } from './inventory/contract.ts';
 import { Quantity as Q } from '../standalone/quantity.ts';
-import { aggregates, sync } from './shopping/domain.ts';
+import { aggregates, sync, reconcileCalendar } from './shopping/domain.ts';
 import { householdDay } from '../household-day.ts';
 const icons = new Set(['fallback', ...catalog.types.map((t) => t.icon)]);
 const verifiedTags = new Set(catalog.types.flatMap((t) => t.offTags));
@@ -121,12 +121,28 @@ export function localMatches(
     }));
 }
 export class Experience {
+  private completedDay?: string;
+  private dayCheck?: Promise<void>;
+  async ensurePlanningDay() {
+    const day = this.database.planningDay();
+    if (this.completedDay === day) return;
+    if (!this.dayCheck)
+      this.dayCheck = this.check()
+        .then(() => {
+          this.completedDay = day;
+        })
+        .finally(() => {
+          this.dayCheck = undefined;
+        });
+    await this.dayCheck;
+    if (this.database.planningDay() !== day) await this.ensurePlanningDay();
+  }
   readonly database: Database;
   readonly timezone: string;
   private readonly afterSnapshot?: () => Promise<void>;
   constructor(
     database: Database,
-    timezone = 'Europe/Berlin',
+    timezone = database.timezone,
     options: { afterSnapshot?: () => Promise<void> } = {},
   ) {
     this.database = database;
@@ -487,28 +503,22 @@ export class Experience {
       );
     });
   }
-  async check(now = Date.now()) {
+  async check(now?: number) {
     const settings = await this.preferences();
     return this.database.transaction(async (client) => {
-      if (
-        !(
-          await client.query(
-            'SELECT pg_try_advisory_xact_lock(470050,1) AS locked',
-          )
-        ).rows[0].locked
-      )
-        return;
-      const today = householdDay(now, this.timezone);
+      await client.query('SELECT pg_advisory_xact_lock(470050,1)');
       // Use the stock engine's type-row lock order. Otherwise a periodic check
       // could overwrite a purchase's cleared shortage with an older aggregate.
       // Zero-minimum catalog templates need neither locks nor aggregate work.
-      const minimumTypes = settings.value.minimum
-        ? (
-            await client.query(
-              'SELECT id::text FROM gf.product_types WHERE archived_at IS NULL AND minimum>0 ORDER BY id FOR UPDATE',
-            )
-          ).rows.map((t) => t.id)
-        : [];
+      const minimumTypes = (
+        await client.query(
+          'SELECT id::text FROM gf.product_types WHERE archived_at IS NULL AND minimum>0 ORDER BY id FOR UPDATE',
+        )
+      ).rows.map((t) => t.id);
+      const today =
+        now === undefined
+          ? this.database.planningDay()
+          : householdDay(now, this.timezone);
       const batches = (
         await client.query(
           "SELECT b.id::text,b.product_id::text,b.due_date::text,b.date_kind,p.name FROM gf.stock_batches b JOIN gf.products p ON p.id=b.product_id WHERE b.remaining>0 AND b.due_date IS NOT NULL AND b.due_date<>'2999-12-31' AND b.date_kind IN ('best_before','use_by')",
@@ -554,6 +564,7 @@ export class Experience {
             {
               client,
               schemaVersion: 5,
+              planningDay: today,
               query: async (sql, values = []) =>
                 (await client.query(sql, values)).rows,
             },
@@ -562,6 +573,16 @@ export class Experience {
         : [];
       // Test-only interleaving hook, never supplied by API/environment input.
       await this.afterSnapshot?.();
+      await reconcileCalendar(
+        {
+          client,
+          schemaVersion: 5,
+          planningDay: today,
+          query: async (sql, values = []) =>
+            (await client.query(sql, values)).rows,
+        },
+        states,
+      );
       if (!settings.value.minimum)
         await client.query(
           "UPDATE gf.notification_conditions SET active=false,updated_at=now() WHERE key LIKE 'minimum:%' AND active",

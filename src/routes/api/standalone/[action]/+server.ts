@@ -3,6 +3,7 @@ import {
   standalone,
   stockView,
   referenceStatus,
+  restorePending,
 } from '#lib/server/standalone.js';
 import { InventoryError } from '#lib/server/inventory/contract.js';
 import { OutcomeUnknown } from '#lib/server/inventory/commands.js';
@@ -74,6 +75,11 @@ async function body(request: Request) {
 export const GET: RequestHandler = async ({ params, url }) => {
   try {
     const s = standalone();
+    if (
+      !restorePending() &&
+      ['stock', 'shopping', 'types'].includes(params.action!)
+    )
+      await s.experience.ensurePlanningDay();
     switch (params.action) {
       case 'units':
         return json(

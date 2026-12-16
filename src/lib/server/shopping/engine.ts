@@ -49,6 +49,7 @@ export class ShoppingEngine {
       const result = await this.database.transaction(
         async (client) =>
           work({
+            getPlanningDay: () => this.database.planningDay(),
             schemaVersion: this.database.schemaVersion,
             client,
             query: async (sql, values = []) => {

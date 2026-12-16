@@ -123,7 +123,8 @@ try {
       const text =
         (await readFile('docs/disaster-recovery.md', 'utf8')) +
         '\n' +
-        (await readFile('docs/deployment-v0.5.0.md', 'utf8'));
+        (await readFile('docs/deployment-v0.5.0.md', 'utf8')) +
+        (await readFile('docs/deployment-v0.5.1.md', 'utf8'));
       const blocks = [...text.matchAll(/```sh\r?\n([\s\S]*?)```/g)].map(
         (m) => m[1],
       );
@@ -289,7 +290,10 @@ try {
       });
       assert.equal(r.status, 200);
       const metadata = await r.json();
-      assert.equal(metadata.version, '0.5.0');
+      assert.equal(
+        metadata.version,
+        JSON.parse(await readFile('package.json', 'utf8')).version,
+      );
       assert.equal(metadata.schemaVersion, 5);
       assert.match(metadata.commit, /^[a-f0-9]{40}$/);
       if (process.env.GF_EXPECT_BUILD_COMMIT)
@@ -319,6 +323,12 @@ try {
     ).result;
     op(source, ['verify', backupPath]);
   });
+  await check(
+    'backup window rejects before start, preserves last verified success and releases locks without poisoning abort state',
+    async () => {
+      op(source, ['window-rejection'], true);
+    },
+  );
   op(source, ['post-backup'], true);
   let rehearsal;
   await check(

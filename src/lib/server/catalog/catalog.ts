@@ -1,4 +1,5 @@
 import { localMatches } from '../experience.ts';
+import { sync } from '../shopping/domain.ts';
 import { randomUUID, createHash } from 'node:crypto';
 import { Database } from '../database/database.ts';
 import {
@@ -477,6 +478,13 @@ export class Catalog {
         await s.query('UPDATE gf.products SET version=version+1 WHERE id=$1', [
           payload.productId,
         ]);
+        if (found[0].type_id) {
+          await s.query(
+            'UPDATE gf.product_types SET version=version+1 WHERE id=$1',
+            [found[0].type_id],
+          );
+          await sync(s, found[0].type_id);
+        }
         return {
           ...base,
           result: { ...rows[0], productId: payload.productId },

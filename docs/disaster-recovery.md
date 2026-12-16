@@ -1,5 +1,10 @@
 # GrocyFlow: Datensicherung und Wiederherstellung
 
+Für v0.5.1 wird das [schema-kompatible Update](deployment-v0.5.1.md) vorbereitet;
+es gibt noch keine Release-/Installationsfreigabe. Schema 5, Manifest 1 und alle
+Original-Secrets bleiben erhalten. Die unten beschriebene 4→5-Migration ist nur
+für entsprechend alte Sicherungen, nicht für das Routine-Update 0.5.0→0.5.1.
+
 Diese Anleitung ist für den Owner auf TIMBERHOME bestimmt. Die SSH-Befehle
 werden **manuell auf dem NAS** ausgeführt. Sie sind keine Aufforderung an einen
 Agenten, auf TIMBERHOME zuzugreifen. Produktive Wiederherstellung, Upgrade und
@@ -201,6 +206,40 @@ kein WAL-Archiv und kein dritter permanenter Dienst. `status.json`, `/healthz`,
 die angemeldeten Einstellungen und `/api/standalone/diagnostics` zeigen letzten
 Erfolg, Dauer und Fehler/Fristverletzung. Verpasste Backups müssen untersucht
 werden. Ein Fehlversuch ersetzt niemals den letzten fertigen Satz.
+
+### Abgelehnter Start vor Dockhand
+
+Der feste fünfminütige Schutzpuffer bleibt unverändert. Ein manueller Start im
+Zeitfenster **00:25 bis vor 00:30 Europe/Berlin** kann wegen eines nicht positiven
+Restbudgets sofort abgelehnt werden. Der bestätigte Vorfall vom 16.12.2026 um
+00:25:21 war diese Schutzentscheidung, kein nachgewiesener Datenbankfehler.
+Auch kurz davor kann das verbleibende positive Budget für einen vollständigen
+Satz zu klein sein; ein begonnener Lauf wird weiterhin fristgerecht abgebrochen.
+
+Ab v0.5.1: CLI-Exitcode **3**, Ereignis `backup.rejected`, Fehlercode
+`insufficient_backup_window`. `status.json` enthält `phase: rejected` und
+`attemptStarted: false`; es wurde kein DB-/Bild-Snapshot begonnen. Letzter
+verifizierter Erfolg, Sperr-/Signatur-/Retention-Regeln und bestehende fertige
+Sätze bleiben erhalten. Begonnene Fehler bleiben `phase: failed` mit
+`attemptStarted: true`, beispielsweise `deadline_or_shutdown` oder `backup_failed`.
+Diagnostik und UI übersetzen die Codes; keine Verbindungsdaten werden ausgegeben.
+
+Maßnahme: lokale Zeit/`lastDeadline` und den Dockhand-Status prüfen. **Erst nach
+nachgewiesenem Abschluss des externen Dockhand-Backups** darf der Owner einen
+neuen manuellen Lauf veranlassen. Allein 00:30 auf der Uhr beweist den Abschluss
+nicht. GrocyFlow hat keine Schnittstelle, die diesen externen Abschluss automatisch
+bestätigt. Ein neu veranlasster manueller Lauf nach dem externen Fenster verwendet
+die nächste Deadline; ein alter geplanter Lauf behält seine alte Frist. Es gibt
+keinen automatischen Retry, Override-Schalter oder verkürzten Sicherheitspuffer.
+Bei Teilfehlern zuerst `list`/`reconcile`/`verify`, Protokolle und fertige Sätze
+prüfen; niemals pauschal `.partial-*` oder Sperren löschen und blind wiederholen.
+
+Für Schema-4-Restore→Migration die **korrigierte aktuelle** Upgrade-Anleitung
+verwenden: `schema_migrations` nicht als unveränderte fachliche Tabelle behandeln,
+sondern alten vollständigen Prefix und exakt erwarteten neuen Eintrag prüfen.
+Der technische Schemadigest sowie alle bestehenden fachlichen Fingerprints bleiben
+verbindlich. Der historische Git-Tag v0.5.0 ist unveränderlich und enthält diese
+Runbook-Korrektur noch nicht.
 
 Nach verlorenem Backup-Ergebnis zuerst `backup_operator list` und
 `backup_operator reconcile`, anschließend `verify` verwenden. Keine `.partial-*`

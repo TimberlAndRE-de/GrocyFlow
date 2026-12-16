@@ -1,5 +1,17 @@
 # Agent instructions
 
+## v0.5.1 authorized draft
+
+Implement #61–#64 from current develop: camera cover/visible ROI, global 2000ms
+camera cooldown plus existing absence/idempotency protection, aligned batch actions,
+hide physical-zero products without deletion, exact date-aware available/expired
+planning shared by shopping/minimum notices, midnight/resume refresh, safe backup
+start-rejection diagnostics and corrected upgrade-history validation. Schema 5 and
+manifest 1 stay unchanged; ask before any new migration. App/operator version 0.5.1,
+PostgreSQL 0.4.0, no new mandatory configuration. One draft PR to develop only;
+no merge/tag/release/image publishing, TIMBERHOME access, private inventory or issue
+closure. Existing history/tests/security/FEFO and manual demand remain protected.
+
 ## Official v0.5.0 release authorization
 
 The owner completed technical review of PR #59 and authorizes executable upgrade/

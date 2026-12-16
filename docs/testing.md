@@ -1,5 +1,18 @@
 # Automatisierte Tests und lokale Ergebnisse
 
+## v0.5.1 draft
+
+See [current implementation and verification evidence](v0.5.1-review.md).
+New tests cover visible cover-crop coordinates, global camera cooldown and dialog
+rearming, retained absence protection, exact available/expired quantities, both
+date kinds, local midnight/DST, manual demand/cart preservation, CAS clients,
+whole-batch replay, deadline boundary classification and migration-history prefix.
+The full existing unit, PostgreSQL, standalone browser, historical Grocy/browser
+and M5 backup/restore suites remain required, along with type/lint/build/audit,
+container smoke, Trivy and CodeQL. Browser midnight projection mocks are UI
+contract tests; real PostgreSQL calendar tests separately validate the backend.
+Physical phones, NAS and external Dockhand restore remain manual owner acceptance.
+
 ## v0.5.0 draft
 
 New catalog/OFF/build-metadata tests verify real icon files and provenance,

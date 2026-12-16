@@ -10,6 +10,7 @@ import {
   chown,
   rename,
 } from 'node:fs/promises';
+import { BackupStartRejected } from '../src/lib/backup-window.ts';
 import { join, resolve, relative, isAbsolute } from 'node:path';
 import { randomBytes, randomUUID } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
@@ -354,10 +355,22 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
       else throw Error('Explicit operator action required');
       console.log(JSON.stringify({ action, result, completed: true }));
     }
-  } catch {
-    console.error(
-      'Operator action failed. Preserve partial evidence; inspect the runbook. No automatic retry or acceptance.',
-    );
-    process.exitCode = 1;
+  } catch (e) {
+    if (e instanceof BackupStartRejected) {
+      console.error(
+        JSON.stringify({
+          event: 'backup.rejected',
+          code: e.code,
+          message: e.message,
+          attemptStarted: false,
+        }),
+      );
+      process.exitCode = 3;
+    } else {
+      console.error(
+        'Operator action failed. Preserve partial evidence; inspect the runbook. No automatic retry or acceptance.',
+      );
+      process.exitCode = 1;
+    }
   }
 }

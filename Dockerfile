@@ -38,6 +38,8 @@ COPY db ./db
 COPY data ./data
 COPY src/lib/server/database ./src/lib/server/database
 COPY src/lib/backup-schedule.ts ./src/lib/backup-schedule.ts
+COPY src/lib/backup-window.ts ./src/lib/backup-window.ts
+COPY src/lib/household-day.ts ./src/lib/household-day.ts
 ENTRYPOINT ["node", "ops/operator.mts"]
 
 FROM pg-tools AS runtime
@@ -55,6 +57,7 @@ COPY --chown=node:node LICENSE THIRD_PARTY_NOTICES.md ./
 COPY --chown=node:node ops/start.mjs ops/health.mjs ops/shared.mts ops/backup.mts ops/backup-status.mts ops/backup-worker.mts ops/scheduler.mts ./ops/
 COPY --chown=node:node src/lib/server/database/schema.ts ./src/lib/server/database/schema.ts
 COPY --chown=node:node src/lib/backup-schedule.ts ./src/lib/backup-schedule.ts
+COPY --chown=node:node src/lib/backup-window.ts ./src/lib/backup-window.ts
 USER node
 EXPOSE 3000
 CMD ["node", "ops/start.mjs"]

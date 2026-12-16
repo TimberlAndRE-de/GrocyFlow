@@ -1,5 +1,15 @@
 # Security
 
+## v0.5.1 draft boundary
+
+The [v0.5.1 review](v0.5.1-review.md) preserves authentication, Origin checks,
+receipts, epoch fencing, exact quantities and least-privilege roles. Authenticated
+view composition can trigger bounded idempotent derived day maintenance, never
+inventory/manual-demand mutations. Restore-pending gates exclude this maintenance.
+Backup diagnostics expose allowlisted codes and fixed safe messages only; rejected
+starts never start a dump, weaken the deadline or replace the last successful set.
+No production/NAS access, private inventory, extra secrets or new migrations.
+
 ## v0.5.0 draft boundary
 
 All new master-data, preference, About and notification endpoints use the existing
