@@ -174,5 +174,8 @@ describe('Dockhand start rejection, never an unsafe retry', () => {
     expect(backupFailureText('insufficient_backup_window')).toContain(
       'nicht gestartet',
     );
+    expect(backupFailureText('backup_failed')).toContain(
+      'Start nicht nachgewiesen',
+    );
   });
 });

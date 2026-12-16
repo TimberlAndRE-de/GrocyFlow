@@ -14,7 +14,7 @@ export function backupBudget(now: number, maximum: number, deadline: number) {
 const messages: Record<string, string> = {
   insufficient_backup_window: new BackupStartRejected().message,
   backup_failed:
-    'Begonnene Datensicherung fehlgeschlagen. Letzten verifizierten Satz erhalten und Operator-Protokoll prüfen.',
+    'Datensicherungsversuch fehlgeschlagen. Letzten verifizierten Satz erhalten und Operator-Protokoll prüfen; bei älterem Status ist ein tatsächlicher Start nicht nachgewiesen.',
   deadline_or_shutdown:
     'Begonnene Datensicherung wegen Frist oder Herunterfahren abgebrochen. Unvollständige Sätze nicht verwenden.',
   backup_worker_failed:
