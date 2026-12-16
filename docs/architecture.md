@@ -5,7 +5,7 @@ PostgreSQL remains 18 on the same cluster, data directory, roles and secrets;
 only the Debian security packages change. Schema 5/manifest 1 and explicit-only
 migrations are unchanged. See [controlled image replacement and recovery evidence](security-v0.5.1-postgres.md).
 
-## v0.5.1 draft: calendar-aware planning
+## v0.5.1: calendar-aware planning
 
 See [the full calculation, locking and read-boundary review](v0.5.1-review.md).
 Positive physical batches are split into available/expired using the configured

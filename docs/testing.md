@@ -1,6 +1,11 @@
 # Automatisierte Tests und lokale Ergebnisse
 
-## v0.5.1 draft
+## v0.5.1
+
+The final runbook correction adds an eighteenth M5 case: POSIX parent-shell
+survival, fail-closed Docker-inspect state decisions and simulated Compose v2.20.1
+failure. Strict procedures run in a separate process, never in the interactive
+SSH shell. The NAS itself remains owner acceptance, not an automated test claim.
 
 Security amendment: the complete engine regression also runs on the patched
 database target. M5 additionally covers fresh schema 5 and a populated original

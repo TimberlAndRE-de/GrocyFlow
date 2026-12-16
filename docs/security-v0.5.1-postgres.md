@@ -23,7 +23,8 @@ im CI-Artefakt `v051-image-evidence.json` unter `standalone-m5-restore`.
 Referenzen.** Nach späterem Publishing erzeugt die Pipeline alle drei unveränderlichen
 Registry-Referenzen, prüft anonyme Pulls, Metadaten und Pakete erneut und verwendet
 genau diese Digests für die erneute Restore-Probe. Release Notes enthalten diese
-Nachweise automatisch. Bis zur Freigabe gibt es keine finalen Registry-Digests.
+Nachweise automatisch. Für die spätere Installation ausschließlich die verifizierten
+Registry-Digests im offiziellen v0.5.1-Release verwenden, keine CI-Kandidaten.
 
 ## Automatisierter Prüfstand der Security-Ergänzung
 

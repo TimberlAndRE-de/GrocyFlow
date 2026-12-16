@@ -6,9 +6,9 @@ must have official passwd/login.defs >=1:4.17.5-0+deb13u1 and pass the existing
 HIGH/CRITICAL Trivy gate. Build assertions, independent runtime dpkg comparison,
 platform/source metadata checks and digest-based post-publication recovery tests
 fail closed. No ignore entry, lower severity threshold or old tag overwrite.
-Preparation is authorized; publishing and production remain separately gated.
+Publishing is owner-authorized through the release gates; production remains separate.
 
-## v0.5.1 draft boundary
+## v0.5.1 boundary
 
 The [v0.5.1 review](v0.5.1-review.md) preserves authentication, Origin checks,
 receipts, epoch fencing, exact quantities and least-privilege roles. Authenticated
