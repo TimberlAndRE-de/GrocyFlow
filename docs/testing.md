@@ -1,5 +1,33 @@
 # Automatisierte Tests und lokale Ergebnisse
 
+## v0.5.1
+
+The final runbook correction adds an eighteenth M5 case: POSIX parent-shell
+survival, fail-closed Docker-inspect state decisions and simulated Compose v2.20.1
+failure. Strict procedures run in a separate process, never in the interactive
+SSH shell. The NAS itself remains owner acceptance, not an automated test claim.
+
+Security amendment: the complete engine regression also runs on the patched
+database target. M5 additionally covers fresh schema 5 and a populated original
+0.4.0 cluster switched to the new image on exactly the same named volume, restarted,
+rolled back and switched forward. Full table fingerprints (including epoch and
+migration history), cluster identity/PGDATA/server version, role/password hashes,
+membership, ACLs and secret-file hashes must match; runtime/backup role attacks
+remain denied. Original 0.4.0 is a labelled disposable compatibility fixture,
+never a new release candidate. All three finished release candidates are scanned
+and package/platform/source evidence is uploaded in `v051-image-evidence.json`.
+
+See [current implementation and verification evidence](v0.5.1-review.md).
+New tests cover visible cover-crop coordinates, global camera cooldown and dialog
+rearming, retained absence protection, exact available/expired quantities, both
+date kinds, local midnight/DST, manual demand/cart preservation, CAS clients,
+whole-batch replay, deadline boundary classification and migration-history prefix.
+The full existing unit, PostgreSQL, standalone browser, historical Grocy/browser
+and M5 backup/restore suites remain required, along with type/lint/build/audit,
+container smoke, Trivy and CodeQL. Browser midnight projection mocks are UI
+contract tests; real PostgreSQL calendar tests separately validate the backend.
+Physical phones, NAS and external Dockhand restore remain manual owner acceptance.
+
 ## v0.5.0 draft
 
 New catalog/OFF/build-metadata tests verify real icon files and provenance,

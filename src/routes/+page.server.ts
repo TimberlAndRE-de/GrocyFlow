@@ -9,6 +9,7 @@ export const load = async () => {
   } catch {
     return {
       products: [],
+      planningDay: '',
       batches: [],
       categories: [],
       shopping: { items: [], reviewTypes: [] },

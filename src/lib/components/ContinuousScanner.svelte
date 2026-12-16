@@ -1,6 +1,7 @@
 <script lang="ts">
   import { onMount } from 'svelte';
   import { ScanGate } from '#lib/scan-gate.js';
+  import { cameraCrop } from '#lib/camera-crop.js';
   import {
     CircleCheck,
     CircleHelp,
@@ -12,15 +13,18 @@
     accepting,
     onscan,
     feedback = null,
+    gate = new ScanGate(),
   }: {
     accepting: boolean;
     onscan: (code: string) => void;
     feedback?: { kind: ScanFeedbackKind; text: string } | null;
+    gate?: ScanGate;
   } = $props();
   let video: HTMLVideoElement;
   let manual = $state('');
   let message = $state('Kamera wird gestartet …');
-  const gate = new ScanGate();
+  let cooling = $state(false);
+  $effect(() => gate.updateAccepting(accepting, performance.now()));
   onMount(() => {
     const startup = performance.now();
     let stopped = false,
@@ -41,6 +45,7 @@
         const { BrowserMultiFormatReader } = await import('@zxing/browser');
         const { BarcodeFormat, DecodeHintType } =
           await import('@zxing/library');
+        if (stopped) return;
         // Prefer EAN-13, including its leading zero. ZXing otherwise collapses
         // those codes to UPC-A, changing the exact local/OFF lookup key.
         const formats = Object.values(BarcodeFormat).filter(
@@ -52,8 +57,6 @@
           ),
           canvas = document.createElement('canvas'),
           context = canvas.getContext('2d')!;
-        canvas.width = 640;
-        canvas.height = 320;
         message = 'Barcode im mittleren Bereich erfassen';
         performance.measure('grocyflow:scanner-startup', {
           start: startup,
@@ -63,16 +66,22 @@
           if (stopped || video.readyState < 2) return;
           const w = video.videoWidth,
             h = video.videoHeight;
+          const bounds = video.getBoundingClientRect();
+          const crop = cameraCrop(w, h, bounds.width, bounds.height);
+          if (!crop) return;
+          const scale = Math.min(1, 640 / crop.width, 640 / crop.height);
+          canvas.width = Math.max(1, Math.round(crop.width * scale));
+          canvas.height = Math.max(1, Math.round(crop.height * scale));
           context.drawImage(
             video,
-            w * 0.15,
-            h * 0.3,
-            w * 0.7,
-            h * 0.4,
+            crop.x,
+            crop.y,
+            crop.width,
+            crop.height,
             0,
             0,
-            640,
-            320,
+            canvas.width,
+            canvas.height,
           );
           let code: string | null = null;
           try {
@@ -82,6 +91,7 @@
           }
           if (gate.observe(code, performance.now(), accepting) && code)
             onscan(code);
+          cooling = gate.remaining(performance.now()) > 0;
         }, 100);
       } catch {
         message = 'Kamera nicht verfügbar. Barcode kann eingegeben werden.';
@@ -89,8 +99,11 @@
     })();
     return () => {
       stopped = true;
+      gate.cooldown(performance.now());
       if (timer) clearInterval(timer);
       stream?.getTracks().forEach((t) => t.stop());
+      video?.pause();
+      if (video) video.srcObject = null;
     };
   });
 </script>
@@ -103,14 +116,24 @@
   class:!border-amber-500={feedback?.kind === 'unknown'}
   class:!border-red-600={feedback?.kind === 'error'}
 >
-  <video
-    bind:this={video}
-    autoplay
-    muted
-    playsinline
-    aria-label="Fortlaufender Barcode-Scanner"
-    class="aspect-video w-full rounded-lg bg-black"
-  ></video>
+  <div
+    class="relative overflow-hidden rounded-lg bg-black"
+    data-testid="camera-preview"
+  >
+    <video
+      bind:this={video}
+      autoplay
+      muted
+      playsinline
+      aria-label="Fortlaufender Barcode-Scanner"
+      class="aspect-video w-full object-cover object-center"
+    ></video>
+    <div
+      class="pointer-events-none absolute inset-x-[15%] top-[30%] h-[40%] rounded border border-white/70"
+      aria-hidden="true"
+      data-testid="camera-detection-region"
+    ></div>
+  </div>
   <div
     class="mt-2 flex min-h-12 items-center gap-2 font-semibold"
     role="status"
@@ -133,12 +156,17 @@
     >
   </div>
   <p class="muted mt-2">
-    {accepting ? message : 'Verarbeitung pausiert – Kamera bleibt aktiv.'}
+    {accepting
+      ? cooling
+        ? 'Kurze Scanpause – danach automatisch wieder bereit.'
+        : message
+      : 'Verarbeitung pausiert – Kamera bleibt aktiv.'}
   </p>
   <form
     onsubmit={(e) => {
       e.preventDefault();
       if (accepting && manual.trim()) {
+        gate.cooldown(performance.now());
         onscan(manual.trim());
         manual = '';
       }

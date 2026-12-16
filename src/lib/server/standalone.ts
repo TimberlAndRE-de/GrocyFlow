@@ -1,4 +1,6 @@
 import * as env from '$app/env/private';
+import { untilNextDay } from '../household-day.ts';
+import { summarizeBatches } from './stock-availability.ts';
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { Database } from './database/database.ts';
@@ -58,6 +60,7 @@ function create() {
   const maximum = env.GF_POOL_MAX === undefined ? 4 : Number(env.GF_POOL_MAX);
   const database = new Database(env.GF_DATABASE_URL, maximum, {
     schemaVersion: 5,
+    timezone: authConfig().timezone,
   });
   const experience = new Experience(database, authConfig().timezone);
   const catalog = new Catalog(
@@ -87,20 +90,29 @@ function create() {
     enrich: (s, r, c) => catalog.enrich(s, r, c),
   });
   const shopping = new ShoppingEngine(database, { observe: inventoryTiming });
-  const timer = setInterval(() => {
-    void background().catch(() =>
-      log('warn', 'catalog.optional', {
-        stage: 'notifications',
-        failure_class: 'storage',
-      }),
+  let timer: ReturnType<typeof setTimeout>;
+  const schedule = (initial = false) => {
+    if (shuttingDown) return;
+    timer = setTimeout(
+      () => {
+        void background()
+          .catch(() =>
+            log('warn', 'catalog.optional', {
+              stage: 'notifications',
+              failure_class: 'storage',
+            }),
+          )
+          .finally(() => schedule());
+      },
+      initial
+        ? 1000
+        : Math.min(300000, untilNextDay(Date.now(), database.timezone)),
     );
-  }, 300000);
-  timer.unref();
-  process.once('SIGTERM', () => clearInterval(timer));
-  process.once('SIGINT', () => clearInterval(timer));
-  setTimeout(() => {
-    void background().catch(() => {});
-  }, 1000).unref();
+    timer.unref();
+  };
+  schedule(true);
+  process.once('SIGTERM', () => clearTimeout(timer));
+  process.once('SIGINT', () => clearTimeout(timer));
   return { database, catalog, stock, shopping, experience };
 }
 export function standalone() {
@@ -128,10 +140,38 @@ export async function stockView(ids?: string[]) {
         [ids ?? null],
       )
     ).rows;
-    return { products, batches, categories };
+    const planningDay = database.planningDay();
+    const totals = summarizeBatches(
+      batches as Parameters<typeof summarizeBatches>[0],
+      planningDay,
+    );
+    return {
+      products: products.map((p) => {
+        const t = totals.get(p.id);
+        return {
+          ...p,
+          amount: t?.amount.toDecimal() ?? '0',
+          available: t?.available.toDecimal() ?? '0',
+          expired: t?.expired.toDecimal() ?? '0',
+        };
+      }),
+      batches,
+      categories,
+      planningDay,
+    };
   }, true);
 }
 export async function initialView() {
+  const s = standalone();
+  let snapshot, day;
+  do {
+    day = s.database.planningDay();
+    if (!restorePending()) await s.experience.ensurePlanningDay();
+    snapshot = await initialSnapshot();
+  } while (day !== s.database.planningDay() || snapshot.planningDay !== day);
+  return snapshot;
+}
+async function initialSnapshot() {
   const s = standalone();
   const [stock, shopping, types, units, locations, mini, epoch] =
     await Promise.all([
@@ -236,7 +276,10 @@ async function background() {
     'backup:failure',
     'backupFailure',
     'error',
-    'Datensicherung fehlgeschlagen, verpasst oder Frist überschritten',
+    String(
+      diagnostics.failureMessage ||
+        'Datensicherung fehlgeschlagen, verpasst oder Frist überschritten',
+    ).slice(0, 200),
     { view: 'backup' },
     !!diagnostics.failure ||
       !!diagnostics.missed ||

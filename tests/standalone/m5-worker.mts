@@ -32,6 +32,8 @@ import { InventoryEngine } from '../../src/lib/server/inventory/engine.ts';
 import { ShoppingEngine } from '../../src/lib/server/shopping/engine.ts';
 import { migrate } from '../../scripts/db-migrate.mts';
 import { url } from '../../ops/shared.mts';
+import { backupAbort } from '../../ops/shared.mts';
+import { BackupStartRejected } from '../../src/lib/backup-window.ts';
 if (process.env.GF_PG_DISPOSABLE !== '1')
   throw Error('Disposable fixture only');
 const c = await readConfig('/run/secrets/operator.json'),
@@ -70,8 +72,104 @@ async function fingerprints() {
   return result;
 }
 const action = process.argv[2];
+async function imageState() {
+  return {
+    tables: await fingerprints(),
+    epoch: (await admin.query('SELECT * FROM gf.command_epoch ORDER BY epoch'))
+      .rows,
+    cluster: (
+      await admin.query(
+        "SELECT system_identifier::text,current_setting('data_directory') AS data_directory,current_setting('server_version_num') AS version FROM pg_control_system()",
+      )
+    ).rows,
+    collation: (
+      await admin.query(
+        'SELECT datcollversion,pg_database_collation_actual_version(oid) AS actual FROM pg_database WHERE datname=current_database()',
+      )
+    ).rows,
+    roles: (
+      await admin.query(
+        "SELECT rolname,encode(sha256(convert_to(to_jsonb(r)::text,'UTF8')),'hex') AS fingerprint FROM pg_authid r ORDER BY rolname",
+      )
+    ).rows,
+    memberships: (
+      await admin.query(
+        'SELECT roleid,member,grantor,admin_option,inherit_option,set_option FROM pg_auth_members ORDER BY roleid,member,grantor',
+      )
+    ).rows,
+    permissions: (
+      await admin.query(
+        "SELECT relname,relowner,relacl::text FROM pg_class WHERE relnamespace='gf'::regnamespace ORDER BY relname",
+      )
+    ).rows,
+  };
+}
 try {
-  if (action === 'legacy-seed') {
+  if (action === 'image-checkpoint') {
+    await writeFile(
+      '/backups/image-switch-proof.json',
+      JSON.stringify(await imageState()),
+      { mode: 0o600 },
+    );
+    console.log('Private disposable image-switch checkpoint created');
+  } else if (action === 'image-verify') {
+    const proof = JSON.parse(
+      await readFile('/backups/image-switch-proof.json', 'utf8'),
+    );
+    const current = await imageState();
+    assert.deepEqual(JSON.parse(JSON.stringify(current)), proof);
+    assert.equal(await database.ready(), true);
+    const collation = current.collation[0];
+    assert.equal(collation.datcollversion, collation.actual);
+    const runtime = new pg.Client({ connectionString: url(c, 'runtime') });
+    await runtime.connect();
+    try {
+      await assert.rejects(runtime.query('SET ROLE gf_migration'));
+      await assert.rejects(
+        runtime.query('CREATE TABLE public.image_switch_forbidden(id int)'),
+      );
+    } finally {
+      await runtime.end();
+    }
+    const reader = new pg.Client({
+      host: 'db-m5',
+      database: c.database,
+      user: 'gf_archiver',
+      password: c.backupPassword,
+    });
+    await reader.connect();
+    try {
+      await reader.query('SELECT count(*) FROM gf.products');
+      await assert.rejects(
+        reader.query("UPDATE gf.products SET name='forbidden'"),
+      );
+    } finally {
+      await reader.end();
+    }
+    console.log(
+      'Every business table, schema/history, epoch, cluster/PGDATA, role/password hash, membership and ACL unchanged; runtime/backup isolation passed',
+    );
+  } else if (action === 'fresh-schema') {
+    assert.equal(await database.ready(), true);
+    assert.equal(
+      (await admin.query('SELECT version FROM gf.schema_contract')).rows[0]
+        .version,
+      5,
+    );
+    assert.equal(
+      (await admin.query('SELECT count(*)::int AS n FROM gf.products')).rows[0]
+        .n,
+      0,
+    );
+    assert.equal(
+      (
+        await admin.query(
+          'SELECT count(*)::int AS n FROM gf.catalog_seed_decisions',
+        )
+      ).rows[0].n,
+      391,
+    );
+  } else if (action === 'legacy-seed') {
     await migrate(url(c, 'migration'), 4);
     const legacy = new Database(url(c, 'runtime'));
     try {
@@ -132,15 +230,11 @@ try {
         imageId,
         receipt.productId,
       ]);
-      const tableNames = [
-        'products',
-        'barcodes',
-        'stock_batches',
-        'inventory_operations',
-        'inventory_movements',
-        'idempotency_records',
-        'product_images',
-      ];
+      const tableNames = (
+        await admin.query(
+          "SELECT tablename FROM pg_tables WHERE schemaname='gf' AND tablename NOT IN ('schema_contract','command_epoch','schema_migrations') ORDER BY tablename",
+        )
+      ).rows.map((r) => r.tablename as string);
       const tables: Record<string, unknown> = {};
       for (const table of tableNames)
         tables[table] = (
@@ -148,9 +242,22 @@ try {
             `SELECT coalesce(jsonb_agg(to_jsonb(t) ORDER BY to_jsonb(t)::text),'[]'::jsonb) AS data FROM gf.${table} t`,
           )
         ).rows[0].data;
+      const history = (
+        await admin.query('SELECT * FROM gf.schema_migrations ORDER BY id')
+      ).rows;
+      const typeMax = (
+        await admin.query(
+          'SELECT coalesce(max(id),0)::text AS id FROM gf.product_types',
+        )
+      ).rows[0].id;
+      const categoryMax = (
+        await admin.query(
+          'SELECT coalesce(max(id),0)::text AS id FROM gf.categories',
+        )
+      ).rows[0].id;
       await writeFile(
         '/backups/legacy-proof.json',
-        JSON.stringify({ tables, epoch }),
+        JSON.stringify({ tables, epoch, history, typeMax, categoryMax }),
       );
       const path = await backup(c, '/backups', '/images');
       console.log(
@@ -163,15 +270,49 @@ try {
     const proof = JSON.parse(
       await readFile('/backups/legacy-proof.json', 'utf8'),
     );
-    for (const [table, expected] of Object.entries(proof.tables))
+    for (const [table, expected] of Object.entries(proof.tables)) {
+      assert.match(table, /^[a-z_]+$/);
+      const projection =
+        table === 'product_types'
+          ? "to_jsonb(t)-ARRAY['catalog_key','category_id','icon','aliases','off_tags','excludes']"
+          : table === 'categories'
+            ? "to_jsonb(t)-ARRAY['app_group','display_name','position','version']"
+            : 'to_jsonb(t)';
+      const filter =
+        table === 'product_types'
+          ? 'WHERE id<=$1'
+          : table === 'categories'
+            ? 'WHERE id<=$1'
+            : '';
       assert.deepEqual(
         (
           await admin.query(
-            `SELECT coalesce(jsonb_agg(to_jsonb(t) ORDER BY to_jsonb(t)::text),'[]'::jsonb) AS data FROM gf.${table} t`,
+            `SELECT coalesce(jsonb_agg(${projection} ORDER BY (${projection})::text),'[]'::jsonb) AS data FROM gf.${table} t ${filter}`,
+            filter
+              ? [table === 'product_types' ? proof.typeMax : proof.categoryMax]
+              : [],
           )
         ).rows[0].data,
         expected,
       );
+    }
+    const history = (
+      await admin.query('SELECT * FROM gf.schema_migrations ORDER BY id')
+    ).rows;
+    assert.deepEqual(
+      JSON.parse(JSON.stringify(history.slice(0, proof.history.length))),
+      proof.history,
+    );
+    assert.equal(history.length, proof.history.length + 1);
+    assert.equal(history.at(-1).name, '1797120000004_experience');
+    assert.equal(
+      (
+        await admin.query(
+          'SELECT count(*)::int AS n FROM gf.catalog_seed_decisions',
+        )
+      ).rows[0].n,
+      391,
+    );
     assert.notEqual(await stock.epoch(), proof.epoch);
     assert.equal(
       (await admin.query('SELECT version FROM gf.schema_contract')).rows[0]
@@ -182,6 +323,39 @@ try {
     console.log(
       'Legacy schema-4 populated backup restored and migrated to 5; images, stock, history and receipts preserved',
     );
+  } else if (action === 'window-rejection') {
+    const destination = '/backups/window-rejection-fixture';
+    const previous = await readStatus('/backups');
+    assert.ok(previous.lastSuccessId);
+    await mkdir(destination, { recursive: true });
+    await cp(
+      '/backups/' + previous.lastSuccessId,
+      destination + '/' + previous.lastSuccessId,
+      { recursive: true },
+    );
+    await updateStatus(destination, previous);
+    await assert.rejects(
+      backup(c, destination, '/images', {
+        deadline: new Date(Date.now() + 4 * 60000).toISOString(),
+      }),
+      (e: unknown) =>
+        e instanceof BackupStartRejected &&
+        e.code === 'insufficient_backup_window',
+    );
+    const rejected = await readStatus(destination);
+    assert.equal(rejected.phase, 'rejected');
+    assert.equal(rejected.failure, 'insufficient_backup_window');
+    assert.equal(rejected.attemptStarted, false);
+    assert.equal(rejected.lastSuccessId, previous.lastSuccessId);
+    assert.equal(rejected.lastSuccessAt, previous.lastSuccessAt);
+    assert.equal(
+      rejected.lastSuccessDurationMs,
+      previous.lastSuccessDurationMs,
+    );
+    await verifyBackup(c, destination + '/' + previous.lastSuccessId);
+    await assert.rejects(access(destination + '/.backup-lock'));
+    assert.equal(backupAbort.signal.aborted, false);
+    await rm(destination, { recursive: true });
   } else if (action === 'seed') {
     const epoch = await stock.epoch(),
       units = await database.read(

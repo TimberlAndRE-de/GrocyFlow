@@ -54,6 +54,8 @@ export type FaultPoint =
   | 'after_commit'
   | 'reconciliation';
 export type Session = {
+  planningDay?: string;
+  getPlanningDay?: () => string;
   schemaVersion?: number;
   client: PoolClient;
   query: <T extends QueryResultRow = QueryResultRow>(
@@ -126,6 +128,7 @@ export class CommandExecutor {
           // BEGIN + schema verification + COMMIT are database-helper round trips.
           trips += 3;
           const s: Session = {
+            getPlanningDay: () => this.database.planningDay(),
             schemaVersion: this.database.schemaVersion,
             client,
             query: async (sql, values = []) => {

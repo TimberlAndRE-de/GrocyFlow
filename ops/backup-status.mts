@@ -10,7 +10,9 @@ export type BackupStatus = {
   lastAttemptAt?: string;
   lastScheduledDate?: string;
   lastDeadline?: string;
-  phase?: 'running' | 'success' | 'failed';
+  phase?: 'running' | 'success' | 'failed' | 'rejected';
+  attemptStarted?: boolean;
+  lastStartedAt?: string;
   failure?: string | null;
   deadlineExceeded?: boolean;
 };

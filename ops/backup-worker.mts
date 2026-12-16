@@ -1,5 +1,6 @@
 import { readConfig, backupAbort } from './shared.mts';
 import { backup, BackupBusy } from './backup.mts';
+import { BackupStartRejected } from '../src/lib/backup-window.ts';
 const c = await readConfig(
   process.env.GF_BACKUP_CONFIG_FILE || '/run/secrets/backup.json',
 );
@@ -21,6 +22,16 @@ try {
   if (e instanceof BackupBusy) {
     console.error('{"event":"backup.overlap"}');
     process.exitCode = 2;
+  } else if (e instanceof BackupStartRejected) {
+    console.error(
+      JSON.stringify({
+        event: 'backup.rejected',
+        code: e.code,
+        message: e.message,
+        attemptStarted: false,
+      }),
+    );
+    process.exitCode = 3;
   } else {
     console.error(
       JSON.stringify({ event: 'backup.failure', completed: false }),

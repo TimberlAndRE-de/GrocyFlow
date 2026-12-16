@@ -1,4 +1,5 @@
 import type { PoolClient } from 'pg';
+import { expiredBatch, planningDay } from '../stock-availability.ts';
 import {
   beforePurchase,
   afterStock,
@@ -57,6 +58,7 @@ type Batch = {
   remaining: string;
   version: string;
   due_date: string | null;
+  date_kind: string;
   received: string;
 };
 export class InventoryEngine {
@@ -493,8 +495,9 @@ export class InventoryEngine {
     let shopping: Receipt['shopping'];
     if (this.database.schemaVersion >= 3 && product.type_id) {
       await this.fault('before_demand', s.client);
+      const expired = expiredBatch(p.due.date, p.due.kind, planningDay(s));
       const reduction =
-        demandBefore && command.action === 'inventory.purchase'
+        demandBefore && command.action === 'inventory.purchase' && !expired
           ? allocation(
               demandBefore.automatic,
               demandBefore.manual,
@@ -506,7 +509,12 @@ export class InventoryEngine {
         s,
         product.type_id,
         reduction,
-        afterStock(demandBefore!.state, demandBefore!.quantity),
+        afterStock(
+          demandBefore!.state,
+          demandBefore!.quantity,
+          false,
+          expired ? new Quantity(0n) : demandBefore!.quantity,
+        ),
       );
       shopping = {
         typeId: product.type_id,
@@ -554,7 +562,7 @@ export class InventoryEngine {
     } else if (t.kind === 'batch') {
       product = await this.product(s, t.productId);
       exactBatch = await s.query<Batch>(
-        'SELECT id::text,remaining::text,version::text,due_date::text,received_at::text AS received FROM gf.stock_batches WHERE id=$1 AND product_id=$2 FOR UPDATE',
+        'SELECT id::text,remaining::text,version::text,due_date::text,date_kind,received_at::text AS received FROM gf.stock_batches WHERE id=$1 AND product_id=$2 FOR UPDATE',
         [t.batchId, product.id],
       );
       if (
@@ -571,6 +579,8 @@ export class InventoryEngine {
       amount = t.amount;
     }
     let remaining = await this.quantity(s, product, unitId, amount);
+    const requested = remaining;
+    let availableTaken = new Quantity(0n);
     const demandBefore =
       this.database.schemaVersion >= 3 && product.type_id
         ? await beforePurchase(s, product.type_id, product.id, remaining)
@@ -582,11 +592,11 @@ export class InventoryEngine {
       exactBatch ??
       (p.batch
         ? await s.query<Batch>(
-            'SELECT id::text,remaining::text,version::text,due_date::text,received_at::text AS received FROM gf.stock_batches WHERE id=$1 AND product_id=$2 FOR UPDATE',
+            'SELECT id::text,remaining::text,version::text,due_date::text,date_kind,received_at::text AS received FROM gf.stock_batches WHERE id=$1 AND product_id=$2 FOR UPDATE',
             [p.batch.id, product.id],
           )
         : await s.query<Batch>(
-            `WITH candidates AS MATERIALIZED(SELECT id FROM gf.stock_batches WHERE product_id=$1 AND remaining>0 AND ($2::bigint IS NULL OR location_id=$2) ORDER BY due_date ASC NULLS LAST,received_at,id LIMIT 257) SELECT b.id::text,b.remaining::text,b.version::text,b.due_date::text,to_char(b.received_at AT TIME ZONE 'UTC','YYYY-MM-DD"T"HH24:MI:SS.US') AS received FROM gf.stock_batches b JOIN candidates c ON c.id=b.id ORDER BY b.id FOR UPDATE OF b`,
+            `WITH candidates AS MATERIALIZED(SELECT id FROM gf.stock_batches WHERE product_id=$1 AND remaining>0 AND ($2::bigint IS NULL OR location_id=$2) ORDER BY due_date ASC NULLS LAST,received_at,id LIMIT 257) SELECT b.id::text,b.remaining::text,b.version::text,b.due_date::text,b.date_kind,to_char(b.received_at AT TIME ZONE 'UTC','YYYY-MM-DD"T"HH24:MI:SS.US') AS received FROM gf.stock_batches b JOIN candidates c ON c.id=b.id ORDER BY b.id FOR UPDATE OF b`,
             [product.id, p.locationId ?? null],
           ));
     if (p.batch && (!rows.length || rows[0].version !== p.batch.version))
@@ -611,6 +621,8 @@ export class InventoryEngine {
       const available = Quantity.decimal(row.remaining, false);
       if (available.numerator === 0n) continue;
       const taken = available.compare(remaining) < 0 ? available : remaining;
+      if (!expiredBatch(row.due_date, row.date_kind, planningDay(s)))
+        availableTaken = availableTaken.add(taken);
       changes.push({
         id: row.id,
         amount: taken.toDecimal(),
@@ -669,7 +681,12 @@ export class InventoryEngine {
         s,
         product.type_id,
         undefined,
-        afterStock(demandBefore!.state, demandBefore!.quantity, true),
+        afterStock(
+          demandBefore!.state,
+          demandBefore!.quantity,
+          true,
+          demandBefore!.quantity.multiply(availableTaken.divide(requested)),
+        ),
       );
       shopping = {
         typeId: product.type_id,

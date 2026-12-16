@@ -1,5 +1,9 @@
 import { test, type Page } from '@playwright/test';
-export async function screenshotPair(page: Page, name: string) {
+export async function screenshotPair(
+  page: Page,
+  name: string,
+  prefix = 'v050',
+) {
   const original = await page.evaluate(() =>
     document.documentElement.classList.contains('dark'),
   );
@@ -10,7 +14,7 @@ export async function screenshotPair(page: Page, name: string) {
         theme === 'dark',
       );
       await page.screenshot({
-        path: `test-results/v050-${name}-${test.info().project.name}-${theme}.png`,
+        path: `test-results/${prefix}-${name}-${test.info().project.name}-${theme}.png`,
         fullPage: false,
       });
     }

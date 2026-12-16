@@ -1,5 +1,26 @@
 # Changelog
 
+## 0.5.1 — 2026-12-16
+
+- Security amendment: 0.5.1-postgres with official Debian passwd/login.defs
+  fixes for CVE-2026-150246. Verify finished package versions, scan all three images
+  and rehearse controlled existing-cluster replacement/restart/rollback. No PGDATA,
+  role/secret/schema migration; production access remains excluded.
+- Runbook correction: read-only Docker inspect checks replace Compose ps status
+  decisions; strict procedures execute in a child shell so an error preserves the
+  interactive SSH session. Fail-closed state/error and parent-shell regressions.
+
+- #61: cover-cropped camera preview and matching decoder ROI, global 2000ms
+  camera cooldown in addition to observed absence; aligned 48px batch actions.
+- #62: hide physical-zero stock cards without deleting metadata; exact shared
+  physical/available/expired planning, date edits and local midnight/resume refresh.
+- #63: safe `insufficient_backup_window` rejection status and CLI exit 3, preserving
+  the last verified backup and all existing deadline/recovery protections.
+- #64: verify migration-history prefix and expected append separately from the
+  full old business-data fingerprint; corrected executable upgrade documentation.
+- App/operator/PostgreSQL images 0.5.1; schema 5/manifest 1 and PostgreSQL 18 retained.
+  No new migration, mandatory configuration, secrets or production actions.
+
 ## 0.5.0 — 2026-12-15
 
 - #55: additive schema 5, 391 reviewed household product types in 16 editable

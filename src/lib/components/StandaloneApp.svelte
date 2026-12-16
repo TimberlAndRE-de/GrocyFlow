@@ -22,6 +22,8 @@
   import Button from './ui/button/button.svelte';
   import Modal from './Modal.svelte';
   import ContinuousScanner from './ContinuousScanner.svelte';
+  import { ScanGate } from '#lib/scan-gate.js';
+  const cameraGate = new ScanGate();
   import {
     Quantity as Q,
     convert,
@@ -56,6 +58,7 @@
     categories = $state(untrack(() => data.categories)),
     shopping = $state(untrack(() => data.shopping)),
     types = $state(untrack(() => data.types));
+  let stockDay = $state(untrack(() => data.planningDay));
   let experience = $state(
     untrack(() => data.experience as unknown as ExperienceData),
   );
@@ -265,6 +268,7 @@
   const matching = $derived(
     products.filter(
       (p) =>
+        Q.decimal(String(p.amount), false).numerator > 0n &&
         `${p.name} ${types.find((t) => t.id === p.type_id)?.name ?? p.type_name ?? ''}`
           .toLocaleLowerCase('de')
           .includes(search.toLocaleLowerCase('de')) &&
@@ -382,7 +386,11 @@
     const next = result.products[0];
     if (next) {
       const old = products.find((p) => p.id === id);
-      if (!old || BigInt(next.version) >= BigInt(old.version)) {
+      if (
+        (!stockDay || result.planningDay >= stockDay) &&
+        (!old || BigInt(next.version) >= BigInt(old.version))
+      ) {
+        stockDay = result.planningDay;
         products = [...products.filter((p) => p.id !== id), next];
         batches = [
           ...batches.filter((b) => b.product_id !== id),
@@ -402,6 +410,29 @@
           .catch(() => refreshProduct(id).catch(() => {}));
       }
     }
+  }
+  async function refreshCalendar() {
+    const [result] = await Promise.all([api('stock'), refreshShopping()]);
+    if (stockDay && result.planningDay < stockDay) return;
+    stockDay = result.planningDay;
+    const accepted = result.products.filter((p: Data['products'][number]) => {
+      const old = products.find((x) => x.id === p.id);
+      return !old || BigInt(p.version) >= BigInt(old.version);
+    });
+    const ids = new Set(accepted.map((p: Data['products'][number]) => p.id));
+    products = [...products.filter((p) => !ids.has(p.id)), ...accepted];
+    batches = [
+      ...batches.filter((b) => !ids.has(b.product_id)),
+      ...result.batches.filter((b: Data['batches'][number]) =>
+        ids.has(b.product_id),
+      ),
+    ];
+    categories = [
+      ...categories.filter((c) => !ids.has(c.product_id)),
+      ...result.categories.filter((c: Data['categories'][number]) =>
+        ids.has(c.product_id),
+      ),
+    ];
   }
   async function changed(receipt: {
     productId?: string;
@@ -1126,11 +1157,56 @@
     motion();
     media.addEventListener('change', motion);
     let timer: ReturnType<typeof setTimeout>;
-    const rollover = () => {
+    let calendarDirty = false,
+      calendarRunning = false,
+      disposed = false;
+    const rollover = async (event?: Event) => {
       clearTimeout(timer);
+      let refreshFailed = false;
+      const previous = householdToday;
       householdToday = householdDay(Date.now(), data.timezone);
-      if (document.visibilityState === 'visible')
-        timer = setTimeout(rollover, untilNextDay(Date.now(), data.timezone));
+      if (
+        previous !== householdToday ||
+        (stockDay && stockDay !== householdToday) ||
+        event?.type === 'visibilitychange' ||
+        (event?.type === 'pageshow' && (event as PageTransitionEvent).persisted)
+      )
+        calendarDirty = true;
+      if (
+        document.visibilityState === 'visible' &&
+        calendarDirty &&
+        !calendarRunning &&
+        !busy &&
+        !refs.length &&
+        !checkboxRunning &&
+        !consumingBatches.size
+      ) {
+        calendarRunning = true;
+        try {
+          await refreshCalendar();
+          calendarDirty = false;
+        } catch {
+          refreshFailed = true;
+          notice(
+            'Tagesabhängige Ansicht konnte nicht aktualisiert werden. Bitte aktualisieren.',
+            true,
+          );
+        } finally {
+          calendarRunning = false;
+        }
+      }
+      clearTimeout(timer);
+      if (householdToday !== householdDay(Date.now(), data.timezone))
+        calendarDirty = true;
+      if (!disposed && document.visibilityState === 'visible')
+        timer = setTimeout(
+          () => void rollover(),
+          calendarDirty
+            ? refreshFailed
+              ? 60000
+              : 1000
+            : untilNextDay(Date.now(), data.timezone),
+        );
     };
     rollover();
     document.addEventListener('visibilitychange', rollover);
@@ -1146,6 +1222,7 @@
       window.removeEventListener('beforeunload', unload);
       clearTimeout(feedbackTimer);
       clearTimeout(timer);
+      disposed = true;
       media.removeEventListener('change', motion);
       document.removeEventListener('visibilitychange', rollover);
       window.removeEventListener('pageshow', rollover);
@@ -1313,7 +1390,29 @@
                 <ProductImage hash={p.image} name={p.name} />
                 <div class="min-w-0 flex-1">
                   <h2 class="break-words font-bold">{p.name}</h2>
-                  <p>{String(p.amount).replace('.', ',')} {p.unit}</p>
+                  {#if Q.decimal(String(p.expired), false).numerator > 0n}<p
+                      class="muted text-sm"
+                    >
+                      Physischer Gesamtbestand: {String(p.amount).replace(
+                        '.',
+                        ',',
+                      )}
+                      {p.unit}
+                    </p>
+                    <p class="text-sm">
+                      Verfügbarer Bestand: {String(p.available).replace(
+                        '.',
+                        ',',
+                      )}
+                      {p.unit}
+                    </p>
+                    <p class="font-semibold text-amber-800 dark:text-amber-300">
+                      ⚠ {String(p.expired).replace('.', ',')}
+                      {p.unit} abgelaufen · nur für Einkaufsplanung ausgeschlossen
+                    </p>{:else}<p>
+                      {String(p.amount).replace('.', ',')}
+                      {p.unit}
+                    </p>{/if}
                   {#if p.type_name}<p class="muted">
                       Produktart: {types.find((t) => t.id === p.type_id)
                         ?.name ?? p.type_name}
@@ -1322,11 +1421,24 @@
                       (t) => t.id === p.type_id,
                     )}{#if t}<p class="muted text-sm">
                         Mindestbestand: {display(t.minimum)}
-                        {shortUnit(t.unit.name)} · Bestand der Art: {display(
+                        {shortUnit(t.unit.name)} · Verfügbarer Bestand der Art: {display(
                           t.available,
                         )}
                         {shortUnit(t.unit.name)}
-                      </p>{/if}{/if}
+                      </p>
+                      {#if t.expired && Q.fromJSON(t.expired).numerator > 0n}<p
+                          class="muted text-sm"
+                        >
+                          Physischer Bestand der Art: {display(
+                            t.physical ?? null,
+                          )}
+                          {shortUnit(t.unit.name)} ·
+                          <span
+                            class="font-semibold text-amber-800 dark:text-amber-300"
+                            >{display(t.expired)}
+                            {shortUnit(t.unit.name)} abgelaufen</span
+                          >
+                        </p>{/if}{/if}{/if}
                   <p class="muted">
                     {firstDate(p.id)
                       ? `Frühestes Datum: ${firstDate(p.id)}`
@@ -1387,16 +1499,21 @@
                           ? 'Mindesthaltbarkeit'
                           : 'Datum unbekannt'}
                     </p>
-                    <button
-                      class="mr-3 inline-flex h-12 w-12 items-center justify-center rounded-full bg-emerald-700 font-semibold text-white"
-                      aria-label={`MHD bearbeiten, Charge ${b.id}`}
-                      onclick={() => openEdit('batch', p, b)}>MHD</button
-                    ><button
-                      class="inline-flex h-12 w-12 items-center justify-center rounded-full bg-red-700 text-white disabled:opacity-50"
-                      aria-label={`Charge ${b.id} vollständig verbrauchen`}
-                      disabled={!!refs.length || consumingBatches.has(b.id)}
-                      onclick={() => consumeBatch(p, b)}><Minus /></button
+                    <div
+                      class="mt-2 flex items-center gap-3"
+                      data-testid="batch-actions"
                     >
+                      <button
+                        class="inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-emerald-700 font-semibold text-white"
+                        aria-label={`MHD bearbeiten, Charge ${b.id}`}
+                        onclick={() => openEdit('batch', p, b)}>MHD</button
+                      ><button
+                        class="inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-red-700 text-white disabled:opacity-50"
+                        aria-label={`Charge ${b.id} vollständig verbrauchen`}
+                        disabled={!!refs.length || consumingBatches.has(b.id)}
+                        onclick={() => consumeBatch(p, b)}><Minus /></button
+                      >
+                    </div>
                   </div>{/each}
               </details>
             </article>{/each}
@@ -1587,6 +1704,7 @@
     <p aria-live="polite">Zuletzt: {last || '–'}</p>
     <div hidden={!!clarify}>
       <ContinuousScanner
+        gate={cameraGate}
         accepting={!busy && !refs.length && !clarify && !edit && !offProduct}
         onscan={scan}
         {feedback}

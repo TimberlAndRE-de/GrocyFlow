@@ -462,7 +462,10 @@ try {
       '--config',
       'playwright.standalone.config.ts',
     ],
-    { stdio: 'inherit', env: { ...process.env, GF_PG_DISPOSABLE: '1' } },
+    {
+      stdio: 'inherit',
+      env: { ...process.env, GF_PG_DISPOSABLE: '1', GF_BROWSER_EPOCH: epoch },
+    },
   );
   const [code] = await once(browser, 'exit');
   assert.equal(code, 0, 'Standalone browser regression');

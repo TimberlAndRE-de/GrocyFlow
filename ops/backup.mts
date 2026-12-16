@@ -1,4 +1,5 @@
 import pg from 'pg';
+import { backupBudget, BackupStartRejected } from '../src/lib/backup-window.ts';
 import {
   mkdir,
   copyFile,
@@ -78,12 +79,14 @@ export async function backup(
   let p: pg.Client | undefined;
   let published = false;
   const beginning = performance.now();
-  const budget = Math.min(maximum, deadline - now - 5 * 60000);
-  const timeout = setTimeout(() => backupAbort.abort(), Math.max(1, budget));
+  let timeout: ReturnType<typeof setTimeout> | undefined;
   try {
-    if (budget <= 0) throw Error('Insufficient time before Dockhand backup');
+    const budget = backupBudget(now, maximum, deadline);
+    timeout = setTimeout(() => backupAbort.abort(), budget);
     await updateStatus(root, {
       phase: 'running',
+      attemptStarted: true,
+      lastStartedAt: new Date(now).toISOString(),
       lastAttemptAt: new Date().toISOString(),
       failure: null,
       ...(context.scheduledDate
@@ -201,13 +204,17 @@ export async function backup(
     return destination;
   } catch (e) {
     await updateStatus(root, {
-      phase: 'failed',
+      phase: e instanceof BackupStartRejected ? 'rejected' : 'failed',
+      attemptStarted: !(e instanceof BackupStartRejected),
       lastAttemptAt: new Date(now).toISOString(),
       lastDeadline: context.deadline,
       lastDurationMs: performance.now() - beginning,
-      failure: backupAbort.signal.aborted
-        ? 'deadline_or_shutdown'
-        : 'backup_failed',
+      failure:
+        e instanceof BackupStartRejected
+          ? e.code
+          : backupAbort.signal.aborted
+            ? 'deadline_or_shutdown'
+            : 'backup_failed',
       deadlineExceeded:
         !!context.deadline && Date.now() > Date.parse(context.deadline),
     }).catch(() => console.error('{"event":"backup.status_failure"}'));
