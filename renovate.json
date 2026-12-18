@@ -53,12 +53,29 @@
       "matchStrings": [
         "# renovate: datasource=deb-security depName=(?<depName>[^\\s]+)\\s+ARG (?:GLIBC|ZSTD)_VERSION=(?<currentValue>[^\\s]+)"
       ],
-      "datasourceTemplate": "deb",
-      "versioningTemplate": "deb",
-      "registryUrlTemplate": "https://deb.debian.org/debian-security?suite=trixie-security&components=main&binaryArch=amd64"
+      "datasourceTemplate": "custom.debian-security-{{{depName}}}",
+      "versioningTemplate": "deb"
     }
   ],
+  "customDatasources": {
+    "debian-security-libc6": {
+      "defaultRegistryUrlTemplate": "https://deb.debian.org/debian-security/pool/updates/main/g/glibc/",
+      "format": "html"
+    },
+    "debian-security-libzstd1": {
+      "defaultRegistryUrlTemplate": "https://deb.debian.org/debian-security/pool/updates/main/libz/libzstd/",
+      "format": "html"
+    }
+  },
   "packageRules": [
+    {
+      "matchDatasources": ["custom.debian-security-libc6"],
+      "extractVersion": "^libc6_(?<version>[^_]+[+]deb13u\\d+)_amd64\\.deb$"
+    },
+    {
+      "matchDatasources": ["custom.debian-security-libzstd1"],
+      "extractVersion": "^libzstd1_(?<version>[^_]+[+]deb13u\\d+)_amd64\\.deb$"
+    },
     {
       "matchManagers": ["dockerfile"],
       "pinDigests": true

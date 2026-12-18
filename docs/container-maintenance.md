@@ -131,3 +131,30 @@ Registry-Kompressionswert.
 M5 erfasst App-/DB-Start bis Health und Docker-RSS/CPU-Snapshots, zusätzlich zu
 den bestehenden Restore- und Scanner-Performanceberichten. Das sind isolierte
 Testmessungen, keine NAS-/Smartphone-Abnahme.
+
+Der gepaarte Linux-Vergleich `node scripts/compare-v060-postgres.mjs` führt die
+vollständige vorhandene PG-/HTTP-/Browser-Suite erst mit dem v0.5.1-DB-Digest,
+dann mit dem offiziellen Kandidaten aus. Eigene frische Volumes, gleiche
+Anwendungsquellen/Node-Laufzeit und unveränderte Schwellen; Bericht
+`test-results/v060-postgres-comparison.json`. Ein einzelnes Messpaar ist keine
+statistische Last- oder Hardwareabnahme.
+
+Renovate 45.41.4 lädt für `deb` nur `Packages.gz`; Debian Security bietet hier
+jedoch ausschließlich `Packages.xz`. Für glibc/zstd verwenden die Custom-Datasources
+deshalb die offiziellen Debian-Security-Poolverzeichnisse, gefiltert auf
+`deb13u*` und amd64. Die tatsächliche Installierbarkeit und signierte APT-Prüfung
+bleiben Build-Gates. Keine externe Mirror-/Archiv-Infrastruktur.
+Siehe [Debian-Index](https://deb.debian.org/debian-security/dists/trixie-security/main/binary-amd64/)
+und [Renovate-Datasource](https://github.com/renovatebot/renovate/blob/45.41.4/lib/modules/datasource/deb/packages.ts).
+
+Der lesende Linux-Dry-run nutzt
+`RENOVATE_X_DOCKER_HUB_TAGS_DISABLE=1`, um die normale Registry-API statt des
+anonym auf zehn Seiten begrenzten Hub-Tag-API zu verwenden; keine zusätzlichen
+Credentials und keine Cross-Origin-Ausnahme. Diese experimentelle Option ist
+für die gepinnte Renovate-Version erneut zu prüfen, bevor eine spätere externe
+Instanz aktiviert wird. [Upstream-Dokumentation](https://docs.renovatebot.com/self-hosted-experimental/#renovate_x_docker_hub_tags_disable).
+`verify-renovate-lookup.mjs` prüft strukturierte Logs auf Warnungen/Lookup-Ausfälle
+und auf Abdeckung der aktiven Image-/Paketpins; Exit 0 allein ist kein vollständiger
+Lookup-Nachweis. Nicht separat versionierte APT-Basispakete und variable Referenzen
+werden vom Dockerfile-Manager übersprungen; die expliziten Paketpins werden über
+Custom-Manager geprüft. `ubuntu-latest` ist eine unveränderte Runner-Auswahl.

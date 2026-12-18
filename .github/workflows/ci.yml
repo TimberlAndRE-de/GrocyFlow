@@ -21,9 +21,14 @@ jobs:
           RENOVATE_CONFIG_FILE: ${{ github.workspace }}/renovate.json
           GITHUB_COM_TOKEN: ${{ github.token }}
           LOG_LEVEL: debug
+          LOG_FORMAT: json
+          # Use the normal public registry API; Hub's tag API denies anonymous
+          # pagination after page 10. No credentials or cross-origin exemption.
+          RENOVATE_X_DOCKER_HUB_TAGS_DISABLE: '1'
         run: |
           mkdir -p test-results
           npx --yes --package=renovate@45.41.4 renovate --platform=local --dry-run=lookup --require-config=ignored > test-results/renovate-dry-run.log 2>&1
+          node scripts/verify-renovate-lookup.mjs
       - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
         if: always()
         with:
@@ -111,7 +116,7 @@ jobs:
           node --input-type=module -e 'import fs from "node:fs";const x=JSON.parse(fs.readFileSync("docker/images.json"));fs.appendFileSync(process.env.GITHUB_ENV,"GF_DATABASE_IMAGE="+x.database+"\nGF_PREVIOUS_DATABASE_IMAGE="+x.previousDatabase+"\n");'
           docker pull --platform linux/amd64 "$(node -p "JSON.parse(require('fs').readFileSync('docker/images.json')).database")"
           docker pull --platform linux/amd64 "$(node -p "JSON.parse(require('fs').readFileSync('docker/images.json')).previousDatabase")"
-      - uses: aquasecurity/setup-trivy@3fb12ec12f41e471780db15c232d5dd185dcb514
+      - uses: aquasecurity/setup-trivy@3fb12ec12f41e471780db15c232d5dd185dcb514 # v0.2.6
         with:
           version: v0.77.0
           cache: true
