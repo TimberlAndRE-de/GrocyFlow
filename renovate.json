@@ -46,6 +46,16 @@
         "\"database\": \"(?<depName>postgres):(?<currentValue>18-trixie)@(?<currentDigest>sha256:[a-f0-9]{64})"
       ],
       "datasourceTemplate": "docker"
+    },
+    {
+      "customType": "regex",
+      "managerFilePatterns": ["/^Dockerfile$/"],
+      "matchStrings": [
+        "# renovate: datasource=deb-security depName=(?<depName>[^\\s]+)\\s+ARG (?:GLIBC|ZSTD)_VERSION=(?<currentValue>[^\\s]+)"
+      ],
+      "datasourceTemplate": "deb",
+      "versioningTemplate": "deb",
+      "registryUrlTemplate": "https://deb.debian.org/debian-security?suite=trixie-security&components=main&binaryArch=amd64"
     }
   ],
   "packageRules": [

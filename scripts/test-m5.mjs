@@ -440,11 +440,12 @@ try {
       const started = performance.now();
       compose(source, ['restart', 'db-m5']);
       await wait(source);
+      const healthyMs = performance.now() - started;
       op(source, ['image-verify'], true);
       measurements.push({
         image: previousDatabaseImage,
         kind: 'old-db-restart',
-        startToHealthyMs: performance.now() - started,
+        startToHealthyMs: healthyMs,
         stats: JSON.parse(
           docker([
             'stats',
@@ -591,6 +592,7 @@ try {
       );
       compose(source, ['up', '-d', '--no-deps', '--force-recreate', 'db-m5']);
       await wait(source);
+      const healthyMs = performance.now() - started;
       assert.equal(
         JSON.parse(
           docker(['inspect', compose(source, ['ps', '-q', 'db-m5'])]),
@@ -603,7 +605,7 @@ try {
       assert.deepEqual(await secretProof(), secretsBefore);
       measurements.push({
         image,
-        startToHealthyMs: performance.now() - started,
+        startToHealthyMs: healthyMs,
         stats: JSON.parse(
           docker([
             'stats',

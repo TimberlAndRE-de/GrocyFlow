@@ -105,6 +105,7 @@ jobs:
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
       - name: Pull official database and previous release images
+        id: database_pull
         run: |
           node --input-type=module -e 'import fs from "node:fs";const x=JSON.parse(fs.readFileSync("docker/images.json"));fs.appendFileSync(process.env.GITHUB_ENV,"GF_DATABASE_IMAGE="+x.database+"\nGF_PREVIOUS_DATABASE_IMAGE="+x.previousDatabase+"\n");'
           docker pull --platform linux/amd64 "$(node -p "JSON.parse(require('fs').readFileSync('docker/images.json')).database")"
@@ -145,13 +146,18 @@ jobs:
             org.opencontainers.image.revision=${{ github.sha }}
             org.opencontainers.image.version=0.6.0
       - name: Verify finished image package versions, platform and metadata
+        id: image_verification
         run: node scripts/verify-v060-images.mjs grocyflow:ci grocyflow:m5-operator-ci "$GF_DATABASE_IMAGE"
         env:
           GF_EXPECT_BUILD_COMMIT: '${{ github.sha }}'
           GF_APP_BUILD_DIGEST: '${{ steps.app_image.outputs.digest }}'
           GF_OPERATOR_BUILD_DIGEST: '${{ steps.operator_image.outputs.digest }}'
       - run: node scripts/test-v060-containers.mjs
+        if: ${{ !cancelled() && steps.database_pull.outcome == 'success' }}
       - name: Consistent snapshot, fresh restore, epoch fencing and fault rehearsal
+        # Diagnostic execution does not turn a failed security/verification gate green.
+        # Only synthetic labelled disposable volumes; never production credentials.
+        if: ${{ !cancelled() && steps.app_image.outcome == 'success' && steps.operator_image.outcome == 'success' && steps.database_pull.outcome == 'success' }}
         run: npm run test:m5
         env:
           GF_M5_APP_IMAGE: grocyflow:ci
@@ -163,6 +169,7 @@ jobs:
           GF_M5_V051_OPERATOR_IMAGE: ghcr.io/timberlandre-de/grocyflow:0.5.1-operator@sha256:c0560d26fdd518ab9592141d6309361bb00fab468867057d73eef027a0501195
           GF_M5_LEGACY_OPERATOR_IMAGE: ghcr.io/timberlandre-de/grocyflow:0.4.0-operator@sha256:ad5eb2623bbbfccb4bc36abe2959b50c540c019cb551f4a7e9643792a5a3bf0d
       - run: node scripts/measure-v060-images.mjs grocyflow:ci grocyflow:m5-operator-ci "$GF_DATABASE_IMAGE"
+        if: ${{ !cancelled() && steps.app_image.outcome == 'success' && steps.operator_image.outcome == 'success' && steps.database_pull.outcome == 'success' }}
       - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
         if: always()
         with:
@@ -172,8 +179,10 @@ jobs:
             test-results/v060-image-evidence.json
             test-results/v060-runtime-metrics.json
             test-results/v060-image-sizes.json
+            test-results/v060-database-preflight.json
           if-no-files-found: ignore
       - name: Check hardened container runtime
+        if: ${{ !cancelled() && steps.app_image.outcome == 'success' }}
         run: node scripts/container-smoke.mjs grocyflow:ci
       - uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
         with:

@@ -22,14 +22,20 @@ ARG PG_CLIENT_VERSION=18.7-1.pgdg13+5
 ARG LIBPQ_VERSION=18.7-1.pgdg13+2
 # renovate: datasource=deb depName=postgresql-client-common
 ARG PG_COMMON_VERSION=297.pgdg13+1
+# renovate: datasource=deb-security depName=libc6
+ARG GLIBC_VERSION=2.41-12+deb13u6
+# renovate: datasource=deb-security depName=libzstd1
+ARG ZSTD_VERSION=1.5.7+dfsg-1+deb13u1
 COPY docker/ACCC4CF8.asc /usr/share/keyrings/postgresql.asc
 RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates \
     && echo 'deb [signed-by=/usr/share/keyrings/postgresql.asc] https://apt.postgresql.org/pub/repos/apt trixie-pgdg main' > /etc/apt/sources.list.d/pgdg.list \
     && apt-get update \
-    && apt-get install -y --no-install-recommends ca-certificates libstdc++6 libatomic1 passwd login.defs libpq5="$LIBPQ_VERSION" postgresql-client-common="$PG_COMMON_VERSION" postgresql-client-18="$PG_CLIENT_VERSION" \
+    && apt-get install -y --no-install-recommends ca-certificates libstdc++6 libatomic1 passwd login.defs libc6="$GLIBC_VERSION" libc-bin="$GLIBC_VERSION" libzstd1="$ZSTD_VERSION" libpq5="$LIBPQ_VERSION" postgresql-client-common="$PG_COMMON_VERSION" postgresql-client-18="$PG_CLIENT_VERSION" \
     && dpkg --compare-versions "$(dpkg-query -W -f='${Version}' passwd)" ge '1:4.17.5-0+deb13u1' \
     && dpkg --compare-versions "$(dpkg-query -W -f='${Version}' login.defs)" ge '1:4.17.5-0+deb13u1' \
-    && test "$(dpkg-query -W -f='${db:Status-Status}' postgresql-18 2>/dev/null || true)" != installed \
+    && dpkg-query -W -f='${binary:Package}\t${db:Status-Status}\n' > /tmp/gf-package-state \
+    && awk '$1 ~ /^postgresql-18(:|$)/ && $2 == "installed" {bad=1} END {exit bad}' /tmp/gf-package-state \
+    && rm /tmp/gf-package-state \
     && find /usr/lib/postgresql/18/bin -maxdepth 1 -type f ! -name pg_dump ! -name pg_restore ! -name psql -delete \
     && find /usr/bin -maxdepth 1 -type l -lname '*postgresql-common/pg_wrapper' ! -name pg_dump ! -name pg_restore ! -name psql -delete \
     && rm -rf /var/lib/apt/lists/* \

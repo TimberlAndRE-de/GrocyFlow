@@ -58,6 +58,8 @@ export async function verifyImages(
   officialReference(images.at(-1) || '');
   const version = JSON.parse(await readFile('package.json', 'utf8')).version;
   const evidence = [];
+  await mkdir('test-results', { recursive: true });
+  await writeFile('test-results/v060-image-evidence.json', '[]\n');
   for (const [position, image] of images.entries()) {
     /** @type {number} */
     const index = databaseOnly ? 2 : position;
@@ -71,8 +73,25 @@ export async function verifyImages(
     );
     const packages = run(image, 'dpkg-query', [
       '-W',
-      '-f=${Package}\t${Version}\n',
+      '-f=${Package}\t${Version}\t${db:Status-Status}\n',
     ]);
+    if (index === 2)
+      await writeFile(
+        'test-results/v060-database-preflight.json',
+        JSON.stringify(
+          {
+            image,
+            imageId: info.Id,
+            repositoryDigests: info.RepoDigests,
+            uncompressedBytes: info.Size,
+            platform: info.Os + '/' + info.Architecture,
+            packages,
+            postgres: run(image, 'postgres', ['--version'], user),
+          },
+          null,
+          2,
+        ),
+      );
     for (const pkg of ['passwd', 'login.defs']) {
       const line = packages.split('\n').find((l) => l.startsWith(pkg + '\t'));
       assert.ok(line, 'Missing security package');
@@ -94,6 +113,13 @@ export async function verifyImages(
     let node = null,
       postgres = null;
     if (index < 2) {
+      assert.ok(
+        !packages.split('\n').some((line) => {
+          const [name, , status] = line.split('\t');
+          return /^postgresql-18(?::|$)/.test(name) && status === 'installed';
+        }),
+        'PostgreSQL server package must not be installed',
+      );
       assert.match(
         packages.split('\n').find((l) => l.startsWith('libpq5\t')) || '',
         /^libpq5\t18\./,
@@ -113,7 +139,7 @@ export async function verifyImages(
       }
       run(image, 'sh', [
         '-ec',
-        'for b in postgres initdb pg_ctl gosu su sudo runuser setpriv newgrp sg; do if command -v "$b"; then exit 1; fi; done; test "$(dpkg-query -W -f=\'${db:Status-Status}\' postgresql-18 2>/dev/null || true)" != installed',
+        'for b in postgres initdb pg_ctl gosu su sudo runuser setpriv newgrp sg; do if command -v "$b"; then exit 1; fi; done',
       ]);
       assert.equal(
         run(image, 'sh', [
@@ -172,6 +198,10 @@ export async function verifyImages(
           : null,
       labels: info.Config.Labels,
     });
+    await writeFile(
+      'test-results/v060-image-evidence.json',
+      JSON.stringify(evidence, null, 2) + '\n',
+    );
   }
   return evidence;
 }
