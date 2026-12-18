@@ -49,8 +49,8 @@ jobs:
         run: |
           echo "GF_TEST_DATABASE_IMAGE=$(node -p "JSON.parse(require('fs').readFileSync('docker/images.json')).database")" >> "$GITHUB_ENV"
           docker pull --platform linux/amd64 "$(node -p "JSON.parse(require('fs').readFileSync('docker/images.json')).database")"
-      - name: Real isolated PostgreSQL 18 foundation
-        run: npm run test:postgres
+      - name: Complete PostgreSQL regression and paired old/new performance
+        run: node scripts/compare-v060-postgres.mjs
       - run: npm audit --audit-level=moderate
       - name: Validate development and Dockhand Compose files
         run: |
@@ -93,6 +93,7 @@ jobs:
             test-results/rc3-*.png
             test-results/standalone-m2-performance.json
             test-results/standalone-m3-performance.json
+            test-results/v060-postgres-comparison.json
             test-results/standalone-m4-*.json
             test-results/m4-*.png
             test-results/v041-*.png
