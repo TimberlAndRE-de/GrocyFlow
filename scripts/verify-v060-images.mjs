@@ -113,7 +113,7 @@ export async function verifyImages(
       }
       run(image, 'sh', [
         '-ec',
-        'for b in postgres initdb pg_ctl gosu su sudo runuser setpriv newgrp sg; do ! command -v "$b"; done; ! dpkg-query -W postgresql-18',
+        'for b in postgres initdb pg_ctl gosu su sudo runuser setpriv newgrp sg; do if command -v "$b"; then exit 1; fi; done; test "$(dpkg-query -W -f=\'${db:Status-Status}\' postgresql-18 2>/dev/null || true)" != installed',
       ]);
       assert.equal(
         run(image, 'sh', [

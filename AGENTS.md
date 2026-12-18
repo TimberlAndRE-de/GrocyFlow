@@ -2,6 +2,12 @@
 
 ## v0.6.0 authorized local infrastructure implementation
 
+Owner subsequently authorized pushing feat/v0.6.0-container-maintenance from
+bb2898f and necessary in-scope technical correction commits to that branch, plus
+complete isolated GitHub CI and updating docs/v0.6.0-review.md. No PR, merge,
+tags, image publication, external app activation, production access or deployment.
+This supersedes only the local-only/push prohibition below for that exact branch.
+
 Owner approved issue #70 and the analysis report on 2026-12-18. Implement from
 verified v0.5.1/main on a development branch. Local edits, builds, disposable
 synthetic tests and commits are authorized. No push/PR, merge, tag, image/release

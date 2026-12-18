@@ -29,7 +29,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates
     && apt-get install -y --no-install-recommends ca-certificates libstdc++6 libatomic1 passwd login.defs libpq5="$LIBPQ_VERSION" postgresql-client-common="$PG_COMMON_VERSION" postgresql-client-18="$PG_CLIENT_VERSION" \
     && dpkg --compare-versions "$(dpkg-query -W -f='${Version}' passwd)" ge '1:4.17.5-0+deb13u1' \
     && dpkg --compare-versions "$(dpkg-query -W -f='${Version}' login.defs)" ge '1:4.17.5-0+deb13u1' \
-    && ! dpkg-query -W postgresql-18 \
+    && test "$(dpkg-query -W -f='${db:Status-Status}' postgresql-18 2>/dev/null || true)" != installed \
     && find /usr/lib/postgresql/18/bin -maxdepth 1 -type f ! -name pg_dump ! -name pg_restore ! -name psql -delete \
     && find /usr/bin -maxdepth 1 -type l -lname '*postgresql-common/pg_wrapper' ! -name pg_dump ! -name pg_restore ! -name psql -delete \
     && rm -rf /var/lib/apt/lists/* \
