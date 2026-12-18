@@ -197,9 +197,15 @@ async function startFresh(project) {
   compose(project, ['up', '-d', '--no-deps', '--force-recreate', 'db-m5']);
   await wait(project);
 }
-async function measureApp(project, image) {
+async function measureApp(project, image, recreate = false) {
   const started = performance.now();
-  compose(project, ['up', '-d', '--no-deps', 'app-m5']);
+  compose(project, [
+    'up',
+    '-d',
+    '--no-deps',
+    ...(recreate ? ['--force-recreate'] : []),
+    'app-m5',
+  ]);
   let ready = false;
   for (let i = 0; i < 100; i++) {
     try {
@@ -695,9 +701,14 @@ try {
         'GF_APP_IMAGE=' + app,
       ),
     );
-    compose(source, ['create', '--no-deps', '--force-recreate', 'app-m5']);
   }
-  await measureApp(source, app);
+  const databaseBeforeAppSwitch = compose(source, ['ps', '-q', 'db-m5']);
+  await measureApp(source, app, Boolean(previousApp));
+  assert.equal(
+    compose(source, ['ps', '-q', 'db-m5']),
+    databaseBeforeAppSwitch,
+    'App switch must not recreate DB',
+  );
   await mkdir('test-results', { recursive: true });
   await writeFile(
     'test-results/v060-runtime-metrics.json',
