@@ -1,5 +1,20 @@
 # Agent instructions
 
+## v0.6.0 authorized local infrastructure implementation
+
+Owner approved issue #70 and the analysis report on 2026-12-18. Implement from
+verified v0.5.1/main on a development branch. Local edits, builds, disposable
+synthetic tests and commits are authorized. No push/PR, merge, tag, image/release
+publication, TIMBERHOME access, production secrets/data or 1.0.0 implementation.
+Keep schema 5, manifest 1, all migrations/business/frontend/scanner contracts and
+existing test/security gates. Two permanent services, restart no. Official
+postgres:18-trixie may contain gosu only with UID/GID 999:999, no-new-privileges
+and existing private network/no published ports. App/operator remain without
+server/privilege-switch tools. Failed official-image security gates require an
+Owner decision, never automatic policy exceptions or a custom security image.
+Report unexecuted Docker/CI gates honestly; request separate push permission only
+after local implementation is reviewable.
+
 ## Official v0.5.1 release authorization
 
 Owner approved PR #65 at 39d6dd31cbd0081854644203d70c0b2c3894007a and CI #129.

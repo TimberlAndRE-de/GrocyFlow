@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import assert from 'node:assert/strict';
 import { spawnSync, spawn } from 'node:child_process';
 import {
@@ -19,6 +20,20 @@ const app = process.env.GF_M5_APP_IMAGE || 'grocyflow:m5-local',
     process.env.GF_M5_DATABASE_IMAGE || 'grocyflow:m5-postgres-local',
   operator = process.env.GF_M5_OPERATOR_IMAGE || 'grocyflow:m5-operator-local';
 const previousDatabaseImage = process.env.GF_M5_PREVIOUS_DATABASE_IMAGE;
+const previousApp = process.env.GF_M5_PREVIOUS_APP_IMAGE;
+const measurements = [];
+const notRun = [];
+const binaryVersion = (image) =>
+  docker([
+    'run',
+    '--rm',
+    '--network',
+    'none',
+    '--entrypoint',
+    'postgres',
+    image,
+    '--version',
+  ]);
 const projects = [prefix + '-source', prefix + '-restore'];
 let checks = 0,
   restorationStart = 0;
@@ -54,7 +69,7 @@ function compose(project, args) {
     ...args,
   ]);
 }
-function opArguments(project, args, worker = false) {
+function opArguments(project, args, worker = false, legacy = false) {
   const secret = worker
     ? 'operator'
     : args[0] === 'bootstrap'
@@ -69,8 +84,21 @@ function opArguments(project, args, worker = false) {
     '--rm',
     '--network',
     project + '_database',
-    '--mount',
-    `type=bind,source=${root}/secrets/${secret}.json,target=/run/secrets/operator.json,readonly`,
+    ...(legacy
+      ? [
+          '--mount',
+          `type=bind,source=${root}/secrets/${secret}.json,target=/run/secrets/operator.json,readonly`,
+        ]
+      : [
+          '-i',
+          '--user',
+          '1000:1000',
+          '--read-only',
+          '--cap-drop',
+          'ALL',
+          '--security-opt',
+          'no-new-privileges',
+        ]),
     '--mount',
     `type=volume,source=${project}_images,target=/images`,
     '--mount',
@@ -83,14 +111,26 @@ function opArguments(project, args, worker = false) {
     '/tmp:size=64m',
     '--env',
     'GF_PG_DISPOSABLE=1',
-    ...(worker ? ['--entrypoint', 'node'] : []),
+    ...(!legacy ? ['--entrypoint', 'node'] : []),
     operator,
-    ...(worker ? ['tests/standalone/m5-worker.mts'] : []),
+    ...(!legacy
+      ? ['ops/operator-stdin.mjs', worker ? 'worker' : 'operator']
+      : []),
     ...args,
   ];
 }
 function op(project, args, worker = false) {
-  return docker(opArguments(project, args, worker));
+  const credential =
+    worker || args[0] === 'bootstrap'
+      ? 'operator'
+      : args[0] === 'migrate'
+        ? 'migration'
+        : args[0] === 'backup' || args[0] === 'verify'
+          ? 'backup'
+          : 'restore';
+  return docker(opArguments(project, args, worker), {
+    input: readFileSync(join(root, 'secrets/' + credential + '.json'), 'utf8'),
+  });
 }
 function readFixtureFile(name) {
   assert.ok(['seed.json', 'status.json'].includes(name));
@@ -119,6 +159,54 @@ async function wait(project) {
     await new Promise((r) => setTimeout(r, 200));
   }
   throw Error('PG fixture unavailable');
+}
+async function startFresh(project) {
+  const file = join(root, project + '.env');
+  await writeFile(
+    file,
+    (await readFile(file, 'utf8')).replace(
+      /GF_DATABASE_MODE=[^\n]+/,
+      'GF_DATABASE_MODE=initialize',
+    ),
+  );
+  compose(project, ['up', '-d', 'db-m5']);
+  await wait(project);
+  await writeFile(
+    file,
+    (await readFile(file, 'utf8')).replace(
+      'GF_DATABASE_MODE=initialize',
+      'GF_DATABASE_MODE=existing',
+    ),
+  );
+  compose(project, ['up', '-d', '--no-deps', '--force-recreate', 'db-m5']);
+  await wait(project);
+}
+async function measureApp(project, image) {
+  const started = performance.now();
+  compose(project, ['up', '-d', '--no-deps', 'app-m5']);
+  let ready = false;
+  for (let i = 0; i < 100; i++) {
+    try {
+      if ((await fetch('http://localhost:4281/healthz')).status === 200) {
+        ready = true;
+        break;
+      }
+    } catch {
+      /* starting */
+    }
+    await new Promise((r) => setTimeout(r, 200));
+  }
+  assert.ok(ready, 'App health for performance baseline');
+  const elapsed = performance.now() - started;
+  const id = compose(project, ['ps', '-q', 'app-m5']);
+  measurements.push({
+    image,
+    kind: 'app-start',
+    startToHealthyMs: elapsed,
+    stats: JSON.parse(
+      docker(['stats', '--no-stream', '--format', '{{json .}}', id]),
+    ),
+  });
 }
 async function check(name, work) {
   await work();
@@ -204,6 +292,8 @@ try {
     '--rm',
     '--mount',
     `type=bind,source=${root}/secrets,target=/secrets`,
+    '--user',
+    '0:0',
     '--entrypoint',
     'sh',
     operator,
@@ -215,6 +305,8 @@ try {
     '--rm',
     '--mount',
     `type=bind,source=${root}/backups,target=/backups`,
+    '--user',
+    '0:0',
     '--entrypoint',
     'sh',
     operator,
@@ -224,11 +316,10 @@ try {
   for (const [i, project] of projects.entries()) {
     await writeFile(
       join(root, project + '.env'),
-      `GF_PROJECT=${project}\nGF_APP_IMAGE=${app}\nGF_DATABASE_IMAGE=${i === 0 && previousDatabaseImage ? previousDatabaseImage : databaseImage}\nGF_SECRETS_DIR=${root}/secrets\nGF_APP_PORT=${i ? 4282 : 4281}\nGF_BACKUP_ENABLED=false\nGF_TEST_BACKUPS_DIR=${root}/backups\nGF_DATA_DIR=${root}/unused\nGF_ORIGIN=http://localhost:${i ? 4282 : 4281}\nGF_DISPOSABLE=true\n`,
+      `GF_PROJECT=${project}\nGF_APP_IMAGE=${i === 0 && previousApp ? previousApp : app}\nGF_DATABASE_IMAGE=${i === 0 && previousDatabaseImage ? previousDatabaseImage : databaseImage}\nGF_SECRETS_DIR=${root}/secrets\nGF_APP_PORT=${i ? 4282 : 4281}\nGF_BACKUP_ENABLED=false\nGF_TEST_BACKUPS_DIR=${root}/backups\nGF_DATA_DIR=${root}/unused\nGF_ORIGIN=http://localhost:${i ? 4282 : 4281}\nGF_DISPOSABLE=true\nGF_DATABASE_MODE=initialize\n`,
     );
     if (i === 0) {
-      compose(project, ['up', '-d', 'db-m5']);
-      await wait(project);
+      await startFresh(project);
       compose(project, ['create', 'app-m5']);
       op(project, ['bootstrap']);
     }
@@ -242,7 +333,7 @@ try {
         op(source, ['legacy-seed'], true).split('\n').at(-1),
       );
       if (process.env.GF_M5_LEGACY_OPERATOR_IMAGE) {
-        const args = opArguments(source, ['backup']);
+        const args = opArguments(source, ['backup'], false, true);
         for (let i = args.length - 1; i > 0; i--)
           if (
             args[i].includes('target=/app/src,') ||
@@ -259,8 +350,7 @@ try {
           'Published operator 0.4.0 created and verified the schema-4 recovery set; no source overlays.',
         );
       }
-      compose(target, ['up', '-d', 'db-m5']);
-      await wait(target);
+      await startFresh(target);
       compose(target, ['create', 'app-m5']);
       op(target, ['bootstrap']);
       op(target, ['verify', '/backups/' + legacy.id]);
@@ -283,8 +373,7 @@ try {
   await check(
     'patched PostgreSQL bootstraps a fresh empty schema-5 installation',
     async () => {
-      compose(target, ['up', '-d', 'db-m5']);
-      await wait(target);
+      await startFresh(target);
       compose(target, ['create', 'app-m5']);
       op(target, ['bootstrap']);
       op(target, ['migrate']);
@@ -300,6 +389,18 @@ try {
   );
   op(source, ['migrate']);
   op(source, ['seed'], true);
+  await check(
+    'private original credentials are streamed to the hardened UID1000 operator',
+    async () => {
+      const result = op(source, ['validate']);
+      assert.ok(JSON.parse(result.split('\n').at(-1)).completed);
+    },
+  );
+
+  if (previousApp) {
+    await measureApp(source, previousApp);
+    compose(source, ['stop', 'app-m5']);
+  }
   if (previousDatabaseImage) {
     const secretProof = async () =>
       Object.fromEntries(
@@ -312,23 +413,181 @@ try {
           ]),
         ),
       );
+    async function restoreProbe(path) {
+      await startFresh(target);
+      compose(target, ['create', 'app-m5']);
+      op(target, ['bootstrap']);
+      op(target, ['verify', path]);
+      op(target, ['restore', path, '--fresh']);
+      op(target, ['validate']);
+      const vols = JSON.parse(
+        docker(['volume', 'inspect', target + '_postgres', target + '_images']),
+      );
+      for (const v of vols)
+        assert.equal(v.Labels['com.grocyflow.m5.disposable'], 'true');
+      compose(target, ['down', '--volumes']);
+    }
     const secretsBefore = await secretProof();
     const mount = () =>
       JSON.parse(
         docker(['inspect', compose(source, ['ps', '-q', 'db-m5'])]),
       )[0].Mounts.find((m) => m.Destination === '/var/lib/postgresql').Name;
     const volume = mount();
+    const coldVolume = source + '-cold-postgres',
+      coldNetwork = source + '-cold-network',
+      coldContainer = source + '-cold-db';
+    async function coldCopy() {
+      const started = performance.now();
+      compose(source, ['restart', 'db-m5']);
+      await wait(source);
+      op(source, ['image-verify'], true);
+      measurements.push({
+        image: previousDatabaseImage,
+        kind: 'old-db-restart',
+        startToHealthyMs: performance.now() - started,
+        stats: JSON.parse(
+          docker([
+            'stats',
+            '--no-stream',
+            '--format',
+            '{{json .}}',
+            compose(source, ['ps', '-q', 'db-m5']),
+          ]),
+        ),
+      });
+      compose(source, ['stop', 'db-m5']);
+      const stopped = JSON.parse(
+        docker(['inspect', compose(source, ['ps', '-a', '-q', 'db-m5'])]),
+      )[0];
+      assert.equal(stopped.State.Running, false);
+      assert.equal(stopped.State.ExitCode, 0);
+      assert.equal(
+        JSON.parse(docker(['volume', 'inspect', volume]))[0].Labels[
+          'com.grocyflow.m5.disposable'
+        ],
+        'true',
+      );
+      docker([
+        'volume',
+        'create',
+        '--label',
+        'com.grocyflow.m5.disposable=true',
+        '--label',
+        'com.docker.compose.project=' + source,
+        coldVolume,
+      ]);
+      docker([
+        'run',
+        '--rm',
+        '--network',
+        'none',
+        '--user',
+        '0:0',
+        '--mount',
+        'type=volume,source=' + volume + ',target=/from,readonly',
+        '--mount',
+        'type=volume,source=' + coldVolume + ',target=/to',
+        '--entrypoint',
+        'sh',
+        previousDatabaseImage,
+        '-ec',
+        'cp -a /from/. /to/',
+      ]);
+    }
+    async function proveColdRollback() {
+      docker([
+        'network',
+        'create',
+        '--internal',
+        '--label',
+        'com.grocyflow.m5.disposable=true',
+        '--label',
+        'com.docker.compose.project=' + source,
+        coldNetwork,
+      ]);
+      docker([
+        'run',
+        '-d',
+        '--name',
+        coldContainer,
+        '--label',
+        'com.grocyflow.m5.disposable=true',
+        '--label',
+        'com.docker.compose.project=' + source,
+        '--network',
+        coldNetwork,
+        '--network-alias',
+        'db-m5',
+        '--user',
+        '999:999',
+        '--security-opt',
+        'no-new-privileges',
+        '--memory',
+        '768m',
+        '--pids-limit',
+        '256',
+        '--shm-size',
+        '128m',
+        '--mount',
+        'type=volume,source=' + coldVolume + ',target=/var/lib/postgresql',
+        previousDatabaseImage,
+        'postgres',
+        '-c',
+        'max_connections=30',
+        '-c',
+        'shared_buffers=128MB',
+        '-c',
+        'fsync=on',
+        '-c',
+        'full_page_writes=on',
+        '-c',
+        'synchronous_commit=on',
+      ]);
+      let healthy = false;
+      for (let i = 0; i < 100; i++) {
+        const ready = spawnSync(
+          'docker',
+          [
+            'exec',
+            coldContainer,
+            'pg_isready',
+            '-U',
+            'postgres',
+            '-d',
+            'grocyflow',
+          ],
+          { stdio: 'ignore' },
+        );
+        if (ready.status === 0) {
+          healthy = true;
+          break;
+        }
+        await new Promise((r) => setTimeout(r, 200));
+      }
+      assert.ok(healthy, 'Cold-copy old image readiness');
+      const args = opArguments(source, ['image-verify'], true);
+      args[args.indexOf(source + '_database')] = coldNetwork;
+      docker(args, {
+        input: readFileSync(join(root, 'secrets/operator.json'), 'utf8'),
+      });
+      assert.equal(mount(), volume);
+      docker(['stop', coldContainer]);
+      docker(['rm', coldContainer]);
+    }
     const swap = async (image) => {
+      const started = performance.now();
       compose(source, ['stop', 'db-m5']);
       const path = join(root, source + '.env');
       const text = await readFile(path, 'utf8');
       assert.match(text, /\nGF_DATABASE_IMAGE=[^\n]+\n/);
       await writeFile(
         path,
-        text.replace(
-          /\nGF_DATABASE_IMAGE=[^\n]+\n/,
-          '\nGF_DATABASE_IMAGE=' + image + '\n',
-        ),
+        text
+          .replace('GF_DATABASE_MODE=initialize', 'GF_DATABASE_MODE=existing')
+          .replace(
+            /\nGF_DATABASE_IMAGE=[^\n]+\n/,
+            '\nGF_DATABASE_IMAGE=' + image + '\n',
+          ),
       );
       compose(source, ['up', '-d', '--no-deps', '--force-recreate', 'db-m5']);
       await wait(source);
@@ -342,14 +601,44 @@ try {
       op(source, ['validate']);
       op(source, ['image-verify'], true);
       assert.deepEqual(await secretProof(), secretsBefore);
+      measurements.push({
+        image,
+        startToHealthyMs: performance.now() - started,
+        stats: JSON.parse(
+          docker([
+            'stats',
+            '--no-stream',
+            '--format',
+            '{{json .}}',
+            compose(source, ['ps', '-q', 'db-m5']),
+          ]),
+        ),
+      });
     };
     await check(
       'controlled old-to-patched PG18 image switch retains populated PGDATA, every table, roles, secrets and epoch',
       async () => {
         const saved = JSON.parse(op(source, ['backup']).split('\n').at(-1));
         op(source, ['verify', saved.result]);
+        await restoreProbe(saved.result);
+        if (process.env.GF_M5_V051_OPERATOR_IMAGE) {
+          const args = opArguments(source, ['backup'], false, true);
+          for (let i = args.length - 1; i > 0; i--)
+            if (
+              args[i].includes('target=/app/src,') ||
+              args[i].includes('target=/app/tests,')
+            )
+              args.splice(i - 1, 2);
+          args[args.indexOf(operator)] = process.env.GF_M5_V051_OPERATOR_IMAGE;
+          const legacy = JSON.parse(docker(args).split('\n').at(-1));
+          await restoreProbe(legacy.result);
+        }
         op(source, ['image-checkpoint'], true);
+        await coldCopy();
         await swap(databaseImage);
+        const after = JSON.parse(op(source, ['backup']).split('\n').at(-1));
+        op(source, ['verify', after.result]);
+        await restoreProbe(after.result);
       },
     );
     await check(
@@ -362,13 +651,40 @@ try {
       },
     );
     await check(
-      'same PostgreSQL binary version permits controlled image rollback and forward without reinitializing data',
-      async () => {
-        await swap(previousDatabaseImage);
-        await swap(databaseImage);
-      },
+      'old image validates an isolated clean cold copy while original cluster stays on new image',
+      proveColdRollback,
     );
+    if (binaryVersion(previousDatabaseImage) === binaryVersion(databaseImage)) {
+      await check(
+        'same PostgreSQL binary version permits controlled image rollback and forward without reinitializing data',
+        async () => {
+          await swap(previousDatabaseImage);
+          await swap(databaseImage);
+        },
+      );
+    } else {
+      notRun.push(
+        'Same-binary rollback not applicable; minor downgrade forbidden. Use cold pre-switch copy.',
+      );
+    }
   }
+  if (previousApp) {
+    const envfile = join(root, source + '.env');
+    await writeFile(
+      envfile,
+      (await readFile(envfile, 'utf8')).replace(
+        'GF_APP_IMAGE=' + previousApp,
+        'GF_APP_IMAGE=' + app,
+      ),
+    );
+    compose(source, ['create', '--no-deps', '--force-recreate', 'app-m5']);
+  }
+  await measureApp(source, app);
+  await mkdir('test-results', { recursive: true });
+  await writeFile(
+    'test-results/v060-runtime-metrics.json',
+    JSON.stringify(measurements, null, 2),
+  );
   compose(source, ['start', 'app-m5']);
   await check(
     'exactly two services, private database/no DB port, app-only secrets and health',
@@ -469,8 +785,7 @@ try {
     async () => {
       const start = performance.now();
       restorationStart = start;
-      compose(target, ['up', '-d', 'db-m5']);
-      await wait(target);
+      await startFresh(target);
       compose(target, ['create', 'app-m5']);
       op(target, ['bootstrap']);
       rehearsal = JSON.parse(
@@ -591,8 +906,9 @@ try {
       const child = spawn(
         'docker',
         opArguments(target, ['hold', requestId], true),
-        { stdio: ['ignore', 'pipe', 'pipe'] },
+        { stdio: ['pipe', 'pipe', 'pipe'] },
       );
+      child.stdin.end(await readFile(join(root, 'secrets/operator.json')));
       const exited = new Promise((ok, fail) => {
         child.once('exit', (code) =>
           code === 0 ? ok(code) : fail(Error('Lock fixture failed')),
@@ -660,6 +976,7 @@ try {
     JSON.stringify(
       {
         checks,
+        notRun,
         environment:
           'Disposable PG18 Docker named volumes on local Docker host; not TIMBERHOME representative storage',
         restore: rehearsal,
@@ -742,6 +1059,8 @@ try {
         '--rm',
         '--mount',
         `type=bind,source=${root},target=/fixture`,
+        '--user',
+        '0:0',
         '--entrypoint',
         'sh',
         operator,

@@ -15,24 +15,32 @@ COPY vite.config.ts tsconfig.json ./
 RUN npm run check && npm run build && npm prune --omit=dev --ignore-scripts --no-audit --no-fund
 
 FROM node:24-bookworm-slim@sha256:115c0283a4266dd3efe6c0cd3841738842d8fd66fb8b4fd2eebbaee2ff7d27b8 AS operator-node
-FROM postgres:18@sha256:64c8b0d31e4ab6ea665e8426ea406a94bf52de3c05b3a4a8bf713704eefa9328 AS postgres-upstream
-FROM postgres-upstream AS pg-tools
-# App/operator need only client tools, never the upstream root entrypoint/gosu.
-RUN apt-get update && apt-get upgrade -y \
-    && apt-get install -y --no-install-recommends passwd login.defs \
+FROM debian:13.8-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0 AS pg-tools
+# renovate: datasource=deb depName=postgresql-client-18
+ARG PG_CLIENT_VERSION=18.7-1.pgdg13+5
+# renovate: datasource=deb depName=libpq5
+ARG LIBPQ_VERSION=18.7-1.pgdg13+2
+# renovate: datasource=deb depName=postgresql-client-common
+ARG PG_COMMON_VERSION=297.pgdg13+1
+COPY docker/ACCC4CF8.asc /usr/share/keyrings/postgresql.asc
+RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates \
+    && echo 'deb [signed-by=/usr/share/keyrings/postgresql.asc] https://apt.postgresql.org/pub/repos/apt trixie-pgdg main' > /etc/apt/sources.list.d/pgdg.list \
+    && apt-get update \
+    && apt-get install -y --no-install-recommends ca-certificates libstdc++6 libatomic1 passwd login.defs libpq5="$LIBPQ_VERSION" postgresql-client-common="$PG_COMMON_VERSION" postgresql-client-18="$PG_CLIENT_VERSION" \
     && dpkg --compare-versions "$(dpkg-query -W -f='${Version}' passwd)" ge '1:4.17.5-0+deb13u1' \
     && dpkg --compare-versions "$(dpkg-query -W -f='${Version}' login.defs)" ge '1:4.17.5-0+deb13u1' \
+    && ! dpkg-query -W postgresql-18 \
+    && find /usr/lib/postgresql/18/bin -maxdepth 1 -type f ! -name pg_dump ! -name pg_restore ! -name psql -delete \
+    && find /usr/bin -maxdepth 1 -type l -lname '*postgresql-common/pg_wrapper' ! -name pg_dump ! -name pg_restore ! -name psql -delete \
     && rm -rf /var/lib/apt/lists/* \
-    && rm -f /usr/local/bin/gosu /usr/local/bin/docker-entrypoint.sh /usr/local/bin/docker-enforce-initdb.sh /usr/local/bin/docker-ensure-initdb.sh
-FROM pg-tools AS database
-# Run upstream initialization directly as postgres: no privilege-switch helper needed.
-COPY --from=postgres-upstream /usr/local/bin/docker-entrypoint.sh /usr/local/bin/docker-entrypoint.sh
-RUN chown -R postgres:postgres /var/lib/postgresql /var/run/postgresql
-USER postgres
-ENTRYPOINT ["docker-entrypoint.sh"]
-CMD ["postgres"]
-FROM pg-tools AS operator
+    && rm -f /usr/bin/su /usr/sbin/runuser /usr/bin/setpriv
 COPY --from=operator-node /usr/local/bin/node /usr/local/bin/node
+RUN groupadd -g 1000 node && useradd -u 1000 -g node node \
+    && mkdir -p /data/images && chown node:node /data/images && chmod 700 /data/images \
+    && rm -f /usr/bin/newgrp /usr/bin/sg /usr/bin/chfn /usr/bin/chsh \
+    && find /usr/bin /usr/sbin -type f -perm /6000 -delete
+ENV PATH="/usr/lib/postgresql/18/bin:${PATH}"
+FROM pg-tools AS operator
 WORKDIR /app
 COPY --from=dependencies /app/node_modules ./node_modules
 COPY package.json ./
@@ -44,11 +52,10 @@ COPY src/lib/server/database ./src/lib/server/database
 COPY src/lib/backup-schedule.ts ./src/lib/backup-schedule.ts
 COPY src/lib/backup-window.ts ./src/lib/backup-window.ts
 COPY src/lib/household-day.ts ./src/lib/household-day.ts
+USER node
 ENTRYPOINT ["node", "ops/operator.mts"]
 
 FROM pg-tools AS runtime
-COPY --from=operator-node /usr/local/bin/node /usr/local/bin/node
-RUN groupadd -g 1000 node && useradd -u 1000 -g node node
 ENTRYPOINT []
 RUN rm -rf /usr/local/lib/node_modules/npm /usr/local/bin/npm /usr/local/bin/npx /opt/yarn-* /usr/local/bin/yarn /usr/local/bin/yarnpkg
 RUN mkdir -p /data/images && chown node:node /data/images && chmod 700 /data/images

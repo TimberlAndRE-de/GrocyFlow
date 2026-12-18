@@ -1,5 +1,12 @@
 # GrocyFlow Standalone
 
+Unveröffentlichte Infrastrukturarbeit für 0.6.0:
+[Implementierungsbericht](docs/v0.6.0-review.md),
+[Container-ADR](docs/adr-container-maintenance.md) und
+[vorbereitetes Upgrade-Runbook](docs/deployment-v0.6.0.md).
+Technische und produktive Abnahme stehen noch aus; die folgenden veröffentlichten
+0.5.1-Referenzen bleiben bis zur gesonderten Freigabe maßgeblich.
+
 Current release: [v0.5.1 report](docs/v0.5.1-review.md) and
 [schema-5 update/acceptance guide](docs/deployment-v0.5.1.md).
 The owner authorizes v0.5.1 publication; production deployment remains separate.

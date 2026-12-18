@@ -1,0 +1,86 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "extends": [
+    "config:recommended",
+    "docker:pinDigests",
+    "helpers:pinGitHubActionDigests"
+  ],
+  "baseBranchPatterns": ["develop"],
+  "enabledManagers": ["dockerfile", "npm", "github-actions", "custom.regex"],
+  "automerge": false,
+  "platformAutomerge": false,
+  "dependencyDashboard": {
+    "enabled": true
+  },
+  "prConcurrentLimit": 5,
+  "ignorePaths": [
+    "docs/**",
+    "tests/**",
+    "scripts/release-v04*",
+    "scripts/release-v05*",
+    ".github/workflows/release-v0.4*",
+    ".github/workflows/release-v0.5*",
+    ".github/workflows/publish-test-image.yml",
+    ".cache/**",
+    "node_modules/**",
+    "test-results/**",
+    "build/**",
+    "build-rc3/**",
+    ".svelte-kit/**"
+  ],
+  "customManagers": [
+    {
+      "customType": "regex",
+      "managerFilePatterns": ["/^Dockerfile$/"],
+      "matchStrings": [
+        "# renovate: datasource=deb depName=(?<depName>[^\\s]+)\\s+ARG (?:PG_CLIENT|LIBPQ|PG_COMMON)_VERSION=(?<currentValue>[^\\s]+)"
+      ],
+      "datasourceTemplate": "deb",
+      "versioningTemplate": "deb",
+      "registryUrlTemplate": "https://apt.postgresql.org/pub/repos/apt?suite=trixie-pgdg&components=main&binaryArch=amd64"
+    },
+    {
+      "customType": "regex",
+      "managerFilePatterns": ["/^docker/images\\.json$/"],
+      "matchStrings": [
+        "\"database\": \"(?<depName>postgres):(?<currentValue>18-trixie)@(?<currentDigest>sha256:[a-f0-9]{64})"
+      ],
+      "datasourceTemplate": "docker"
+    }
+  ],
+  "packageRules": [
+    {
+      "matchManagers": ["dockerfile"],
+      "pinDigests": true
+    },
+    {
+      "matchDatasources": ["docker"],
+      "matchPackageNames": ["postgres"],
+      "allowedVersions": "/^18-trixie$/"
+    },
+    {
+      "matchDatasources": ["docker"],
+      "matchPackageNames": ["node"],
+      "allowedVersions": "/^24-bookworm-slim$/"
+    },
+    {
+      "matchDatasources": ["docker"],
+      "matchPackageNames": ["debian"],
+      "allowedVersions": "/^13\\.\\d+-slim$/"
+    },
+    {
+      "matchManagers": ["npm"],
+      "rangeStrategy": "bump"
+    },
+    {
+      "matchUpdateTypes": ["major"],
+      "dependencyDashboardApproval": true
+    },
+    {
+      "matchDatasources": ["deb"],
+      "matchPackageNames": ["postgresql-client-18", "libpq5"],
+      "allowedVersions": "/^18\\./",
+      "groupName": "PostgreSQL 18 clients"
+    }
+  ]
+}

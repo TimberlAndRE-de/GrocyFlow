@@ -1,5 +1,10 @@
 # Security
 
+Für die unveröffentlichte Version 0.6.0 gilt zusätzlich die
+[unabhängige Container-Wartung](container-maintenance.md) mit täglichen
+Inventar- und wöchentlichen offiziellen PostgreSQL-Kandidatenscans. Die bisherigen
+Gates bleiben erhalten; ein aufgelöster Kandidat ist noch keine Security-Freigabe.
+
 The owner approved preparing `0.5.1-postgres` for CVE-2026-150246, superseding
 the earlier unchanged-0.4.0 database-image boundary. All three finished images
 must have official passwd/login.defs >=1:4.17.5-0+deb13u1 and pass the existing

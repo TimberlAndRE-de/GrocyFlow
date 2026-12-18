@@ -518,3 +518,14 @@ Standalone-PostgreSQL gebuchte Änderungen automatisch.
   verifizierter Vorher-/Nachher-Sicherungspunkt, keine unerklärten Mengenänderungen,
   unveränderte Secrets, Healthchecks, physischer Haushaltsabgleich und dokumentierte
   Freigabe. Keine privaten Bestandsdaten in öffentliche Abnahmeprotokolle aufnehmen.
+
+## Vorbereitung auf 0.6.0
+
+Das [0.6.0-Runbook](deployment-v0.6.0.md) ergänzt den unabhängigen DB-Imagewechsel,
+Startschutz und Rollback-Grenzen. Der neue Operator startet standardmäßig als
+UID 1000. Root-eigene unveränderte Admin-/Restore-Secrets werden über
+`ops/operator-stdin.mjs` in eine private Container-tmpfs-Datei übergeben; keine
+Aufweichung der Originalrechte. Bestehende Backup-/Restore-Verträge, expliziter
+Bootstrap und Epoch-Fencing bleiben erhalten. Die historischen Befehle oben
+beziehen sich auf ihre jeweiligen Release-Images. Kein 0.6.0-Produktivwechsel
+ohne separate technische und produktive Freigabe.
