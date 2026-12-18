@@ -86,6 +86,13 @@ function opArguments(project, args, worker = false, legacy = false) {
     project + '_database',
     ...(legacy
       ? [
+          '--user',
+          '1000:1000',
+          '--read-only',
+          '--cap-drop',
+          'ALL',
+          '--security-opt',
+          'no-new-privileges',
           '--mount',
           `type=bind,source=${root}/secrets/${secret}.json,target=/run/secrets/operator.json,readonly`,
         ]

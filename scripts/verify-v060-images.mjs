@@ -83,7 +83,7 @@ export async function verifyImages(
             image,
             imageId: info.Id,
             repositoryDigests: info.RepoDigests,
-            uncompressedBytes: info.Size,
+            engineReportedBytes: info.Size,
             platform: info.Os + '/' + info.Architecture,
             packages,
             postgres: run(image, 'postgres', ['--version'], user),
@@ -183,7 +183,7 @@ export async function verifyImages(
       clients,
       os,
       packages,
-      uncompressedBytes: info.Size,
+      engineReportedBytes: info.Size,
       compressedBytes,
       buildManifestDigest:
         index < 2

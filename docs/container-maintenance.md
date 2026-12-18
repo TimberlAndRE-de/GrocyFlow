@@ -3,8 +3,9 @@
 ## Inventare und freigegebene Digests
 
 `docker/images.json` führt den offiziellen DB-Kandidaten und die unveränderten
-v0.5.1-Referenzen für Upgrade-Tests. `candidateStatus: unverified` ist ausdrücklich
-keine Freigabe. Der am 18.12.2026 beobachtete AMD64-Digest ist
+v0.5.1-Referenzen für Upgrade-Tests. `candidateStatus: rejected-security` sperrt
+die technische Abnahme; der Owner behält den offiziellen Pfad bei und wartet auf
+einen korrigierten offiziellen Digest. Der am 18.12.2026 beobachtete AMD64-Digest ist
 `sha256:7b85bf2b98fb1381966cd4ac59b82ac3a23280a76550c77be7e446a20a816394`;
 der damalige Multiarch-Index lautet
 `sha256:768da55bc59463b98ff61568830df30af8bd092a37cd58b96de65ce3ceb8b2a1`.
@@ -122,8 +123,11 @@ node scripts/security-v060.mjs candidates "$GF_M5_APP_IMAGE" "$GF_M5_OPERATOR_IM
 ```
 
 Für lokale Kandidaten ist die komprimierte Registry-Größe noch nicht vorhanden.
-`verify-v060-images.mjs` erfasst die entpackte Größe; nach späterer Publikation
-misst `measure-v060-images.mjs` alte/neue unveränderliche Registry-Manifeste.
+`verify-v060-images.mjs` erfasst den rohen Docker-Inspect-Speicherwert ohne
+Kompressionsannahme. `measure-v060-images.mjs` misst `SizeRootFs` an gestoppten,
+markierten Messcontainern und liest die komprimierten Größen veröffentlichter
+Registry-Manifeste. Unveröffentlichte Kandidaten erhalten keinen erfundenen
+Registry-Kompressionswert.
 M5 erfasst App-/DB-Start bis Health und Docker-RSS/CPU-Snapshots, zusätzlich zu
 den bestehenden Restore- und Scanner-Performanceberichten. Das sind isolierte
 Testmessungen, keine NAS-/Smartphone-Abnahme.
