@@ -3,10 +3,39 @@ import {
   officialReference,
   serverVersion,
 } from '../scripts/verify-v060-images.mjs';
-import { compareProof, type Proof } from '../ops/cluster-proof.mts';
+import {
+  compareProof,
+  validateDatabaseCollation,
+  type Proof,
+} from '../ops/cluster-proof.mts';
 import { verifiedReferences } from '../scripts/release-v060-evidence.mjs';
 import { guard } from '../scripts/release-v060-guard.mjs';
 describe('PG18 infrastructure acceptance boundaries', () => {
+  it('distinguishes untracked initdb system templates from real database collation mismatches', () => {
+    expect(() =>
+      validateDatabaseCollation({
+        datname: 'template0',
+        datcollversion: null,
+        actual: '2.41',
+      }),
+    ).not.toThrow();
+    expect(() =>
+      validateDatabaseCollation({
+        datname: 'grocyflow',
+        datcollversion: '2.41',
+        actual: '2.41',
+      }),
+    ).not.toThrow();
+    for (const db of [
+      { datname: 'grocyflow', datcollversion: '2.40', actual: '2.41' },
+      { datname: 'grocyflow', datcollversion: null, actual: '2.41' },
+      { datname: 'template1', datcollversion: '2.40', actual: '2.41' },
+      { datname: 'template1', datcollversion: null, actual: '2.41' },
+      { datname: 'postgres', datcollversion: null, actual: '2.41' },
+      { datname: 'template0', datcollversion: '2.40', actual: '2.41' },
+    ])
+      expect(() => validateDatabaseCollation(db)).toThrow();
+  });
   it('publishes exactly two owned artifacts and rejects a private database release tag', () => {
     const row = (tag: string) =>
       `ghcr.io/timberlandre-de/grocyflow:${tag} ghcr.io/timberlandre-de/grocyflow@sha256:${'b'.repeat(64)}`;

@@ -10,6 +10,20 @@ const hash = (value: string) =>
   createHash('sha256').update(value).digest('hex');
 const identifier = (value: string) => '"' + value.replaceAll('"', '""') + '"';
 export type Proof = Awaited<ReturnType<typeof clusterProof>>;
+export function validateDatabaseCollation(db: {
+  datname: string;
+  datcollversion: string | null;
+  actual: string | null;
+}) {
+  // initdb deliberately clears template0's recorded version. Keep both null
+  // and actual version in the before/after proof; all other DBs stay strict.
+  if (db.datcollversion === null && db.datname === 'template0') return;
+  assert.equal(
+    db.datcollversion,
+    db.actual,
+    'Database collation mismatch: ' + db.datname,
+  );
+}
 export async function clusterProof(c: Config, imagesRoot: string) {
   const admin = new pg.Client(connection(c, 'admin'));
   await admin.connect();
@@ -69,8 +83,7 @@ export async function clusterProof(c: Config, imagesRoot: string) {
         'SELECT datname,datdba,encoding,datlocprovider,datcollate,datctype,datlocale,datcollversion,datacl::text,pg_database_collation_actual_version(oid) AS actual FROM pg_database ORDER BY datname',
       )
     ).rows;
-    for (const db of databases)
-      assert.equal(db.datcollversion, db.actual, 'Database collation mismatch');
+    for (const db of databases) validateDatabaseCollation(db);
     const contents: Record<string, unknown> = {};
     for (const db of databases.filter((d) => d.datname !== 'template0')) {
       const client = new pg.Client({

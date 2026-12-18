@@ -23,6 +23,15 @@ const previousDatabaseImage = process.env.GF_M5_PREVIOUS_DATABASE_IMAGE;
 const previousApp = process.env.GF_M5_PREVIOUS_APP_IMAGE;
 const measurements = [];
 const notRun = [];
+async function recordMeasurement(value) {
+  measurements.push(value);
+  await mkdir('test-results', { recursive: true });
+  await writeFile(
+    'test-results/v060-runtime-metrics.json',
+    JSON.stringify(measurements, null, 2),
+  );
+}
+
 const binaryVersion = (image) =>
   docker([
     'run',
@@ -206,7 +215,7 @@ async function measureApp(project, image) {
   assert.ok(ready, 'App health for performance baseline');
   const elapsed = performance.now() - started;
   const id = compose(project, ['ps', '-q', 'app-m5']);
-  measurements.push({
+  await recordMeasurement({
     image,
     kind: 'app-start',
     startToHealthyMs: elapsed,
@@ -449,7 +458,7 @@ try {
       await wait(source);
       const healthyMs = performance.now() - started;
       op(source, ['image-verify'], true);
-      measurements.push({
+      await recordMeasurement({
         image: previousDatabaseImage,
         kind: 'old-db-restart',
         startToHealthyMs: healthyMs,
@@ -610,7 +619,7 @@ try {
       op(source, ['validate']);
       op(source, ['image-verify'], true);
       assert.deepEqual(await secretProof(), secretsBefore);
-      measurements.push({
+      await recordMeasurement({
         image,
         startToHealthyMs: healthyMs,
         stats: JSON.parse(

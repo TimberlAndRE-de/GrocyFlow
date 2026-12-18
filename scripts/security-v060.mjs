@@ -105,5 +105,13 @@ for (const [i, image] of images.entries()) {
     );
   }
 }
+// First scan can download/update the vulnerability DB. Capture its final
+// UpdatedAt/NextUpdate/DownloadedAt, rather than only the binary version.
+const finalScanner = spawnSync('trivy', ['--version'], { encoding: 'utf8' });
+await writeFile(
+  'test-results/security/scanner-version.txt',
+  finalScanner.stdout || finalScanner.stderr || 'Scanner unavailable',
+);
+if (finalScanner.status !== 0) failed = true;
 if (failed)
   throw Error('Security scan/infrastructure failure; no deployment permitted');
