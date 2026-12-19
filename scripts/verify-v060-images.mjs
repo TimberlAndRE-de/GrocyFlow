@@ -178,7 +178,9 @@ export async function verifyImages(
       repositoryDigests: info.RepoDigests,
       resolvedReference:
         index === 2
-          ? info.RepoDigests?.find((ref) => ref.startsWith('postgres@sha256:'))
+          ? info.RepoDigests?.find((/** @type {string} */ ref) =>
+              ref.startsWith('postgres@sha256:'),
+            )
           : null,
       platform: 'linux/amd64',
       user,
