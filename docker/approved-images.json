@@ -1,0 +1,8 @@
+{
+  "release": "0.6.0",
+  "images": [
+    "ghcr.io/timberlandre-de/grocyflow:0.6.0",
+    "ghcr.io/timberlandre-de/grocyflow:0.6.0-operator",
+    "postgres:18-trixie"
+  ]
+}

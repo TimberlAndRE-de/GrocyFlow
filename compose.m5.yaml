@@ -2,7 +2,7 @@ name: ${GF_PROJECT:-grocyflow}
 services:
   app-m5:
     labels: { com.grocyflow.m5.disposable: '${GF_DISPOSABLE:-false}' }
-    image: ${GF_APP_IMAGE:-ghcr.io/timberlandre-de/grocyflow:0.4.0}
+    image: ${GF_APP_IMAGE:?Set a verified app digest}
     pull_policy: missing
     platform: linux/amd64
     restart: 'no'
@@ -59,7 +59,7 @@ services:
       driver: json-file
       options: { max-size: '5m', max-file: '3' }
     labels: { com.grocyflow.m5.disposable: '${GF_DISPOSABLE:-false}' }
-    image: ${GF_DATABASE_IMAGE:-ghcr.io/timberlandre-de/grocyflow:0.4.0-postgres}
+    image: ${GF_DATABASE_IMAGE:-postgres:18-trixie}
     pull_policy: missing
     user: '999:999'
     platform: linux/amd64
@@ -70,12 +70,16 @@ services:
     stop_grace_period: 60s
     security_opt: [no-new-privileges:true]
     environment:
+      GF_DATABASE_MODE: ${GF_DATABASE_MODE:-existing}
+      GF_DATABASE_MIN_MINOR: ${GF_DATABASE_MIN_MINOR:-7}
+      PGDATA: /var/lib/postgresql/18/docker
       POSTGRES_DB: grocyflow
       POSTGRES_PASSWORD_FILE: /run/secrets/postgres-password
       POSTGRES_INITDB_ARGS: --auth-host=scram-sha-256
     secrets:
       - source: postgres
         target: postgres-password
+    entrypoint: [sh, /opt/grocyflow/db-entrypoint.sh]
     command:
       [
         postgres,
@@ -91,6 +95,7 @@ services:
         synchronous_commit=on,
       ]
     volumes:
+      - ./ops/db-entrypoint.sh:/opt/grocyflow/db-entrypoint.sh:ro
       - ${GF_DATA_DIR:-/volume1/docker/grocyflow}/postgres:/var/lib/postgresql
     networks: [database]
     healthcheck:

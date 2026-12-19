@@ -1,6 +1,6 @@
 import { spawnSync } from 'node:child_process';
 const image = process.argv[2];
-if (!image || !/^[a-z0-9./:_-]+$/.test(image))
+if (!image || !/^[a-z0-9./:@_-]+$/.test(image))
   throw new Error('Image-Name fehlt oder ist ungültig.');
 const script = `
 import assert from 'node:assert/strict';
