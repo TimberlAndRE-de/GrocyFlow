@@ -241,6 +241,7 @@ mit Datenabgleich treffen. Kein automatischer Restore, kein `pg_resetwal`, kein
 Löschen von PG_VERSION/Locks, keine Wiederholung alter Commands. Ein logischer
 Restore erfolgt ausschließlich nach DR-Vertrag mit Epoch-Fencing und Ack.
 
-Nach späterer produktiver Abnahme den tatsächlich freigegebenen Digest in
-`docker/approved-images.json` übernehmen lassen. Bewegliche Tags bleiben nur
-Update-Indikatoren; [Wartungsablauf und Dockhand-Prüfung](container-maintenance.md).
+Den tatsächlich eingesetzten DB-Digest im privaten Upgrade-Protokoll festhalten.
+`GF_DATABASE_IMAGE=postgres:18-trixie` bleibt danach absichtlich beweglich für
+Dockhand. Pull und Recreate bleiben manuelle Owner-Aktionen;
+[Wartungsablauf](container-maintenance.md).
