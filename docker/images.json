@@ -1,0 +1,10 @@
+{
+  "database": "postgres:18-trixie",
+  "previousDatabase": "ghcr.io/timberlandre-de/grocyflow:0.5.1-postgres@sha256:fcd9e38d3927c0590af598f89ab50c77f5554fc8b1f99d8d446025d379025e04",
+  "previousApp": "ghcr.io/timberlandre-de/grocyflow:0.5.1@sha256:b0facf90531ceed34d4ddc27933cb4a04271f675b0e651de6cc3f5e49bd22afd",
+  "previousOperator": "ghcr.io/timberlandre-de/grocyflow:0.5.1-operator@sha256:c0560d26fdd518ab9592141d6309361bb00fab468867057d73eef027a0501195",
+  "ownerDecision": "2026-12-19: official moving PG18 Trixie tag approved; prior functional and recovery evidence accepted; regular CI and release authorized.",
+  "minimumServerVersion": 180007,
+  "databasePolicy": "official-moving-tag",
+  "securityPolicy": "informational-upstream; blocking-owned-app-and-operator"
+}

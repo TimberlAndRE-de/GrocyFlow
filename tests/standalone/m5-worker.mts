@@ -1,3 +1,4 @@
+import { clusterProof, compareProof } from '../../ops/cluster-proof.mts';
 import assert from 'node:assert/strict';
 import {
   readFile,
@@ -36,7 +37,9 @@ import { backupAbort } from '../../ops/shared.mts';
 import { BackupStartRejected } from '../../src/lib/backup-window.ts';
 if (process.env.GF_PG_DISPOSABLE !== '1')
   throw Error('Disposable fixture only');
-const c = await readConfig('/run/secrets/operator.json'),
+const c = await readConfig(
+    process.env.GF_OPERATOR_CONFIG_FILE || '/run/secrets/operator.json',
+  ),
   database = new Database(
     `postgres://gf_app:${c.runtimePassword}@db-m5/grocyflow`,
     4,
@@ -73,37 +76,9 @@ async function fingerprints() {
 }
 const action = process.argv[2];
 async function imageState() {
-  return {
-    tables: await fingerprints(),
-    epoch: (await admin.query('SELECT * FROM gf.command_epoch ORDER BY epoch'))
-      .rows,
-    cluster: (
-      await admin.query(
-        "SELECT system_identifier::text,current_setting('data_directory') AS data_directory,current_setting('server_version_num') AS version FROM pg_control_system()",
-      )
-    ).rows,
-    collation: (
-      await admin.query(
-        'SELECT datcollversion,pg_database_collation_actual_version(oid) AS actual FROM pg_database WHERE datname=current_database()',
-      )
-    ).rows,
-    roles: (
-      await admin.query(
-        "SELECT rolname,encode(sha256(convert_to(to_jsonb(r)::text,'UTF8')),'hex') AS fingerprint FROM pg_authid r ORDER BY rolname",
-      )
-    ).rows,
-    memberships: (
-      await admin.query(
-        'SELECT roleid,member,grantor,admin_option,inherit_option,set_option FROM pg_auth_members ORDER BY roleid,member,grantor',
-      )
-    ).rows,
-    permissions: (
-      await admin.query(
-        "SELECT relname,relowner,relacl::text FROM pg_class WHERE relnamespace='gf'::regnamespace ORDER BY relname",
-      )
-    ).rows,
-  };
+  return clusterProof(c, '/images');
 }
+
 try {
   if (action === 'image-checkpoint') {
     await writeFile(
@@ -117,10 +92,8 @@ try {
       await readFile('/backups/image-switch-proof.json', 'utf8'),
     );
     const current = await imageState();
-    assert.deepEqual(JSON.parse(JSON.stringify(current)), proof);
+    compareProof(proof, JSON.parse(JSON.stringify(current)));
     assert.equal(await database.ready(), true);
-    const collation = current.collation[0];
-    assert.equal(collation.datcollversion, collation.actual);
     const runtime = new pg.Client({ connectionString: url(c, 'runtime') });
     await runtime.connect();
     try {

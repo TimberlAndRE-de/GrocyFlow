@@ -1,5 +1,12 @@
 # Security
 
+Für Version 0.6.0 gilt die Owner-Entscheidung vom 19.12.2026 und die
+[unabhängige Container-Wartung](container-maintenance.md) mit täglichen
+Inventar- und wöchentlichen offiziellen PostgreSQL-Kandidatenscans. Die bisherigen
+Gates für eigene App-/Operator-Images bleiben erhalten. Scans des offiziellen
+`postgres:18-trixie` sind Information und Überwachung, kein pauschales Release-Gate.
+Die folgenden v0.5.1-Regeln dokumentieren den historischen eigenen DB-Release.
+
 The owner approved preparing `0.5.1-postgres` for CVE-2026-150246, superseding
 the earlier unchanged-0.4.0 database-image boundary. All three finished images
 must have official passwd/login.defs >=1:4.17.5-0+deb13u1 and pass the existing

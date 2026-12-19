@@ -1,0 +1,182 @@
+name: Release v0.6.0
+on:
+  push:
+    tags: [v0.6.0]
+permissions:
+  contents: read
+concurrency:
+  group: release-v0.6.0
+  cancel-in-progress: false
+env:
+  IMAGE: ghcr.io/timberlandre-de/grocyflow
+jobs:
+  candidate:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with: { node-version: 24 }
+      - run: node scripts/release-v060-guard.mjs source
+        env: { GH_TOKEN: '${{ github.token }}' }
+      - run: npm ci
+      - uses: docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f # v3
+      - name: Resolve independently maintained database candidate
+        run: |
+          node --input-type=module -e 'import fs from "node:fs";const x=JSON.parse(fs.readFileSync("docker/images.json"));fs.appendFileSync(process.env.GITHUB_ENV,"GF_DATABASE_IMAGE="+x.database+"\nGF_PREVIOUS_DATABASE_IMAGE="+x.previousDatabase+"\n");'
+          docker pull --platform linux/amd64 "$(node -p "JSON.parse(require('fs').readFileSync('docker/images.json')).database")"
+          docker pull --platform linux/amd64 "$(node -p "JSON.parse(require('fs').readFileSync('docker/images.json')).previousDatabase")"
+      - name: Build exact AMD64 app and operator candidates
+        run: |
+          docker build --platform linux/amd64 --build-arg GF_BUILD_COMMIT="$GITHUB_SHA" --label org.opencontainers.image.source=https://github.com/TimberlAndRE-de/GrocyFlow --label org.opencontainers.image.revision="$GITHUB_SHA" --label org.opencontainers.image.version=0.6.0 -t "$IMAGE:0.6.0" .
+          docker build --platform linux/amd64 --target operator --label org.opencontainers.image.source=https://github.com/TimberlAndRE-de/GrocyFlow --label org.opencontainers.image.revision="$GITHUB_SHA" --label org.opencontainers.image.version=0.6.0 -t "$IMAGE:0.6.0-operator" .
+      - name: Verify finished image package versions, platform and source
+        run: node scripts/verify-v060-images.mjs "$IMAGE:0.6.0" "$IMAGE:0.6.0-operator" "$GF_DATABASE_IMAGE"
+        env: { GF_EXPECT_BUILD_COMMIT: '${{ github.sha }}' }
+      - run: npm run test:m5
+        env:
+          GF_M5_APP_IMAGE: ghcr.io/timberlandre-de/grocyflow:0.6.0
+          GF_M5_DATABASE_IMAGE: '${{ env.GF_DATABASE_IMAGE }}'
+          GF_M5_OPERATOR_IMAGE: ghcr.io/timberlandre-de/grocyflow:0.6.0-operator
+          GF_M5_PREVIOUS_DATABASE_IMAGE: ghcr.io/timberlandre-de/grocyflow:0.5.1-postgres@sha256:fcd9e38d3927c0590af598f89ab50c77f5554fc8b1f99d8d446025d379025e04
+          GF_M5_V051_OPERATOR_IMAGE: ghcr.io/timberlandre-de/grocyflow:0.5.1-operator@sha256:c0560d26fdd518ab9592141d6309361bb00fab468867057d73eef027a0501195
+          GF_M5_PREVIOUS_APP_IMAGE: ghcr.io/timberlandre-de/grocyflow:0.5.1@sha256:b0facf90531ceed34d4ddc27933cb4a04271f675b0e651de6cc3f5e49bd22afd
+          GF_EXPECT_BUILD_COMMIT: '${{ github.sha }}'
+          GF_M5_LEGACY_OPERATOR_IMAGE: ghcr.io/timberlandre-de/grocyflow:0.4.0-operator@sha256:ad5eb2623bbbfccb4bc36abe2959b50c540c019cb551f4a7e9643792a5a3bf0d
+      - run: node scripts/container-smoke.mjs "$IMAGE:0.6.0"
+      - uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          {
+            image-ref: 'ghcr.io/timberlandre-de/grocyflow:0.6.0',
+            version: v0.77.0,
+            severity: 'HIGH,CRITICAL',
+            exit-code: '1',
+            ignore-unfixed: true,
+          }
+      - uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          image-ref: ghcr.io/timberlandre-de/grocyflow:0.6.0-operator
+          version: v0.77.0
+          severity: HIGH,CRITICAL
+          exit-code: '1'
+          ignore-unfixed: true
+      - uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        continue-on-error: true
+        with:
+          image-ref: '${{ env.GF_DATABASE_IMAGE }}'
+          version: v0.77.0
+          severity: HIGH,CRITICAL
+          exit-code: '0'
+          ignore-unfixed: true
+      - run: node scripts/test-v060-containers.mjs
+      - run: node scripts/security-v060.mjs candidates "$IMAGE:0.6.0" "$IMAGE:0.6.0-operator" "$GF_DATABASE_IMAGE"
+      - name: Export scanned images
+        run: |
+          docker save -o "$RUNNER_TEMP/release.tar" "$IMAGE:0.6.0" "$IMAGE:0.6.0-operator"
+          cd "$RUNNER_TEMP"
+          sha256sum release.tar > release.tar.sha256
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        with:
+          name: v0.6.0-scanned-candidates
+          path: |
+            ${{ runner.temp }}/release.tar
+            ${{ runner.temp }}/release.tar.sha256
+          compression-level: 0
+          retention-days: 7
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        if: always()
+        with:
+          name: v060-candidate-evidence
+          path: |
+            test-results/v060-*.json
+            test-results/security
+            test-results/standalone-m5-restore.json
+  publish:
+    needs: candidate
+    runs-on: ubuntu-latest
+    environment: release-v0.6.0
+    permissions:
+      contents: write
+      packages: write
+      actions: read
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with: { node-version: 24 }
+      - uses: actions/download-artifact@018cc2cf5baa6db3ef3c5f8a56943fffe632ef53 # v6
+        with:
+          {
+            name: v0.6.0-scanned-candidates,
+            path: '${{ runner.temp }}/candidate',
+          }
+      - name: Load exact scanned artifacts and recheck source gate
+        run: |
+          cd "$RUNNER_TEMP/candidate"
+          sha256sum -c release.tar.sha256
+          docker load -i release.tar
+          cd "$GITHUB_WORKSPACE"
+          node scripts/release-v060-guard.mjs source
+          node scripts/release-v060-guard.mjs unused
+        env: { GH_TOKEN: '${{ github.token }}' }
+      - uses: docker/login-action@c94ce9fb468520275223c153574b00df6fe4bcc9 # v3
+        with:
+          {
+            registry: ghcr.io,
+            username: '${{ github.actor }}',
+            password: '${{ github.token }}',
+          }
+      - name: Publish immutable tags and verify fresh anonymous pulls
+        run: |
+          set -euo pipefail
+          : > "$RUNNER_TEMP/digests.txt"
+          for tag in 0.6.0 0.6.0-operator; do
+            docker push "$IMAGE:$tag"
+            ref=$(docker inspect "$IMAGE:$tag" --format '{{index .RepoDigests 0}}')
+            echo "$IMAGE:$tag $ref" >> "$RUNNER_TEMP/digests.txt"
+            clean=$(mktemp -d)
+            docker --config "$clean" pull "$ref"
+            test "$(docker inspect "$ref" --format '{{.Os}}/{{.Architecture}}')" = linux/amd64
+            test "$(docker inspect "$ref" --format '{{index .Config.Labels "org.opencontainers.image.version"}}')" = 0.6.0
+            test "$(docker inspect "$ref" --format '{{index .Config.Labels "org.opencontainers.image.revision"}}')" = "$GITHUB_SHA"
+          done
+          node scripts/container-smoke.mjs "$IMAGE:0.6.0"
+      - name: Resolve verified digest references for runtime tests
+        run: |
+          node --input-type=module -e 'import {readFile,appendFile} from "node:fs/promises";import {verifiedReferences} from "./scripts/release-v060-evidence.mjs";const refs=verifiedReferences(await readFile(process.env.RUNNER_TEMP+"/digests.txt","utf8"));await appendFile(process.env.GITHUB_ENV,["GF_M5_APP_IMAGE="+refs[0],"GF_M5_OPERATOR_IMAGE="+refs[1],"GF_M5_DATABASE_IMAGE="+JSON.parse(await readFile("docker/images.json","utf8")).database].join("\n")+"\n");'
+      - name: Rehearse all three published immutable images
+        run: |
+          npm ci
+          docker --config "$(mktemp -d)" pull --platform linux/amd64 "$GF_M5_DATABASE_IMAGE"
+          node scripts/verify-v060-images.mjs "$GF_M5_APP_IMAGE" "$GF_M5_OPERATOR_IMAGE" "$GF_M5_DATABASE_IMAGE"
+          npm run test:m5
+        env:
+          GF_M5_PREVIOUS_DATABASE_IMAGE: ghcr.io/timberlandre-de/grocyflow:0.5.1-postgres@sha256:fcd9e38d3927c0590af598f89ab50c77f5554fc8b1f99d8d446025d379025e04
+          GF_M5_V051_OPERATOR_IMAGE: ghcr.io/timberlandre-de/grocyflow:0.5.1-operator@sha256:c0560d26fdd518ab9592141d6309361bb00fab468867057d73eef027a0501195
+          GF_M5_PREVIOUS_APP_IMAGE: ghcr.io/timberlandre-de/grocyflow:0.5.1@sha256:b0facf90531ceed34d4ddc27933cb4a04271f675b0e651de6cc3f5e49bd22afd
+          GF_EXPECT_BUILD_COMMIT: '${{ github.sha }}'
+          GF_M5_LEGACY_OPERATOR_IMAGE: ghcr.io/timberlandre-de/grocyflow:0.4.0-operator@sha256:ad5eb2623bbbfccb4bc36abe2959b50c540c019cb551f4a7e9643792a5a3bf0d
+      - uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        continue-on-error: true
+        with:
+          image-ref: '${{ env.GF_M5_DATABASE_IMAGE }}'
+          version: v0.77.0
+          severity: HIGH,CRITICAL
+          exit-code: '0'
+          ignore-unfixed: true
+      - run: node scripts/security-v060.mjs candidates "$GF_M5_APP_IMAGE" "$GF_M5_OPERATOR_IMAGE" "$GF_M5_DATABASE_IMAGE"
+      - run: node scripts/measure-v060-images.mjs "$GF_M5_APP_IMAGE" "$GF_M5_OPERATOR_IMAGE" "$GF_M5_DATABASE_IMAGE"
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        if: always()
+        with:
+          name: v060-published-evidence
+          path: |
+            test-results/v060-*.json
+            test-results/security
+            test-results/standalone-m5-restore.json
+      - name: Create official GitHub release
+        env: { GH_TOKEN: '${{ github.token }}' }
+        run: node scripts/publish-v060-release.mjs

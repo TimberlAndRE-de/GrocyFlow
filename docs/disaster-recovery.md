@@ -1,5 +1,10 @@
 # GrocyFlow: Datensicherung und Wiederherstellung
 
+Ab v0.6.0 gilt das [konkrete Upgrade-Runbook](deployment-v0.6.0.md): offizielles
+`postgres:18-trixie`, neue Non-Root-Clients und unveränderte Schema-5-/Manifest-1-
+Recovery. Bestehende v0.5.1-Backups bleiben kompatibel. Die folgenden älteren
+Image-Referenzen dokumentieren frühere Releases, keine neuen DB-Builds.
+
 Der freigegebene v0.5.1-Release enthält zusätzlich ein gepatchtes PostgreSQL-18-
 Image. Siehe [kontrollierter Imagewechsel](security-v0.5.1-postgres.md).
 Schema 5 und Manifest 1 bleiben unverändert; Original-Secrets und PGDATA werden
@@ -518,3 +523,14 @@ Standalone-PostgreSQL gebuchte Änderungen automatisch.
   verifizierter Vorher-/Nachher-Sicherungspunkt, keine unerklärten Mengenänderungen,
   unveränderte Secrets, Healthchecks, physischer Haushaltsabgleich und dokumentierte
   Freigabe. Keine privaten Bestandsdaten in öffentliche Abnahmeprotokolle aufnehmen.
+
+## Vorbereitung auf 0.6.0
+
+Das [0.6.0-Runbook](deployment-v0.6.0.md) ergänzt den unabhängigen DB-Imagewechsel,
+Startschutz und Rollback-Grenzen. Der neue Operator startet standardmäßig als
+UID 1000. Root-eigene unveränderte Admin-/Restore-Secrets werden über
+`ops/operator-stdin.mjs` in eine private Container-tmpfs-Datei übergeben; keine
+Aufweichung der Originalrechte. Bestehende Backup-/Restore-Verträge, expliziter
+Bootstrap und Epoch-Fencing bleiben erhalten. Die historischen Befehle oben
+beziehen sich auf ihre jeweiligen Release-Images. Kein 0.6.0-Produktivwechsel
+ohne separate technische und produktive Freigabe.

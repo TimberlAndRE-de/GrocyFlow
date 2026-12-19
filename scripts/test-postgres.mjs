@@ -5,7 +5,7 @@ const name = `grocyflow-m1-${randomBytes(6).toString('hex')}`;
 const password = randomBytes(24).toString('hex');
 const image =
   process.env.GF_TEST_DATABASE_IMAGE ||
-  'postgres:18@sha256:64c8b0d31e4ab6ea665e8426ea406a94bf52de3c05b3a4a8bf713704eefa9328';
+  JSON.parse(readFileSync('docker/images.json', 'utf8')).database;
 /** @param {string[]} args @param {string | undefined} input */
 function docker(args, input = undefined) {
   const result = spawnSync('docker', args, { encoding: 'utf8', input });
@@ -30,6 +30,10 @@ try {
     '-d',
     '--name',
     name,
+    '--user',
+    '999:999',
+    '--security-opt',
+    'no-new-privileges',
     '--label',
     'com.grocyflow.m1.disposable=true',
     '--mount',
