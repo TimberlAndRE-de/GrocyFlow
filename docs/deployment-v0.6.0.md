@@ -1,16 +1,17 @@
 # TIMBERHOME: vorbereitetes Upgrade-Runbook 0.6.0
 
-Status: zur technischen Prüfung, **keine Produktionsfreigabe**. Alle Befehle sind
-für eine spätere ausdrücklich freigegebene Owner-Ausführung. Der Agent hat weder
-TIMBERHOME noch dessen Daten/Secrets gelesen. Erst vollständige isolierte CI und
-Abnahme, dann separat Veröffentlichung und produktive Installation freigeben.
+Status: Release vom Owner am 19.12.2026 nach erfolgreicher regulärer CI freigegeben.
+Diese Anleitung ist für die manuelle Owner-Ausführung nach Veröffentlichung.
+Der Agent greift weder auf TIMBERHOME noch dessen Daten/Secrets zu und führt
+keine produktiven Änderungen aus.
 
 ## Voraussetzungen
 
 - Ausgangspunkt nachweislich Schema 5/Manifest 1 und PG18 mindestens 18.7.
 - Original-Secrets, Bilder, Rollen, Bestand, Migrationshistorie und Epoch erhalten.
-- Konkrete veröffentlichte App-/Operator-Digests und geprüfter offizieller
-  DB-Digest liegen mit Scan-, SBOM-, Paket- und Restore-Evidence vor.
+- Veröffentlichte App-/Operator-Referenzen und offizielle DB-Tag-Referenz liegen
+  mit getesteten Digests und vorhandener Recovery-Evidence vor. Eigene Image-Gates
+  sind blockierend, offizielle DB-Scans reine Information und Überwachung.
 - Haushalt pausiert; unklare Commands über die vorhandene Reconciliation klären.
   Keine blinde Wiederholung. Backupfenster und fünfminütigen Puffer beachten;
   externen Dockhand-Abschluss zusätzlich bestätigen.
@@ -30,10 +31,9 @@ einfügen. Bei Fehler bleibt die App gestoppt; keine automatische Reparatur.
 
 ## 1. Referenzen wählen und App stoppen
 
-Die Werte für die drei neuen Images werden erst nach erfolgreicher Veröffentlichung
-aus deren tatsächlicher Evidence übernommen. Keine Platzhalter als installierbare
-Images behandeln. Der aktuelle DB-Kandidat steht in `docker/images.json` und ist
-noch nicht technisch freigegeben.
+Nach erfolgreicher Veröffentlichung gelten die folgenden Referenzen. App-/Operator-
+Release-Tags bleiben unveränderlich; deren konkrete Digests stehen zusätzlich in
+den Release Notes. Der DB-Tag bleibt ausdrücklich beweglich für Dockhand.
 
 ```sh
 set -eu
@@ -42,13 +42,9 @@ GF_STACK_DIR=/volume1/docker/dockhand/stacks/TIMBERHOME/grocyflow
 GF_DATA_DIR=/volume1/docker/grocyflow
 COMPOSE_PROJECT_NAME=grocyflow
 export COMPOSE_PROJECT_NAME
-: "${GF_NEW_APP_IMAGE:?Verified app tag@sha256 required}"
-: "${GF_NEW_OPERATOR_IMAGE:?Verified operator tag@sha256 required}"
-: "${GF_NEW_DATABASE_IMAGE:?Verified postgres:18-trixie@sha256 required}"
-case "$GF_NEW_DATABASE_IMAGE" in postgres:18-trixie@sha256:*) ;; *) exit 1 ;; esac
-gf_digest=${GF_NEW_DATABASE_IMAGE##*@sha256:}
-test "${#gf_digest}" -eq 64
-case "$gf_digest" in *[!a-f0-9]*) exit 1 ;; esac
+GF_NEW_APP_IMAGE=ghcr.io/timberlandre-de/grocyflow:0.6.0
+GF_NEW_OPERATOR_IMAGE=ghcr.io/timberlandre-de/grocyflow:0.6.0-operator
+GF_NEW_DATABASE_IMAGE=postgres:18-trixie
 GF_BACKUP_OPERATOR_IMAGE=ghcr.io/timberlandre-de/grocyflow:0.5.1-operator@sha256:c0560d26fdd518ab9592141d6309361bb00fab468867057d73eef027a0501195
 stack() { docker compose --project-name "$COMPOSE_PROJECT_NAME" --env-file "$GF_STACK_DIR/.env" -f "$GF_STACK_DIR/compose.yaml" "$@"; }
 . "$GF_STACK_DIR/ops/runbook-status.sh"
@@ -56,6 +52,7 @@ stack stop app-m5
 gf_assert_service_stopped app-m5
 GF_OLD_DB_CONTAINER=$(gf_service_container db-m5)
 GF_OLD_DATABASE_IMAGE=$(docker inspect "$GF_OLD_DB_CONTAINER" --format '{{.Config.Image}}')
+GF_OLD_DATABASE_ID=$(docker inspect "$GF_OLD_DB_CONTAINER" --format '{{.Image}}')
 GF_OLD_MOUNT=$(docker inspect "$GF_OLD_DB_CONTAINER" --format '{{range .Mounts}}{{if eq .Destination "/var/lib/postgresql"}}{{.Source}}{{end}}{{end}}')
 test "$GF_OLD_MOUNT" = "$GF_DATA_DIR/postgres"
 GF_OLD_VERSION=$(stack exec -T db-m5 psql -U postgres -d grocyflow -At -v ON_ERROR_STOP=1 -c "SELECT current_setting('server_version_num')")
@@ -75,7 +72,10 @@ docker run --rm --network none --read-only --user 999:999 --cap-drop ALL --secur
   done'
 ```
 
-Der Pakettest ersetzt nicht den vorab bestandenen Trivy-/Provenienz-/SBOM-Gate.
+Der Pakettest dokumentiert den vom Owner bestätigten Fix für CVE-2026-150246.
+Offizielle DB-Security-Scans sind Monitoring; eigene App-/Operator-Gates bleiben
+blockierend. Docker-Pull des Tags und Recreate sind bewusste Owner-Aktionen;
+Dockhand zeigt Updates an, installiert sie nicht automatisch.
 Bei mehr als einem Dienstcontainer oder Inspect-Fehler bricht der Statushelfer ab.
 
 ## 2. Vollständiges Backup, Verify und private Vergleichsbasis
@@ -116,6 +116,8 @@ chown 1000:1000 "$GF_UPGRADE_DIR"
 cp -p "$GF_STACK_DIR/.env" "$GF_UPGRADE_DIR/previous.env"
 cp -p "$GF_STACK_DIR/compose.yaml" "$GF_UPGRADE_DIR/previous-compose.yaml"
 printf '%s\n' "$GF_OLD_DATABASE_IMAGE" > "$GF_UPGRADE_DIR/previous-database-image"
+printf '%s\n' "$GF_OLD_DATABASE_ID" > "$GF_UPGRADE_DIR/previous-database-id"
+docker image inspect "$GF_NEW_DATABASE_IMAGE" --format '{{json .RepoDigests}}' > "$GF_UPGRADE_DIR/new-database-digests.json"
 printf '%s\n' "$GF_PRE_BACKUP" > "$GF_UPGRADE_DIR/pre-backup-id"
 sha256sum "$GF_DATA_DIR/secrets/"*.json "$GF_DATA_DIR/secrets/postgres-password" > "$GF_UPGRADE_DIR/secrets.sha256"
 proof_operator capture "/backups/$GF_UPGRADE_NAME/cluster-before.json"

@@ -49,7 +49,7 @@ const response = await fetch(
       body,
       draft: false,
       prerelease: false,
-      make_latest: 'false',
+      make_latest: 'true',
     }),
     signal: AbortSignal.timeout(30000),
   },

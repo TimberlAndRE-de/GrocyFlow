@@ -1,11 +1,14 @@
 # GrocyFlow v0.6.0
 
-Infrastrukturrelease auf Basis v0.5.1. Diese Release Notes sind vorbereitet;
-der Release ist noch nicht veröffentlicht oder produktiv freigegeben.
+Infrastrukturrelease auf Basis v0.5.1. Die produktive Umstellung führt der Owner
+anhand der Upgrade-Anleitung durch; kein automatisches Deployment.
 
 - PostgreSQL wird als unabhängig gepflegtes offizielles `postgres:18-trixie`
-  mit geprüftem Digest verwendet. UID/GID 999:999, Netzwerkisolation und manuelles
+  mit beweglichem Tag für Dockhand verwendet; getestete Digests werden dokumentiert.
+  UID/GID 999:999, Netzwerkisolation und manuelles
   Startverhalten bleiben erhalten. Ein Startschutz trennt Upgrade und Neuinstallation.
+- Security-Scans der offiziellen DB informieren und überwachen. Die bestehenden
+  blockierenden Security-Gates für eigene App-/Operator-Images bleiben unverändert.
 - App und Operator verwenden Debian-Trixie-Clients für PostgreSQL 18 anstelle
   einer vollständigen Serverbasis. Node 24 bleibt erhalten; beide Images starten
   als UID/GID 1000:1000 und enthalten keine Server-/Privilegienwechsel-Werkzeuge.

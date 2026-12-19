@@ -41,20 +41,20 @@
     },
     {
       "customType": "regex",
-      "managerFilePatterns": ["/^docker/images\\.json$/"],
-      "matchStrings": [
-        "\"database\": \"(?<depName>postgres):(?<currentValue>18-trixie)@(?<currentDigest>sha256:[a-f0-9]{64})"
-      ],
-      "datasourceTemplate": "docker"
-    },
-    {
-      "customType": "regex",
       "managerFilePatterns": ["/^Dockerfile$/"],
       "matchStrings": [
         "# renovate: datasource=deb-security depName=(?<depName>[^\\s]+)\\s+ARG (?:GLIBC|ZSTD)_VERSION=(?<currentValue>[^\\s]+)"
       ],
       "datasourceTemplate": "custom.debian-security-{{{depName}}}",
       "versioningTemplate": "deb"
+    },
+    {
+      "customType": "regex",
+      "managerFilePatterns": ["/^docker/images\\.json$/"],
+      "matchStrings": [
+        "\"database\": \"(?<depName>postgres):(?<currentValue>18-trixie)\""
+      ],
+      "datasourceTemplate": "docker"
     }
   ],
   "customDatasources": {
@@ -83,7 +83,8 @@
     {
       "matchDatasources": ["docker"],
       "matchPackageNames": ["postgres"],
-      "allowedVersions": "/^18-trixie$/"
+      "allowedVersions": "/^18-trixie$/",
+      "pinDigests": false
     },
     {
       "matchDatasources": ["docker"],

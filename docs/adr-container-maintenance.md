@@ -1,6 +1,6 @@
 # ADR: unabhängige PostgreSQL-Wartung und Client-Basis
 
-Status: Architektur vom Owner am 18.12.2026 angenommen. Technische Abnahme offen.
+Status: vom Owner am 19.12.2026 für Finalisierung und Release nach grüner CI freigegeben.
 Bezug: #70, Ausgangscommit `9fc131d6b3b248280f669cf080fe99c96aafaf34` (v0.5.1).
 
 ## Entscheidung
@@ -9,8 +9,9 @@ Die beiden dauerhaften Dienste bleiben App und PostgreSQL. Der Operator läuft
 bedarfsweise. Alle Dienste behalten `restart: 'no'`. Schema 5, Manifest 1,
 bestehende Migrationen, Frontend, Scanner und fachliche Verträge bleiben unverändert.
 
-Die Datenbank verwendet das unveränderte offizielle `postgres:18-trixie`, fixiert
-auf einen geprüften Linux/amd64-Digest. Der mitgelieferte `gosu` ist ausdrücklich
+Die Datenbank verwendet das unveränderte offizielle `postgres:18-trixie` als
+beweglichen Standardtag für Dockhands Update-Erkennung. Der tatsächlich getestete
+Linux/amd64-Digest wird in der Evidence dokumentiert. Der mitgelieferte `gosu` ist ausdrücklich
 akzeptiert, ausschließlich bei UID/GID 999:999, ohne Root-Start, mit
 no-new-privileges, internem Netz und ohne veröffentlichte Datenbankports.
 Ein read-only eingebundenes Startskript verweigert fehlendes/falsches PGDATA
@@ -28,12 +29,15 @@ Operator-Credentials können vom Host über stdin in eine private Container-tmpf
 übergeben werden; Originaldateien und ihre Inhalte/Rechte bleiben erhalten.
 
 App und Operator bleiben versionierte, unveränderliche Release-Artefakte.
-Die Datenbank wird unabhängig freigegeben. Beweglicher Tag und tatsächlich
+Die Datenbank wird unabhängig gepflegt. Beweglicher Tag und tatsächlich
 getesteter Digest werden getrennt geführt; kein automatisches Deployment.
 Renovate schlägt ausschließlich PRs vor und darf keine PG-/Node-Major- oder
 Distributionswechsel durchführen. Alle bisherigen Tests, CodeQL, Audit und
-Trivy-Gates bleiben bestehen. HIGH/CRITICAL mit verfügbarem Fix blockieren
-weiterhin (Exit 1, ignore-unfixed); ungefixte Funde bleiben zusätzlich sichtbar.
+Trivy-Gates für eigene App-/Operator-Images bleiben bestehen. HIGH/CRITICAL mit
+verfügbarem Fix blockieren dort weiterhin (Exit 1, ignore-unfixed); ungefixte Funde
+bleiben zusätzlich sichtbar. Security-Scans des offiziellen DB-Images dienen
+gemäß Owner-Entscheidung vom 19.12.2026 der Information und Überwachung, nicht
+als pauschales Release-Gate. Scan-Exitcodes und vollständige Funde werden erhalten.
 
 ## Folgen und Grenzen
 
@@ -49,9 +53,10 @@ weiterhin (Exit 1, ignore-unfixed); ungefixte Funde bleiben zusätzlich sichtbar
 - Keine eigene Archiv-Infrastruktur wird eingeführt. Entfällt ein gepinntes Paket
   upstream, schlägt der Build fehl. Ein Wechsel zu einem signierten Archiv/Snapshot
   erfordert eine geprüfte Quellen-/Paketänderung; kein stilles Entpinnen.
-- Falls das offizielle Image die Security-Gates nicht erfüllt, bleibt die
-  technische Abnahme gesperrt. Kein automatischer eigener Security-Ableger und
-  keine neue CVE-Ausnahme; Befund und Optionen gehen an den Owner.
+- Der Owner bestätigt passwd/login.defs `1:4.17.5-0+deb13u1` im aktuellen
+  offiziellen Image und akzeptiert die bisherigen Funktions-/Recovery-Nachweise.
+  Die frühere pauschale DB-Security-Sperre ist aufgehoben; die eigenen Image-Gates
+  bleiben unverändert. Kein eigener DB-Ableger und keine automatische Migration.
 
 ## Verworfene Alternativen
 

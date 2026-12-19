@@ -1,5 +1,18 @@
 # Agent instructions
 
+## v0.6.0 final release authorization (2026-12-19)
+
+Owner approves official postgres:18-trixie as the moving default tag for Dockhand
+update detection. Official DB security scans are informational monitoring;
+App/operator security gates and all runtime hardening remain unchanged. No own
+PostgreSQL images. Existing compatibility/integrity/recovery evidence accepted;
+finalize CI/release/ADR/docs and run regular CI, without new DB investigations or
+test concepts. After successful CI, PRs, merge through develop/main and v0.6.0
+publication are authorized; close #70 after successful release. Provide complete
+Compose/env changes and concrete TIMBERHOME upgrade instructions. No production
+access or changes, external app activation, or 1.0.0 work. This supersedes earlier
+v0.6.0 release prohibitions and official-DB security blocking policy below.
+
 ## v0.6.0 authorized local infrastructure implementation
 
 Owner subsequently authorized pushing feat/v0.6.0-container-maintenance from

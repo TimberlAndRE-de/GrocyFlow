@@ -1,5 +1,10 @@
 # GrocyFlow: Datensicherung und Wiederherstellung
 
+Ab v0.6.0 gilt das [konkrete Upgrade-Runbook](deployment-v0.6.0.md): offizielles
+`postgres:18-trixie`, neue Non-Root-Clients und unveränderte Schema-5-/Manifest-1-
+Recovery. Bestehende v0.5.1-Backups bleiben kompatibel. Die folgenden älteren
+Image-Referenzen dokumentieren frühere Releases, keine neuen DB-Builds.
+
 Der freigegebene v0.5.1-Release enthält zusätzlich ein gepatchtes PostgreSQL-18-
 Image. Siehe [kontrollierter Imagewechsel](security-v0.5.1-postgres.md).
 Schema 5 und Manifest 1 bleiben unverändert; Original-Secrets und PGDATA werden

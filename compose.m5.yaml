@@ -59,7 +59,7 @@ services:
       driver: json-file
       options: { max-size: '5m', max-file: '3' }
     labels: { com.grocyflow.m5.disposable: '${GF_DISPOSABLE:-false}' }
-    image: ${GF_DATABASE_IMAGE:?Set a verified postgres:18-trixie digest}
+    image: ${GF_DATABASE_IMAGE:-postgres:18-trixie}
     pull_policy: missing
     user: '999:999'
     platform: linux/amd64

@@ -12,8 +12,8 @@ export function serverVersion(text) {
 }
 /** @param {string} ref */
 export function officialReference(ref) {
-  if (!/^postgres:18-trixie@sha256:[a-f0-9]{64}$/.test(ref))
-    throw Error('Pinned official postgres:18-trixie AMD64 reference required');
+  if (!/^postgres:18-trixie(?:@sha256:[a-f0-9]{64})?$/.test(ref))
+    throw Error('Official postgres:18-trixie AMD64 reference required');
   return ref;
 }
 /** @param {string[]} args */
@@ -92,7 +92,7 @@ export async function verifyImages(
           2,
         ),
       );
-    for (const pkg of ['passwd', 'login.defs']) {
+    for (const pkg of index < 2 ? ['passwd', 'login.defs'] : []) {
       const line = packages.split('\n').find((l) => l.startsWith(pkg + '\t'));
       assert.ok(line, 'Missing security package');
       run(
@@ -176,6 +176,10 @@ export async function verifyImages(
       image,
       imageId: info.Id,
       repositoryDigests: info.RepoDigests,
+      resolvedReference:
+        index === 2
+          ? info.RepoDigests?.find((ref) => ref.startsWith('postgres@sha256:'))
+          : null,
       platform: 'linux/amd64',
       user,
       postgres,

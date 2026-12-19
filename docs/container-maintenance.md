@@ -2,28 +2,24 @@
 
 ## Inventare und freigegebene Digests
 
-`docker/images.json` führt den offiziellen DB-Kandidaten und die unveränderten
-v0.5.1-Referenzen für Upgrade-Tests. `candidateStatus: rejected-security` sperrt
-die technische Abnahme; der Owner behält den offiziellen Pfad bei und wartet auf
-einen korrigierten offiziellen Digest. Der am 18.12.2026 beobachtete AMD64-Digest ist
-`sha256:7b85bf2b98fb1381966cd4ac59b82ac3a23280a76550c77be7e446a20a816394`;
-der damalige Multiarch-Index lautet
-`sha256:768da55bc59463b98ff61568830df30af8bd092a37cd58b96de65ce3ceb8b2a1`.
-Eine spätere Renovate-Digeständerung muss neue Evidence erzeugen; historische
-Beobachtungswerte sind kein Beleg für den neuen Digest.
+`docker/images.json` führt den offiziellen beweglichen Standardtag
+`postgres:18-trixie` und unveränderte v0.5.1-Referenzen für Upgrade-Tests.
+Der Owner hat diesen Pfad am 19.12.2026 freigegeben und die bisherigen
+Funktions-/Integritäts-/Recovery-Nachweise akzeptiert. Tatsächlich getestete
+DB-Digests und Paketstände werden weiterhin in CI-/Release-Evidence aufgezeichnet.
 
-`docker/approved-images.json` enthält ausschließlich bereits freigegebene
-unveränderliche Images. Es beginnt mit v0.5.1 und wird nach technischer Freigabe
-eines neuen Releases bzw. unabhängigen DB-Updates durch einen überprüften PR
-aktualisiert. Vorherige Upgrade-Referenzen bleiben erhalten. Keine produktiven
+`docker/approved-images.json` führt die beiden eigenen unveränderlichen 0.6.0-
+Versionstags und den beweglichen offiziellen DB-Tag. Die Release-Evidence ergänzt
+die tatsächlichen eigenen Digests nach Veröffentlichung; ältere Upgrade-Referenzen
+bleiben in `docker/images.json` erhalten. Keine produktiven
 Credentials oder Daten gehören in diese Inventare.
 
 Die Release-Pipeline baut und veröffentlicht ausschließlich App/Operator 0.6.0,
 niemals einen `0.6.0-postgres`-Ableger. Sie prüft Source/main, erfolgreiche finale CI,
 unbenutzte Tags, gescannte exportierte Artefakte, anonyme Pulls per Digest und die
 Wiederherstellung nach Veröffentlichung. Die GitHub-Environment `release-v0.6.0`
-muss vor einer späteren Veröffentlichung vom Owner mit erforderlichen Reviewern
-geschützt werden. Gegenwärtig sind weder Tag-Erstellung noch Publishing freigegeben.
+behält ihre bestehenden Schutzregeln. Der Owner hat PR, Merge und Veröffentlichung
+nach erfolgreicher regulärer CI freigegeben. Keine eigenständige Produktivänderung.
 
 ## Renovate
 
@@ -33,7 +29,8 @@ stehen in Dockerfile-ARGs mit Custom-Managern für das signierte PGDG-Repository
 npm-Lockfiles und aktive Actions werden ebenfalls vorgeschlagen.
 Historische Workflows, Tests, Dokumentation, Restore-Referenzen und das freigegebene
 Imageinventar werden nicht automatisch umgeschrieben. Compose konsumiert den
-manuell freigegebenen DB-Digest über die env-Datei; Renovate ändert keinen laufenden Stack.
+beweglichen DB-Tag über die env-Datei; dessen Digest wird absichtlich nicht von
+Renovate gepinnt. Renovate ändert keinen laufenden Stack.
 
 Kein Automerge und kein Autodeployment. CI validiert die Konfiguration und führt
 einen lokalen Lookup-Dry-run ohne Branch-/PR-Erstellung aus. Zur Aktivierung muss
@@ -44,11 +41,13 @@ der Owner die Renovate-App für dieses Repository installieren bzw. aktivieren u
 
 `security-maintenance.yml` prüft täglich das freigegebene Inventar und wöchentlich
 den einmal aufgelösten aktuellen offiziellen PostgreSQL-Tag; beide Modi sind
-manuell ausführbar. Scanner-/Registryfehler machen den Workflow rot.
+manuell ausführbar. Eigene App-/Operator-Scannerfehler bleiben blockierend;
+offizielle DB-Scans einschließlich Fehlerstatus sind informatives Monitoring.
 Vollständige JSON-Funde einschließlich ungefixter CVEs, CycloneDX-SBOMs,
 Scanner-/DB-Version und die verwendeten Referenzen werden archiviert.
-Das HIGH/CRITICAL-Gate bleibt mit `ignore-unfixed` unverändert. Es gibt keine
-neuen Ausnahmen. CodeQL und npm-Audit werden weiterhin in CI ausgeführt.
+Das HIGH/CRITICAL-Gate eigener Images bleibt mit `ignore-unfixed` unverändert.
+Offizielle DB-Funde blockieren gemäß Owner-Entscheidung nicht pauschal einen
+GrocyFlow-Release. CodeQL und npm-Audit werden weiterhin in CI ausgeführt.
 
 PGDG-Schlüssel: Fingerprint `B97B0AFCAA1A47F044F244A07FCC7D46ACCC4CF8`, über
 `signed-by` auf diese Quelle begrenzt. Die eingecheckte öffentliche ASCII-Keydatei
@@ -67,25 +66,18 @@ nicht vollständig historisch gesnapshottet; diese Rebuild-Grenze bleibt offen.
 
 ## Dockhand und manuelle Updates
 
-Bevorzugt bleibt `postgres:18-trixie@sha256:…` installiert. Der bewegliche Tag wird
-beobachtet, ohne den laufenden Digest zu verändern. Dockhand dokumentiert eine
-Korrektur für Tag-plus-Digest-Erkennung in 1.0.54 und eine konfigurierbare Meldung
-ab 1.0.55 (`dockhand.pin.report`). Quellen: [Bug #1755](https://github.com/Finsys/dockhand/issues/1755),
-[Option #1780](https://github.com/Finsys/dockhand/issues/1780).
-Die auf TIMBERHOME eingesetzte Version und Einstellung sind nicht geprüft.
+Standard ist `postgres:18-trixie` ohne Digest-Suffix. Dockhand kann damit den
+beweglichen Tag direkt auf Updates prüfen. Die konkret eingesetzte Dockhand-Version
+und Einstellung wurden nicht auf TIMBERHOME geprüft.
 
-Owner-Prüfung: installierte Dockhand-Version notieren, automatische Updates
-deaktiviert lassen, Digestmeldungen einschalten, bekannten älteren Test-Digest
-gegen den aktuellen Tag auf entbehrlichem Teststack prüfen. Kein Produktionsstack
-als Versuch. Dockhand darf den Pin nicht selbst ersetzen. Falls seine Version
-keine passende Meldung zeigt, liefert der wöchentliche Workflow den separaten
-Tag-Bericht ohne dritten permanenten Container.
+Automatische Updates bleiben deaktiviert. Eine Meldung ist keine Installation.
+Der wöchentliche Workflow liefert zusätzlich einen Tag-Bericht ohne dritten
+permanenten Container und ohne produktiven Zugriff.
 
-Jedes Update läuft als: Meldung → Kandidat einmal auflösen → unveränderlichen
-Digest scannen und Paket-/Minor-/Cluster-/Recovery-Gates prüfen → Owner-Freigabe →
-Backup und geprüftes Runbook → genau diesen Digest manuell installieren.
-Nach erfolgreichem Update den Minor-Mindeststand und das freigegebene Inventar
-erhöhen. Nie den beweglichen Tag nach der Prüfung ungeprüft erneut auswählen.
+Jedes Update läuft als: Meldung und Monitoring ansehen → Owner-Aktion → Backup
+und bestehendes Runbook → Tag ausdrücklich pullen und Dienst kontrolliert neu
+erstellen. Tatsächlichen Digest dokumentieren, Minor-Downgrades vermeiden und
+Cluster-/Datenintegrität erhalten. Der Tag bleibt danach für Dockhand beweglich.
 
 ## Isolierter Prüfstand
 

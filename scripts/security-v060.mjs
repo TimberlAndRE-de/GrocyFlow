@@ -36,6 +36,11 @@ await writeFile(
   JSON.stringify({ mode, images, at: new Date().toISOString() }, null, 2),
 );
 let failed = false;
+// Owner policy 2026-12-19: official upstream DB scans are monitoring, while
+// every owned App/operator scan keeps the existing blocking policy.
+const informational = (image) =>
+  /^postgres(?::18-trixie)?@sha256:[a-f0-9]{64}$/.test(image) ||
+  image === 'postgres:18-trixie';
 if (mode === 'tag') {
   try {
     await writeFile(
@@ -43,10 +48,12 @@ if (mode === 'tag') {
       JSON.stringify(await verifyDatabase(images[0]), null, 2),
     );
   } catch {
-    failed = true;
+    console.warn(
+      'Official database metadata check failed; monitoring evidence retained',
+    );
     await writeFile(
       'test-results/security/database-verification-failed.txt',
-      'Official candidate failed package/platform/PG18/non-root verification. Owner decision required.',
+      'Official database metadata check failed; informational monitoring, inspect logs.',
     );
   }
 }
@@ -55,7 +62,8 @@ await writeFile(
   'test-results/security/scanner-version.txt',
   scanner.stdout || scanner.stderr || 'Scanner unavailable',
 );
-if (scanner.status !== 0) failed = true;
+if (scanner.status !== 0 && images.some((image) => !informational(image)))
+  failed = true;
 for (const [i, image] of images.entries()) {
   for (const [suffix, opts] of [
     [
@@ -94,13 +102,22 @@ for (const [i, image] of images.entries()) {
         stdio: 'inherit',
       },
     );
-    if (r.status !== 0) failed = true;
+    if (r.status !== 0) {
+      if (informational(image))
+        console.warn(
+          `Official database ${suffix} status ${r.status}: informational monitoring`,
+        );
+      else failed = true;
+    }
     await writeFile(
       `test-results/security/${i}-${suffix}-status.json`,
       JSON.stringify({
         image,
         status: r.status,
         error: r.error?.message ?? null,
+        policy: informational(image)
+          ? 'informational-upstream'
+          : 'blocking-owned',
       }),
     );
   }
@@ -112,6 +129,7 @@ await writeFile(
   'test-results/security/scanner-version.txt',
   finalScanner.stdout || finalScanner.stderr || 'Scanner unavailable',
 );
-if (finalScanner.status !== 0) failed = true;
+if (finalScanner.status !== 0 && images.some((image) => !informational(image)))
+  failed = true;
 if (failed)
   throw Error('Security scan/infrastructure failure; no deployment permitted');

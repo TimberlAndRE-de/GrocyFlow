@@ -95,12 +95,13 @@ describe('PG18 infrastructure acceptance boundaries', () => {
     conclusion = 'failure';
     await expect(guard(env, request)).rejects.toThrow();
   });
-  it('rejects unpinned, wrong distribution and major references', () => {
+  it('accepts the official moving tag and recorded digest, rejecting other distributions and majors', () => {
+    expect(officialReference('postgres:18-trixie')).toBe('postgres:18-trixie');
     expect(
       officialReference('postgres:18-trixie@sha256:' + 'a'.repeat(64)),
     ).toContain('@sha256:');
     for (const ref of [
-      'postgres:18-trixie',
+      'postgres:latest',
       'postgres:19-trixie@sha256:' + 'a'.repeat(64),
       'postgres:18-alpine@sha256:' + 'a'.repeat(64),
     ])
