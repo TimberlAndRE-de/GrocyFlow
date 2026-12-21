@@ -54,7 +54,7 @@ function create() {
     throw new Error('Standalone-Konfiguration fehlt');
   const maximum = env.GF_POOL_MAX === undefined ? 4 : Number(env.GF_POOL_MAX);
   const database = new Database(env.GF_DATABASE_URL, maximum, {
-    schemaVersion: 6,
+    schemaVersion: 7,
     timezone: authConfig().timezone,
   });
   const experience = new Experience(database, authConfig().timezone);
@@ -275,7 +275,6 @@ async function background() {
   await s.experience.check();
   const diagnostics = await backupDiagnostics();
   if (!diagnostics.enabled) return;
-  const prefs = await s.experience.preferences();
   await s.experience.notice(
     'backup:failure',
     'backupFailure',
@@ -290,7 +289,7 @@ async function background() {
       !!diagnostics.deadlineExceeded,
     String(diagnostics.failure || diagnostics.lastScheduledDate || 'pending'),
   );
-  if (prefs.value.backupSuccess && diagnostics.lastSuccessAt) {
+  if (diagnostics.lastSuccessAt) {
     const raw = JSON.parse(
       await readFile(
         join(env.GF_BACKUP_ROOT || '/backups', 'status.json'),

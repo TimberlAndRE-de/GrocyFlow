@@ -14,6 +14,8 @@ import { readConfig, client, url } from '../../ops/shared.mts';
 import { migrate } from '../../scripts/db-migrate.mts';
 import { Database } from '../../src/lib/server/database/database.ts';
 import { InventoryEngine } from '../../src/lib/server/inventory/engine.ts';
+import { Users } from '../../src/lib/server/users.ts';
+import { Experience } from '../../src/lib/server/experience.ts';
 import { Identity, provisionAdmin } from '../../src/lib/server/identity.ts';
 import { withActor } from '../../src/lib/server/auth-context.ts';
 import sharp from 'sharp';
@@ -188,6 +190,108 @@ assert.equal(
 );
 await acknowledge(c, restoredImages, manifest.id);
 await db.close();
+// Extend the already verified schema-6 restore to real M2 data, then restore 7.
+await migrate(url(c, 'migration'), 7);
+db = new Database(url(c, 'runtime'), 4, { schemaVersion: 7 });
+const m2Identity = new Identity(db);
+const m2Login = await m2Identity.login(
+  'test.admin',
+  'Synthetic initial password',
+  '127.0.0.3',
+  true,
+);
+assert.equal(m2Login.status, 200);
+const m2Actor = (await m2Identity.session(m2Login.token!))!;
+const users = new Users(db),
+  experience = new Experience(db);
+const own = await withActor(m2Actor, () => users.profile());
+await withActor(m2Actor, () =>
+  users.execute({
+    action: 'update',
+    version: own.version,
+    displayName: 'Synthetic ?nne',
+    email: 'synthetic@example.invalid',
+  }),
+);
+const m2Epoch = (
+  await db.read('SELECT epoch::text FROM gf.command_epoch WHERE active')
+)[0].epoch;
+const prefs = await withActor(m2Actor, () => experience.preferences());
+await withActor(m2Actor, () =>
+  experience.execute({
+    protocol: 1,
+    commandId: randomUUID(),
+    epoch: m2Epoch,
+    action: 'profile.preferences',
+    payload: {
+      version: prefs.version,
+      value: { ...prefs.value, theme: 'dark', sound: false, vibration: false },
+    },
+  }),
+);
+await experience.notice(
+  'off:recovery',
+  'off',
+  'warning',
+  'Synthetic M2 read state',
+  {},
+  true,
+  'one',
+);
+const notice = (
+  await withActor(m2Actor, () => experience.notifications())
+).find((n) => n.title === 'Synthetic M2 read state')!;
+await withActor(m2Actor, () =>
+  experience.execute({
+    protocol: 1,
+    commandId: randomUUID(),
+    epoch: m2Epoch,
+    action: 'notifications.read',
+    payload: { ids: [notice.id] },
+  }),
+);
+const saved7 = await backup(c, join(root, 'backups'), restoredImages);
+const manifest7 = await verifyBackup(c, saved7);
+assert.equal(manifest7.schema, 7);
+await db.close();
+await emptyTarget();
+const images7 = join(root, 'restored-seven');
+await restore(c, saved7, images7);
+await validateCurrent(c, images7);
+db = new Database(url(c, 'runtime'), 4, { schemaVersion: 7 });
+assert.equal(await new Identity(db).session(m2Login.token!), null);
+const newLogin = await new Identity(db).login(
+  'test.admin',
+  'Synthetic initial password',
+  '127.0.0.4',
+  true,
+);
+const newActor = (await new Identity(db).session(newLogin.token!))!;
+assert.equal(
+  (await withActor(newActor, () => new Users(db).profile())).email,
+  'synthetic@example.invalid',
+);
+const restoredPrefs = await withActor(newActor, () =>
+  new Experience(db).preferences(),
+);
+assert.equal(restoredPrefs.value.theme, 'dark');
+assert.equal(restoredPrefs.value.sound, false);
+assert.equal(restoredPrefs.value.delivery.emailOptIn, false);
+assert.ok(
+  (await withActor(newActor, () => new Experience(db).notifications())).find(
+    (n) => n.id === notice.id,
+  )!.seen_at,
+);
+assert.equal(
+  (await db.read('SELECT amount FROM gf.stock_totals'))[0].amount,
+  amount,
+);
+assert.deepEqual(
+  await new ImageStore(images7).read(image.sha256),
+  await new ImageStore(images).read(image.sha256),
+);
+await acknowledge(c, images7, manifest7.id);
+await db.close();
 await emptyTarget();
 const oldImages = join(root, 'old-images');
 await restore(c, old, oldImages);
@@ -205,5 +309,5 @@ assert.equal(
 );
 await db.close();
 console.log(
-  'PASS: schema-5 backup; populated 5→6; schema-6 backup/verify/fresh restore; sessions revoked; actors/quantities preserved; epoch fencing/ACK; old backup restore→migration→ACK. Linux UID 1000, synthetic PG18.',
+  'PASS: schema-5 backup; populated 5→6; schema-6 and schema-7 backup/verify/fresh restore; personal email/settings/read state preserved; sessions revoked; actors/quantities preserved; epoch fencing/ACK; old backup restore→migration→ACK. Linux UID 1000, synthetic PG18.',
 );

@@ -58,6 +58,8 @@ jobs:
         run: node scripts/compare-v060-postgres.mjs
       - name: Personal identity migration, concurrency and engine performance
         run: npm run test:identity
+      - name: Personal users, preferences and administrative concurrency
+        run: npm run test:users
       - name: Personal identity Linux backup and restore
         run: |
           docker build --target identity-test -t grocyflow:m1-recovery-test .

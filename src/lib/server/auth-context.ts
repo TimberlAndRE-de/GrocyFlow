@@ -7,6 +7,7 @@ export type Actor = {
   role: 'admin' | 'user';
   mustChangePassword: boolean;
   username: string;
+  displayName?: string;
   instance: string;
 };
 const actors = new AsyncLocalStorage<Actor | null>();

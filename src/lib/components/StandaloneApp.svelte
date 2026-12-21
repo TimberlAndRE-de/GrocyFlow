@@ -85,7 +85,8 @@
       products = [];
       batches = [];
       categories = [];
-      if (experience) experience = { ...experience, notifications: [] };
+      experience = undefined as unknown as ExperienceData;
+      shopping = { items: [], reviewTypes: [] };
       window.location.replace('/login');
     };
     window.addEventListener('grocyflow:identity-invalid', invalid);
@@ -104,6 +105,28 @@
   let experience = $state(
     untrack(() => data.experience as unknown as ExperienceData),
   );
+  async function personalPreference(key: string, value: unknown) {
+    if (!experience) return;
+    try {
+      await mutate('preferences.set', {
+        version: experience.preferences.version,
+        value: { ...experience.preferences.value, [key]: value },
+      });
+      experience = { ...experience, preferences: await api('preferences') };
+    } catch {
+      notice('Einstellung nicht gespeichert. Bitte erneut prüfen.', true);
+    }
+  }
+  $effect(() => {
+    const prefs = experience?.preferences.value;
+    if (typeof window === 'undefined' || !prefs) return;
+    const dark =
+      prefs.theme === 'dark' ||
+      (prefs.theme === 'system' &&
+        matchMedia('(prefers-color-scheme: dark)').matches);
+    document.documentElement.classList.toggle('dark', dark);
+    if (prefs.sort) sort = prefs.sort;
+  });
   let settingsOpen = $state(false);
   let tab = $state<'stock' | 'due' | 'shopping'>('stock'),
     search = $state(''),
@@ -205,9 +228,14 @@
     feedback = { kind, text };
     clearTimeout(feedbackTimer);
     feedbackTimer = setTimeout(() => (feedback = null), 750);
-    playScanTone(audio, kind);
+    if (experience?.preferences.value.sound !== false)
+      playScanTone(audio, kind);
     try {
-      if (kind === 'success') navigator.vibrate?.(35);
+      if (
+        kind === 'success' &&
+        experience?.preferences.value.vibration !== false
+      )
+        navigator.vibrate?.(35);
     } catch {
       /* Optional. */
     }
@@ -491,7 +519,12 @@
   }
   async function mutate(action: string, payload: unknown) {
     if (refs.length) throw new PendingCommand();
-    const receipt = await send(envelope(action, payload));
+    const receipt = await send(
+      envelope(
+        action === 'preferences.set' ? 'profile.preferences' : action,
+        payload,
+      ),
+    );
     await (
       action.startsWith('master.')
         ? refreshShopping()
@@ -1183,7 +1216,7 @@
   onMount(() => {
     refs = pendingReferences();
     try {
-      const saved = localStorage.getItem(privateKey('stock-sort'));
+      const saved = experience?.preferences.value.sort;
       if (
         saved &&
         ['name-asc', 'name-desc', 'date-asc', 'date-desc'].includes(saved)
@@ -1289,6 +1322,10 @@
     <div class="flex gap-2">
       {#if experience}<ExperiencePanel
           role={data.identity?.role ?? 'user'}
+          csrf={data.identity?.csrf ?? ''}
+          displayName={data.identity?.displayName ??
+            data.identity?.username ??
+            ''}
           bind:data={experience}
           run={mutate}
           blocked={scanning || busy || !!refs.length || !!edit || !!offProduct}
@@ -1300,8 +1337,12 @@
         class="icon-button"
         aria-label="Farbschema wechseln"
         onclick={() => {
-          const dark = document.documentElement.classList.toggle('dark');
-          localStorage.setItem(privateKey('theme'), dark ? 'dark' : 'light');
+          void personalPreference(
+            'theme',
+            document.documentElement.classList.contains('dark')
+              ? 'light'
+              : 'dark',
+          );
         }}><SunMoon /></button
       ><button
         class="icon-button"
@@ -1414,8 +1455,7 @@
         ><label
           >Sortierung<select
             bind:value={sort}
-            onchange={() =>
-              localStorage.setItem(privateKey('stock-sort'), sort)}
+            onchange={() => void personalPreference('sort', sort)}
             ><option value="name-asc">Name A–Z</option><option value="name-desc"
               >Name Z–A</option
             ><option value="date-asc">Frühestes Datum</option><option

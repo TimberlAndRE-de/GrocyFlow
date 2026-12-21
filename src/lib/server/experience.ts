@@ -1,3 +1,4 @@
+import { personalDefaults, validatePersonal } from '../personal-settings.ts';
 import { currentActor } from './auth-context.ts';
 import catalog from '../../../data/catalog-v1.json' with { type: 'json' };
 import { Database } from './database/database.ts';
@@ -176,6 +177,30 @@ export class Experience {
     }, true);
   }
   async preferences() {
+    if (this.database.schemaVersion < 7) return this.householdPreferences();
+    const actor = currentActor();
+    if (!actor) throw Error('Authentication required');
+    const row = (
+      await this.database.read(
+        'SELECT version::text,value FROM gf.user_preferences WHERE user_id=$1',
+        [actor.userId],
+      )
+    )[0];
+    const defaults = personalDefaults(this.timezone);
+    const legacy = await this.householdPreferences();
+    const value = {
+      ...legacy.value,
+      ...defaults,
+      ...row?.value,
+      delivery: { ...defaults.delivery, ...row?.value?.delivery },
+    };
+    if (actor.role !== 'admin') {
+      value.backupSuccess = false;
+      value.backupFailure = false;
+    }
+    return { version: row?.version ?? '0', value };
+  }
+  async householdPreferences() {
     return (
       await this.database.read(
         'SELECT version::text,value FROM gf.household_preferences WHERE singleton',
@@ -195,6 +220,20 @@ export class Experience {
     };
   }
   async notifications() {
+    if (this.database.schemaVersion >= 7) {
+      const actor = currentActor();
+      if (!actor) throw Error('Authentication required');
+      const prefs = (await this.preferences()).value;
+      return this.database.read(
+        `SELECT n.id::text,n.kind,n.severity,n.title,n.target,n.created_at::text,r.seen_at::text,n.occurrences,coalesce(c.active,false) AND (n.kind<>'due' OR coalesce((b.remaining>0 AND c.fingerprint LIKE b.due_date::text||':'||b.date_kind||':%'),false)) AS active FROM gf.notifications n LEFT JOIN gf.notification_user_state r ON r.notification_id=n.id AND r.user_id=$1 LEFT JOIN gf.notification_conditions c ON c.key=n.key AND c.generation=n.generation LEFT JOIN gf.stock_batches b ON n.kind='due' AND b.id=CASE WHEN n.target->>'batchId' ~ '^[1-9][0-9]{0,18}$' AND (length(n.target->>'batchId')<19 OR (n.target->>'batchId') COLLATE "C"<='9223372036854775807') THEN (n.target->>'batchId')::bigint ELSE NULL END WHERE ($2::boolean OR n.kind NOT IN ('backupSuccess','backupFailure')) AND coalesce(($3::jsonb->>n.kind)::boolean,false) AND (n.kind<>'due' OR b.due_date <= $4::date+($3::jsonb->>'leadDays')::int) ORDER BY n.created_at DESC,n.id DESC LIMIT 500`,
+        [
+          actor.userId,
+          actor.role === 'admin',
+          JSON.stringify(prefs),
+          this.database.planningDay(),
+        ],
+      );
+    }
     return await this.database.read(
       `SELECT n.id::text,n.kind,n.severity,n.title,n.target,n.created_at::text,n.seen_at::text,n.occurrences,coalesce(c.active,false) AND (n.kind<>'due' OR coalesce((b.remaining>0 AND c.fingerprint LIKE b.due_date::text||':'||b.date_kind||':%'),false)) AS active FROM gf.notifications n LEFT JOIN gf.notification_conditions c ON c.key=n.key AND c.generation=n.generation LEFT JOIN gf.stock_batches b ON n.kind='due' AND b.id=CASE WHEN n.target->>'batchId' ~ '^[1-9][0-9]{0,18}$' AND (length(n.target->>'batchId')<19 OR (n.target->>'batchId') COLLATE "C"<='9223372036854775807') THEN (n.target->>'batchId')::bigint ELSE NULL END WHERE ($1::boolean OR n.kind NOT IN ('backupSuccess','backupFailure')) ORDER BY n.created_at DESC,n.id DESC LIMIT 500`,
       [
@@ -213,6 +252,7 @@ export class Experience {
         'master.category',
         'master.rule',
         'preferences.set',
+        'profile.preferences',
         'notifications.read',
       ].includes(String(raw.action))
     )
@@ -236,6 +276,7 @@ export class Experience {
       'master.category': ['id', 'version', 'name', 'position', 'archive'],
       'master.rule': ['id', 'version', 'enabled'],
       'preferences.set': ['version', 'value'],
+      'profile.preferences': ['version', 'value'],
       'notifications.read': ['ids', 'all'],
     };
     object(p, allowed[action]);
@@ -292,9 +333,24 @@ export class Experience {
         throw new InventoryError('invalid');
       payload.enabled = p.enabled;
     }
-    if (action === 'preferences.set') {
-      payload.version = id(p.version);
+    if (action === 'preferences.set' || action === 'profile.preferences') {
+      payload.version =
+        action === 'profile.preferences' && p.version === '0'
+          ? '0'
+          : id(p.version);
       object(p.value, [
+        ...(action === 'profile.preferences'
+          ? [
+              'theme',
+              'sound',
+              'vibration',
+              'sort',
+              'exhausted',
+              'shoppingCompleted',
+              'stockChanged',
+              'delivery',
+            ]
+          : []),
         'due',
         'leadDays',
         'off',
@@ -321,6 +377,20 @@ export class Experience {
         !['tiles', 'list'].includes(String(v.shoppingView))
       )
         throw new InventoryError('invalid');
+      if (action === 'profile.preferences') {
+        if (this.database.schemaVersion < 7)
+          throw new InventoryError('invalid');
+        if (
+          currentActor()?.role !== 'admin' &&
+          (v.backupSuccess || v.backupFailure)
+        )
+          throw new InventoryError('invalid');
+        try {
+          validatePersonal(v);
+        } catch {
+          throw new InventoryError('invalid');
+        }
+      }
       payload.value = v;
     }
     if (action === 'notifications.read') {
@@ -340,7 +410,24 @@ export class Experience {
     };
     return new CommandExecutor(this.database).execute(command, async (s) => {
       let result: unknown;
-      if (action === 'preferences.set') {
+      if (action === 'profile.preferences') {
+        const r =
+          payload.version === '0'
+            ? await s.query(
+                'INSERT INTO gf.user_preferences(user_id,value) VALUES($1,$2::jsonb) ON CONFLICT DO NOTHING RETURNING version::text',
+                [currentActor()!.userId, JSON.stringify(payload.value)],
+              )
+            : await s.query(
+                'UPDATE gf.user_preferences SET value=$2::jsonb,version=version+1 WHERE user_id=$1 AND version=$3 RETURNING version::text',
+                [
+                  currentActor()!.userId,
+                  JSON.stringify(payload.value),
+                  payload.version,
+                ],
+              );
+        if (!r.length) throw new InventoryError('conflict');
+        result = r[0];
+      } else if (action === 'preferences.set') {
         const r = await s.query(
           'UPDATE gf.household_preferences SET value=$1::jsonb,version=version+1 WHERE singleton AND version=$2 RETURNING version::text',
           [JSON.stringify(payload.value), payload.version],
@@ -348,10 +435,21 @@ export class Experience {
         if (!r.length) throw new InventoryError('conflict');
         result = r[0];
       } else if (action === 'notifications.read') {
-        await s.query(
-          'UPDATE gf.notifications SET seen_at=coalesce(seen_at,now()) WHERE ($1::boolean OR id=ANY($2::bigint[]))',
-          [payload.all === true, payload.ids ?? []],
-        );
+        if (this.database.schemaVersion >= 7)
+          await s.query(
+            "INSERT INTO gf.notification_user_state(user_id,notification_id) SELECT $1,id FROM gf.notifications WHERE ($2::boolean OR id=ANY($3::bigint[])) AND ($4::boolean OR kind NOT IN ('backupSuccess','backupFailure')) ON CONFLICT DO NOTHING",
+            [
+              currentActor()!.userId,
+              payload.all === true,
+              payload.ids ?? [],
+              currentActor()!.role === 'admin',
+            ],
+          );
+        else
+          await s.query(
+            'UPDATE gf.notifications SET seen_at=coalesce(seen_at,now()) WHERE ($1::boolean OR id=ANY($2::bigint[]))',
+            [payload.all === true, payload.ids ?? []],
+          );
         result = { read: true };
       } else if (action === 'master.rule') {
         if (
@@ -510,7 +608,7 @@ export class Experience {
     });
   }
   async check(now?: number) {
-    const settings = await this.preferences();
+    const settings = await this.householdPreferences();
     return this.database.transaction(async (client) => {
       await client.query('SELECT pg_advisory_xact_lock(470050,1)');
       // Use the stock engine's type-row lock order. Otherwise a periodic check
@@ -544,7 +642,9 @@ export class Experience {
             Date.parse(today + 'T00:00:00Z')) /
           86400000;
         const reached = days <= 0;
-        const state = days <= settings.value.leadDays;
+        const state =
+          days <=
+          (this.database.schemaVersion >= 7 ? 30 : settings.value.leadDays);
         const dateName = b.date_kind === 'use_by' ? 'Verbrauchsdatum' : 'MHD';
         return {
           key: 'due:' + b.id,
@@ -589,7 +689,7 @@ export class Experience {
         },
         states,
       );
-      if (!settings.value.minimum)
+      if (this.database.schemaVersion < 7 && !settings.value.minimum)
         await client.query(
           "UPDATE gf.notification_conditions SET active=false,updated_at=now() WHERE key LIKE 'minimum:%' AND active",
         );

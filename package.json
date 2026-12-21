@@ -19,7 +19,8 @@
     "test:m4:browser": "playwright test --config playwright.standalone.config.ts",
     "test:m5": "node scripts/test-m5.mjs",
     "check:ops": "node node_modules/typescript/bin/tsc --ignoreConfig --noEmit --module nodenext --target es2023 --allowImportingTsExtensions --skipLibCheck --strict ops/operator.mts ops/scheduler.mts ops/backup-worker.mts tests/standalone/m5-worker.mts",
-    "test:identity": "node scripts/test-identity.mjs"
+    "test:identity": "node scripts/test-identity.mjs",
+    "test:users": "node scripts/test-users.mjs"
   },
   "dependencies": {
     "@lucide/svelte": "^1.90.0",

@@ -63,7 +63,12 @@ export const handle: Handle = async ({ event, resolve }) => {
               error(403, 'Passwortwechsel erforderlich.');
             redirect(303, '/password');
           }
-          if (path === '/api/standalone/diagnostics' && actor.role !== 'admin')
+          if (
+            ['/api/standalone/diagnostics', '/api/standalone/users'].includes(
+              path,
+            ) &&
+            actor.role !== 'admin'
+          )
             error(403, 'Administrator erforderlich.');
           if (
             path === '/api/standalone/command' &&
@@ -106,7 +111,11 @@ export const handle: Handle = async ({ event, resolve }) => {
         }
         if (
           event.request.method === 'POST' &&
-          event.url.pathname === '/api/standalone/command' &&
+          [
+            '/api/standalone/command',
+            '/api/standalone/account',
+            '/api/standalone/users',
+          ].includes(event.url.pathname) &&
           restorePending()
         )
           error(

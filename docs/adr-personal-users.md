@@ -106,3 +106,41 @@ as an official 0.6.0 update.
 
 Paired p95 regression budget is max(10%, 20ms), with separate physical smartphone
 and NAS acceptance. Synthetic browser/engine tests are not physical-device evidence.
+
+## M2 implementation decisions (2026-12-21)
+
+The Owner accepted local M1 fa92820/7dca8f8 and authorized local M2 on
+feat/v1.0.0-m2-users. Final remote and physical acceptance gates remain open.
+Schema 7 adds optional account email, a public random session ID (separate from
+token digest and context), positive preference versions and per-user notification
+read state. It preserves migrations 1–6, existing account/actor references and the
+last-admin/immutable-name triggers. No historical shared read markers are assigned
+to people. Existing household notification/display values seed existing accounts;
+theme defaults to system, scanner sound/vibration to enabled, name sorting A–Z,
+email consent to false and future digest time to 08:00 in the household timezone.
+Operator-created accounts without a preference row receive the same effective
+defaults and persist them on their first explicit settings change.
+
+Administrative mutations acquire the existing bootstrap/last-admin advisory lock
+before sorted actor/target user locks and session locks. Each transaction rechecks
+the actor through M1 lockActor; version conflicts reject stale profile changes.
+Role/active changes and password resets revoke target sessions. Profile edits do
+not revoke otherwise valid sessions. Administrative password payloads bypass the
+business receipt system entirely; no automatic retry is offered after transport loss.
+Session responses expose their new public ID, times, persistence and a current flag.
+
+Business notification generation no longer consults an individual's preferences.
+Due conditions cover the supported 30-day lead window; presentation filters each
+user's lead time and enabled types. Technical notices remain admin-only including
+read marking. Personal reads never modify the old shared seen_at field.
+New event types and delivery rhythm/time/timezone/explicit future email consent
+are stored as preparation only: no new events, SMTP, outbox or delivery worker.
+The UI explicitly says that no email is currently sent.
+
+Preferences use actor-bound profile.preferences commands under HTTP contract 2
+and internal contract 1. User/profile/session endpoints use the same context,
+Origin and CSRF checks with their own transactional authorization and bounded
+bodies. Camera IDs remain device-local. Backup format 1 now supports schema 7
+alongside 4/5/6; restore still rotates authentication generation and command epoch,
+validates a fresh target and requires explicit ACK. Runtime remains schema-exact.
+The functional schema number follows implemented needs, not a target of 9.

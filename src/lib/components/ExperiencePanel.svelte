@@ -3,6 +3,7 @@
   import { backupFailureText } from '#lib/backup-window.js';
   import { onMount } from 'svelte';
   import Modal from './Modal.svelte';
+  import AccountPanel from './AccountPanel.svelte';
   import FoodIcon from './FoodIcon.svelte';
   import { iconChoices } from '#lib/icon-choices.js';
   import { api } from '#lib/pending-command.js';
@@ -27,6 +28,8 @@
     onrule,
     backup,
     role = 'user',
+    displayName = '',
+    csrf = '',
   }: {
     data: ExperienceData;
     run: (action: string, payload: unknown) => Promise<unknown>;
@@ -36,6 +39,8 @@
     onrule: () => void;
     backup?: BackupInfo;
     role?: string;
+    displayName?: string;
+    csrf?: string;
   } = $props();
   let panel = $state<'settings' | 'notifications' | null>(null),
     section = $state('types');
@@ -299,8 +304,11 @@
         Noch keine Benachrichtigungen
       </p>{/each}
   {:else}
+    <p class="mb-3 font-semibold">
+      {displayName} · {role === 'admin' ? 'Administrator' : 'Benutzer'}
+    </p>
     <nav class="mb-4 flex flex-wrap gap-2" aria-label="Einstellungsbereiche">
-      {#each [['types', 'Produktarten'], ['categories', 'Kategorien'], ['rules', 'Zuordnungsregeln'], ['notifications', 'Benachrichtigungen'], ['shopping', 'Einkauf'], ['backup', 'Datensicherung'], ['about', 'Über GrocyFlow']].filter(([key]) => key !== 'backup' || role === 'admin') as [key, title] (key)}<button
+      {#each [['profile', 'Mein Profil'], ['personal', 'Persönliche Einstellungen'], ['sessions', 'Meine Sitzungen'], ['users', 'Benutzerverwaltung'], ['types', 'Produktarten'], ['categories', 'Kategorien'], ['rules', 'Zuordnungsregeln'], ['notifications', 'Benachrichtigungen'], ['shopping', 'Einkauf'], ['backup', 'Datensicherung'], ['about', 'Über GrocyFlow']].filter(([key]) => !['backup', 'users'].includes(key) || role === 'admin') as [key, title] (key)}<button
           class="min-h-11 rounded-lg border px-3"
           aria-pressed={section === key}
           onclick={() => {
@@ -311,7 +319,52 @@
           }}>{title}</button
         >{/each}
     </nav>
-    {#if section === 'types'}
+    {#if ['profile', 'sessions', 'users'].includes(section)}
+      {#key section}<AccountPanel
+          mode={section}
+          {blocked}
+          onprofile={(name) => (displayName = name)}
+        />{/key}
+    {:else if section === 'personal'}
+      <h3 class="font-bold">Persönliche Einstellungen</h3>
+      <label
+        >Farbschema<select
+          value={data.preferences.value.theme}
+          disabled={saving || blocked}
+          onchange={(e) => preference('theme', e.currentTarget.value)}
+          ><option value="system">Wie das Gerät</option><option value="light"
+            >Hell</option
+          ><option value="dark">Dunkel</option></select
+        ></label
+      >
+      {#each [['sound', 'Scanner-Ton'], ['vibration', 'Scanner-Vibration']] as [key, title] (key)}
+        <label class="flex min-h-12 items-center gap-3"
+          ><input
+            class="!w-5"
+            type="checkbox"
+            checked={!!data.preferences.value[key as 'sound' | 'vibration']}
+            disabled={saving || blocked}
+            onchange={(e) => preference(key, e.currentTarget.checked)}
+          />{title}</label
+        >
+      {/each}
+      <label
+        >Sortierung<select
+          value={data.preferences.value.sort}
+          disabled={saving || blocked}
+          onchange={(e) => preference('sort', e.currentTarget.value)}
+          ><option value="name-asc">Name A–Z</option><option value="name-desc"
+            >Name Z–A</option
+          ><option value="date-asc">Frühestes Datum</option><option
+            value="date-desc">Spätestes Datum</option
+          ></select
+        ></label
+      >
+      <p class="muted my-3">
+        Diese Einstellungen gelten für dein Konto auf allen Geräten.
+        Kameraauswahl und Kameraberechtigungen bleiben auf diesem Gerät.
+      </p>
+    {:else if section === 'types'}
       <h3 class="font-bold">Produktarten</h3>
       {#if data.master.conflicts.length}<details class="notice my-3">
           <summary class="min-h-11"
@@ -492,7 +545,7 @@
     {:else if section === 'notifications'}<h3 class="font-bold">
         Benachrichtigungen
       </h3>
-      {#each [['due', 'Haltbarkeitsdaten'], ['off', 'OFF- und Bildprobleme'], ['minimum', 'Unterschrittener Mindestbestand'], ['backupSuccess', 'Verifizierte erfolgreiche Backups'], ['backupFailure', 'Backup-Fehler und verpasste Sicherungen']] as [key, title] (key)}<label
+      {#each [['due', 'Haltbarkeitsdaten'], ['off', 'OFF- und Bildprobleme'], ['minimum', 'Unterschrittener Mindestbestand'], ['backupSuccess', 'Verifizierte erfolgreiche Backups'], ['backupFailure', 'Backup-Fehler und verpasste Sicherungen']].filter(([key]) => !key.startsWith('backup') || role === 'admin') as [key, title] (key)}<label
           class="flex min-h-12 items-center gap-3"
           ><input
             class="!w-5"
@@ -526,6 +579,92 @@
       <p class="muted">
         Buchungsfehler werden unabhängig davon immer unmittelbar angezeigt.
       </p>
+      {#if data.preferences.value.delivery}
+        <h4 class="mt-4 font-bold">Für spätere Zustellung vorbereiten</h4>
+        <p class="notice my-3">
+          Aktuell werden keine E-Mails versendet. SMTP und Zustellung folgen
+          erst in M4. Die folgenden Werte sind persönliche Vormerkungen.
+        </p>
+        {#each [['exhausted', 'Produkt aufgebraucht'], ['shoppingCompleted', 'Einkauf abgeschlossen'], ['stockChanged', 'Bestandsänderungen']] as [key, title] (key)}
+          <label class="flex min-h-12 items-center gap-3"
+            ><input
+              class="!w-5"
+              type="checkbox"
+              checked={!!data.preferences.value[
+                key as 'exhausted' | 'shoppingCompleted' | 'stockChanged'
+              ]}
+              disabled={saving || blocked}
+              onchange={(e) => preference(key, e.currentTarget.checked)}
+            />{title} (M4)</label
+          >
+        {/each}
+        <label class="flex min-h-12 items-center gap-3"
+          ><input
+            class="!w-5"
+            type="checkbox"
+            checked={data.preferences.value.delivery.emailOptIn}
+            disabled={saving || blocked}
+            onchange={(e) =>
+              preference('delivery', {
+                ...data.preferences.value.delivery,
+                emailOptIn: e.currentTarget.checked,
+              })}
+          />E-Mail-Zustellung künftig ausdrücklich erlauben (aktuell kein
+          Versand)</label
+        >
+        <label
+          >Zustellrhythmus (Vorbereitung)<select
+            value={data.preferences.value.delivery.frequency}
+            disabled={saving || blocked}
+            onchange={(e) =>
+              preference('delivery', {
+                ...data.preferences.value.delivery,
+                frequency: e.currentTarget.value,
+              })}
+            ><option value="immediate">Sofort</option><option value="daily"
+              >Täglich</option
+            ><option value="weekly">Wöchentlich</option></select
+          ></label
+        >
+        <label
+          >Uhrzeit<input
+            type="time"
+            value={data.preferences.value.delivery.time}
+            disabled={saving || blocked}
+            onchange={(e) =>
+              preference('delivery', {
+                ...data.preferences.value.delivery,
+                time: e.currentTarget.value,
+              })}
+          /></label
+        >
+        <label
+          >Zeitzone<input
+            maxlength="100"
+            value={data.preferences.value.delivery.timezone}
+            disabled={saving || blocked}
+            onchange={(e) =>
+              preference('delivery', {
+                ...data.preferences.value.delivery,
+                timezone: e.currentTarget.value,
+              })}
+          /></label
+        >
+        <label
+          >Wochentag<select
+            value={data.preferences.value.delivery.weekday}
+            disabled={saving || blocked}
+            onchange={(e) =>
+              preference('delivery', {
+                ...data.preferences.value.delivery,
+                weekday: Number(e.currentTarget.value),
+              })}
+            >{#each ['Sonntag', 'Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag'] as title, index (index)}<option
+                value={index}>{title}</option
+              >{/each}</select
+          ></label
+        >
+      {/if}
     {:else if section === 'shopping'}<label
         >Einkaufsansicht<select
           value={data.preferences.value.shoppingView}
@@ -626,5 +765,9 @@
         target="_blank"
         rel="noreferrer">Alle Lizenznachweise</a
       >{/if}
+    <form method="POST" action="/logout" class="mt-5 border-t pt-3">
+      <input type="hidden" name="csrf" value={csrf} />
+      <button class="min-h-12 underline" disabled={saving}>Abmelden</button>
+    </form>
   {/if}
 </Modal>

@@ -732,7 +732,7 @@ try {
       ),
     );
   }
-  op(source, ['migrate', '6']);
+  op(source, ['migrate', '7']);
   op(source, ['identity-fixture'], true);
   const databaseBeforeAppSwitch = compose(source, ['ps', '-q', 'db-m5']);
   await measureApp(source, app, Boolean(previousApp));
@@ -795,7 +795,7 @@ try {
         metadata.version,
         JSON.parse(await readFile('package.json', 'utf8')).version,
       );
-      assert.equal(metadata.schemaVersion, 6);
+      assert.equal(metadata.schemaVersion, 7);
       assert.match(metadata.commit, /^[a-f0-9]{40}$/);
       if (process.env.GF_EXPECT_BUILD_COMMIT)
         assert.equal(metadata.commit, process.env.GF_EXPECT_BUILD_COMMIT);

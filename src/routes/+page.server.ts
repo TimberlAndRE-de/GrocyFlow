@@ -10,6 +10,7 @@ export const load = async ({
         ? {
             userId: locals.actor.userId,
             username: locals.actor.username,
+            displayName: locals.actor.displayName ?? locals.actor.username,
             role: locals.actor.role,
             context: locals.actor.context,
             instance: locals.actor.instance,

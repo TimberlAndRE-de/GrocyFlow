@@ -1,3 +1,4 @@
+import { Users, AccountError } from '#lib/server/users.js';
 import { json, error, type RequestHandler } from '@sveltejs/kit';
 import {
   standalone,
@@ -81,6 +82,16 @@ export const GET: RequestHandler = async ({ params, url }) => {
     )
       await s.experience.ensurePlanningDay();
     switch (params.action) {
+      case 'account':
+        return json(await new Users(s.database).profile());
+      case 'sessions':
+        return json(
+          await new Users(s.database).sessions(
+            url.searchParams.get('userId') ?? undefined,
+          ),
+        );
+      case 'users':
+        return json(await new Users(s.database).list());
       case 'units':
         return json(
           await s.database.read(
@@ -124,6 +135,8 @@ export const GET: RequestHandler = async ({ params, url }) => {
         error(404);
     }
   } catch (e) {
+    if (e instanceof AccountError)
+      return json({ message: e.message }, { status: e.status });
     if (e && typeof e === 'object' && 'status' in e) throw e;
     error(503, 'Daten derzeit nicht verfügbar. Bitte erneut prüfen.');
   }
@@ -135,17 +148,22 @@ export const POST: RequestHandler = async ({ request, params }) => {
   try {
     const s = standalone();
     switch (params.action) {
+      case 'account':
+        return json(await new Users(s.database).execute(input));
+      case 'users':
+        return json(await new Users(s.database).execute(input, true));
       case 'command': {
-        const result = /^(master\.|preferences\.|notifications\.)/.test(
-          String(input?.action),
-        )
-          ? await s.experience.execute(input)
-          : input?.action?.startsWith('inventory.')
-            ? await s.stock.execute(input)
-            : input?.action?.startsWith('catalog.') ||
-                input?.action === 'batch.date'
-              ? await s.catalog.execute(input)
-              : await s.shopping.execute(input);
+        const result =
+          /^(master\.|preferences\.|profile\.|notifications\.)/.test(
+            String(input?.action),
+          )
+            ? await s.experience.execute(input)
+            : input?.action?.startsWith('inventory.')
+              ? await s.stock.execute(input)
+              : input?.action?.startsWith('catalog.') ||
+                  input?.action === 'batch.date'
+                ? await s.catalog.execute(input)
+                : await s.shopping.execute(input);
         if (input?.action === 'catalog.image')
           void s.experience
             .imageStatus(String(input.payload.productId), 'stored')
@@ -181,6 +199,8 @@ export const POST: RequestHandler = async ({ request, params }) => {
         error(404);
     }
   } catch (e) {
+    if (e instanceof AccountError)
+      return json({ message: e.message }, { status: e.status });
     if (
       !(e instanceof OutcomeUnknown) &&
       (!(e instanceof InventoryError) || e.code === 'not_found') &&

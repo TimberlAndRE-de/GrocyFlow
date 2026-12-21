@@ -132,7 +132,7 @@ export async function bootstrap(c: Config) {
     await p.end();
   }
 }
-export async function migrateExplicit(c: Config, target: 5 | 6 = 6) {
+export async function migrateExplicit(c: Config, target: 5 | 6 | 7 = 7) {
   await migrate(url(c, 'migration'), target);
 }
 export async function restore(c: Config, root: string, imagesRoot: string) {
@@ -229,7 +229,7 @@ export async function restore(c: Config, root: string, imagesRoot: string) {
     )
       throw Error('Restored inventory invariant failed');
     const runtime = new Database(url(c, 'runtime'), 4, {
-      schemaVersion: manifest.schema as 4 | 5 | 6,
+      schemaVersion: manifest.schema as 4 | 5 | 6 | 7,
     });
     try {
       if (!(await runtime.ready()))
@@ -292,7 +292,7 @@ export async function validateCurrent(c: Config, imagesRoot: string) {
     const schema = (
       await p.query('SELECT version FROM gf.schema_contract WHERE singleton')
     ).rows[0]?.version;
-    if (schema !== 4 && schema !== 5 && schema !== 6)
+    if (schema !== 4 && schema !== 5 && schema !== 6 && schema !== 7)
       throw Error('Unsupported current schema');
     const runtime = new Database(url(c, 'runtime'), 4, {
       schemaVersion: schema,
@@ -358,7 +358,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
       else if (action === 'migrate') {
         if (args.length && !['5', '6'].includes(args[0]))
           throw Error('Unsupported explicit migration target');
-        await migrateExplicit(c, args[0] === '5' ? 5 : 6);
+        await migrateExplicit(c, args[0] === '5' ? 5 : args[0] === '6' ? 6 : 7);
       } else if (action === 'backup')
         result = await backup(c, '/backups', '/images');
       else if (action === 'verify')

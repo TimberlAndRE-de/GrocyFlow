@@ -1,5 +1,14 @@
 # Agent instructions
 
+## v1.0.0 M2 authorization (2026-12-21)
+
+Owner accepted local M1 fa92820/7dca8f8 and authorizes full local M2, synthetic
+tests, schema changes as needed, local commits and progress in #68/#73/#74.
+Preserve all M1 security/scan/business contracts. No push/PR/merge/release/tag,
+image publication, deployment, production access, M3-M6 or #69. Stop for M2 review.
+Remote CI/CodeQL/Trivy and physical smartphone/NAS remain final gates.
+This current authorization supersedes the M1-only restriction below.
+
 ## v1.0.0 M1 authorization (2026-12-21)
 
 Owner approved the architecture and local implementation/commits for M1 only.

@@ -118,7 +118,7 @@ const migration = new pg.Client({
   connectionString: process.env.GF_TEST_MIGRATION_URL,
 });
 await migration.connect();
-await migrate(process.env.GF_TEST_MIGRATION_URL!, 6);
+await migrate(process.env.GF_TEST_MIGRATION_URL!, 7);
 await migration.query('SET ROLE gf_migration');
 await provisionAdmin(migration, {
   username: 'synthetic-admin',
@@ -134,7 +134,7 @@ await migration.query(
 );
 await migration.end();
 database = new Database(process.env.GF_TEST_RUNTIME_URL!, 4, {
-  schemaVersion: 6,
+  schemaVersion: 7,
 });
 stock = new InventoryEngine(database);
 

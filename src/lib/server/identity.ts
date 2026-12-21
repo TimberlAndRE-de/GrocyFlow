@@ -53,7 +53,7 @@ export class Identity {
     if (!token || !/^[A-Za-z0-9_-]{43}$/.test(token)) return null;
     const row = (
       await this.database.read(
-        `SELECT u.id::text AS "userId",u.username,u.role,u.must_change_password AS "mustChangePassword",s.context::text,a.instance_id::text AS instance FROM gf.sessions s JOIN gf.users u ON u.id=s.user_id JOIN gf.auth_state a ON a.singleton WHERE s.token_hash=$1 AND s.revoked_at IS NULL AND s.expires_at>clock_timestamp() AND s.generation=a.generation AND u.active AND (NOT u.must_change_password OR u.temporary_expires_at>clock_timestamp())`,
+        `SELECT u.id::text AS "userId",u.username,u.display_name AS "displayName",u.role,u.must_change_password AS "mustChangePassword",s.context::text,a.instance_id::text AS instance FROM gf.sessions s JOIN gf.users u ON u.id=s.user_id JOIN gf.auth_state a ON a.singleton WHERE s.token_hash=$1 AND s.revoked_at IS NULL AND s.expires_at>clock_timestamp() AND s.generation=a.generation AND u.active AND (NOT u.must_change_password OR u.temporary_expires_at>clock_timestamp())`,
         [digest(token)],
       )
     )[0];

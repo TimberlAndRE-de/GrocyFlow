@@ -1,6 +1,7 @@
 export type ClientIdentity = {
   userId: string;
   username: string;
+  displayName?: string;
   role: string;
   context: string;
   instance: string;
