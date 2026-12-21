@@ -11,12 +11,13 @@ import {
   EXPERIENCE_SHA256,
   IDENTITY_SHA256,
   PROFILES_SHA256,
+  ACTIVITY_SHA256,
   MIGRATIONS,
   schemaDigest,
 } from '../src/lib/server/database/schema.ts';
 export async function migrate(
   connectionString: string,
-  targetVersion: 1 | 2 | 3 | 4 | 5 | 6 | 7 = 7,
+  targetVersion: 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 = 8,
 ) {
   const client = new pg.Client({
     connectionString,
@@ -129,6 +130,30 @@ export async function migrate(
         .digest('hex') !== PROFILES_SHA256
     )
       throw Error('Profiles checksum mismatch');
+    const activity = (
+      await readFile(
+        new URL('../db/migrations/008_activity.sql', import.meta.url),
+        'utf8',
+      )
+    ).replace(/\r\n/g, '\n');
+    if (
+      createHash('sha256')
+        .update(
+          [
+            sql,
+            inventory,
+            shopping,
+            catalog,
+            experience,
+            seed,
+            identity,
+            profiles,
+            activity,
+          ].join('\n'),
+        )
+        .digest('hex') !== ACTIVITY_SHA256
+    )
+      throw Error('Activity checksum mismatch');
     const server = await client.query(
       "SELECT current_setting('server_version_num')::integer AS version,current_setting('fsync') AS fsync,current_setting('full_page_writes') AS full_page_writes,current_setting('synchronous_commit') AS synchronous_commit,to_regclass('gf.schema_contract') AS contract",
     );
@@ -147,7 +172,7 @@ export async function migrate(
       );
       if (
         state.rows.length !== 1 ||
-        ![1, 2, 3, 4, 5, 6, 7].includes(state.rows[0].version) ||
+        ![1, 2, 3, 4, 5, 6, 7, 8].includes(state.rows[0].version) ||
         state.rows[0].version > targetVersion ||
         state.rows[0].migration_sha256 !== schemaDigest(state.rows[0].version)
       )

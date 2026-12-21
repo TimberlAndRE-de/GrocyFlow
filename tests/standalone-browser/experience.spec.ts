@@ -35,7 +35,7 @@ test('v050 settings expose actual release/build/schema metadata and licensed loc
   expect(about.ok()).toBe(true);
   const metadata = await about.json();
   expect(metadata.version).toBe(pkg.version);
-  expect(metadata.schemaVersion).toBe(7);
+  expect(metadata.schemaVersion).toBe(8);
   expect(metadata.commit).toMatch(/^[a-f0-9]{40}$/);
   expect(metadata.commit).toBe(
     process.env.GF_BUILD_COMMIT ||

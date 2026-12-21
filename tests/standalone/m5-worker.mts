@@ -68,7 +68,7 @@ try {
 const database = new Database(
     `postgres://gf_app:${c.runtimePassword}@db-m5/grocyflow`,
     4,
-    { schemaVersion: actualVersion as 5 | 6 | 7 },
+    { schemaVersion: actualVersion as 5 | 6 | 7 | 8 },
   ),
   stock = new InventoryEngine(database),
   shopping = new ShoppingEngine(database);

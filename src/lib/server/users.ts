@@ -1,3 +1,4 @@
+import { activityContext } from './activity-context.ts';
 import type { PoolClient } from 'pg';
 import { currentActor, lockActor } from './auth-context.ts';
 import { passwordHash, username } from './identity.ts';
@@ -195,6 +196,15 @@ export class Users {
         admin,
         admin ? (p.id as string | undefined) : undefined,
         async (c, id) => {
+          if (admin && this.database.schemaVersion >= 8)
+            await activityContext(
+              c,
+              'admin.user.' + String(action),
+              null,
+              'admin',
+            );
+          if (!admin && action === 'revoke' && this.database.schemaVersion >= 8)
+            await activityContext(c, 'security.session.revoke', null, 'admin');
           if (action === 'create') {
             const row = (
               await c.query(
@@ -209,6 +219,8 @@ export class Users {
                 JSON.stringify(personalDefaults(this.database.timezone)),
               ],
             );
+            if (admin && this.database.schemaVersion >= 8)
+              await c.query('SELECT gf.activity_admin_note($1)', [row.id]);
             return row;
           }
           const old = (
@@ -262,6 +274,11 @@ export class Users {
               'UPDATE gf.sessions SET revoked_at=now() WHERE user_id=$1 AND revoked_at IS NULL AND ($2::uuid IS NULL OR id=$2)',
               [id, revoke || p.sessionId === 'all' ? null : p.sessionId],
             );
+          if (
+            (admin || action === 'revoke') &&
+            this.database.schemaVersion >= 8
+          )
+            await c.query('SELECT gf.activity_admin_note($1)', [id]);
           return {
             ...(
               await c.query(`SELECT ${columns} FROM gf.users WHERE id=$1`, [id])

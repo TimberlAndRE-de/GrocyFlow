@@ -60,6 +60,8 @@ jobs:
         run: npm run test:identity
       - name: Personal users, preferences and administrative concurrency
         run: npm run test:users
+      - name: Atomic activity history, snapshot pagination and 100000 synthetic events
+        run: npm run test:activity
       - name: Personal identity Linux backup and restore
         run: |
           docker build --target identity-test -t grocyflow:m1-recovery-test .

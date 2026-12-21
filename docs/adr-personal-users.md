@@ -144,3 +144,27 @@ bodies. Camera IDs remain device-local. Backup format 1 now supports schema 7
 alongside 4/5/6; restore still rotates authentication generation and command epoch,
 validates a fresh target and requires explicit ACK. Runtime remains schema-exact.
 The functional schema number follows implemented needs, not a target of 9.
+
+## M3 implementation decisions (2026-12-21)
+
+Owner accepted M2 f4a593f/5419d00 for local continuation and authorized local M3.
+Schema 8 adds grouped, permanent business history and separately scoped 30-day
+administrative/security events. Fixed database trigger projections record actual
+row effects in the same transaction, using the existing validated actor and lock
+order; no raw request/receipt copies. Multiple changes to one object consolidate
+only inside their creating transaction, then become immutable. Required history
+failure rolls back business effects. Replays/cancellations do not append success.
+Known server-side planning changes receive an explicit System actor; operator
+bootstrap/recovery receive Operator, never an invented personal administrator.
+
+Legacy operations are read directly with unknown actors/values left unknown.
+Product-name adoption references are explicitly labelled and do not claim historical
+names. Completed migrations and receipt JSON remain untouched. Snapshot keyset
+pagination excludes late commits and concurrent incoming events. Restore-generation
+metadata makes stored xid8 visibility references safe across fresh clusters and
+invalidates old cursors without rewriting historical business rows.
+
+See the complete [event matrix and contracts](v1.0.0-m3-event-matrix.md).
+Schema 8 is functional, not a step manufactured to reach 9. Two permanent services,
+manual start, explicit operator migrations, authenticated image revalidation and
+backup format 1 remain. No SMTP/outbox/new M4 notification source, undo or #69.

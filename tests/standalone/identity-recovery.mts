@@ -16,6 +16,7 @@ import { Database } from '../../src/lib/server/database/database.ts';
 import { InventoryEngine } from '../../src/lib/server/inventory/engine.ts';
 import { Users } from '../../src/lib/server/users.ts';
 import { Experience } from '../../src/lib/server/experience.ts';
+import { Activity } from '../../src/lib/server/activity.ts';
 import { Identity, provisionAdmin } from '../../src/lib/server/identity.ts';
 import { withActor } from '../../src/lib/server/auth-context.ts';
 import sharp from 'sharp';
@@ -292,6 +293,106 @@ assert.deepEqual(
 );
 await acknowledge(c, images7, manifest7.id);
 await db.close();
+// Real schema-8 journals survive a fresh-cluster restore, including xid metadata.
+await migrate(url(c, 'migration'), 8);
+db = new Database(url(c, 'runtime'), 4, { schemaVersion: 8 });
+const journalActor = (await new Identity(db).session(newLogin.token))!;
+const epoch8 = (
+  await db.read('SELECT epoch::text FROM gf.command_epoch WHERE active')
+)[0].epoch;
+const journalCommand = {
+  protocol: 1 as const,
+  commandId: randomUUID(),
+  epoch: epoch8,
+  action: 'inventory.purchase',
+  payload: {
+    barcode: '0000000000017',
+    barcodeVersion: '1',
+    due: { date: null, kind: 'unknown' },
+  },
+};
+await withActor(journalActor, () =>
+  new InventoryEngine(db).execute(journalCommand),
+);
+await withActor(journalActor, () =>
+  new Users(db).execute(
+    {
+      action: 'create',
+      username: 'recovery.member',
+      displayName: 'Synthetic Recovery Member',
+      role: 'user',
+      password: 'Synthetic recovery member password',
+    },
+    true,
+  ),
+);
+const page8 = await withActor(journalActor, () =>
+  new Activity(db).list(new URLSearchParams({ limit: '1' })),
+);
+assert.ok('items' in page8 && page8.cursor);
+const journalData = await db.read(
+  'SELECT (SELECT jsonb_agg(to_jsonb(g) ORDER BY id) FROM gf.activity_groups g) AS groups,(SELECT jsonb_agg(to_jsonb(d) ORDER BY id) FROM gf.activity_changes d) AS changes,(SELECT jsonb_agg(to_jsonb(l) ORDER BY product_id) FROM gf.activity_legacy_labels l) AS legacy',
+);
+const amount8 = (await db.read('SELECT amount FROM gf.stock_totals'))[0].amount;
+const saved8 = await backup(c, join(root, 'backups'), images7),
+  manifest8 = await verifyBackup(c, saved8);
+assert.equal(manifest8.schema, 8);
+await db.close();
+await emptyTarget();
+const images8 = join(root, 'restored-eight');
+await restore(c, saved8, images8);
+await validateCurrent(c, images8);
+db = new Database(url(c, 'runtime'), 4, { schemaVersion: 8 });
+assert.equal(await new Identity(db).session(newLogin.token), null);
+const login8 = await new Identity(db).login(
+  'test.admin',
+  'Synthetic initial password',
+  '127.0.0.5',
+  true,
+);
+assert.equal(login8.status, 200);
+const actor8 = (await new Identity(db).session(login8.token))!;
+assert.deepEqual(
+  await db.read(
+    'SELECT (SELECT jsonb_agg(to_jsonb(g) ORDER BY id) FROM gf.activity_groups g) AS groups,(SELECT jsonb_agg(to_jsonb(d) ORDER BY id) FROM gf.activity_changes d) AS changes,(SELECT jsonb_agg(to_jsonb(l) ORDER BY product_id) FROM gf.activity_legacy_labels l) AS legacy',
+  ),
+  journalData,
+);
+const restoredHistory = await withActor(actor8, () =>
+  new Activity(db).list(new URLSearchParams()),
+);
+assert.ok(
+  'items' in restoredHistory &&
+    restoredHistory.items.some((x) => x.source === 'event'),
+);
+if ('items' in page8)
+  await assert.rejects(() =>
+    withActor(actor8, () =>
+      new Activity(db).list(
+        new URLSearchParams({ limit: '1', cursor: page8.cursor! }),
+      ),
+    ),
+  );
+await assert.rejects(() =>
+  withActor(actor8, () => new InventoryEngine(db).execute(journalCommand)),
+);
+assert.equal(
+  (await db.read('SELECT amount FROM gf.stock_totals'))[0].amount,
+  amount8,
+);
+assert.deepEqual(
+  await new ImageStore(images8).read(image.sha256),
+  await new ImageStore(images).read(image.sha256),
+);
+await acknowledge(c, images8, manifest8.id);
+await assert.rejects(() => acknowledge(c, images8, manifest8.id));
+assert.deepEqual(
+  await db.read(
+    'SELECT (SELECT jsonb_agg(to_jsonb(g) ORDER BY id) FROM gf.activity_groups g) AS groups,(SELECT jsonb_agg(to_jsonb(d) ORDER BY id) FROM gf.activity_changes d) AS changes,(SELECT jsonb_agg(to_jsonb(l) ORDER BY product_id) FROM gf.activity_legacy_labels l) AS legacy',
+  ),
+  journalData,
+);
+await db.close();
 await emptyTarget();
 const oldImages = join(root, 'old-images');
 await restore(c, old, oldImages);
@@ -309,5 +410,5 @@ assert.equal(
 );
 await db.close();
 console.log(
-  'PASS: schema-5 backup; populated 5→6; schema-6 and schema-7 backup/verify/fresh restore; personal email/settings/read state preserved; sessions revoked; actors/quantities preserved; epoch fencing/ACK; old backup restore→migration→ACK. Linux UID 1000, synthetic PG18.',
+  'PASS: schema-5/6/7/8 backup/verify/fresh restore; personal and journal data preserved; old sessions/cursors/epochs fenced; exact values, images, actor references and ACK retained. Linux UID 1000, synthetic PG18.',
 );

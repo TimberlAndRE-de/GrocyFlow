@@ -54,7 +54,7 @@ function create() {
     throw new Error('Standalone-Konfiguration fehlt');
   const maximum = env.GF_POOL_MAX === undefined ? 4 : Number(env.GF_POOL_MAX);
   const database = new Database(env.GF_DATABASE_URL, maximum, {
-    schemaVersion: 7,
+    schemaVersion: 8,
     timezone: authConfig().timezone,
   });
   const experience = new Experience(database, authConfig().timezone);
@@ -273,6 +273,9 @@ async function background() {
   const s = standalone();
   if (shuttingDown || restorePending() || !(await s.database.ready())) return;
   await s.experience.check();
+  await s.database.transaction((c) =>
+    c.query('SELECT gf.activity_prune_security()'),
+  );
   const diagnostics = await backupDiagnostics();
   if (!diagnostics.enabled) return;
   await s.experience.notice(

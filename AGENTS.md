@@ -1,5 +1,15 @@
 # Agent instructions
 
+## v1.0.0 M3 authorization (2026-12-21)
+
+Owner accepted local M2 f4a593f/5419d00 and authorizes full local M3 history,
+synthetic tests/containers/performance, necessary additive schema 8, local commits
+and progress in #68/#74/#75. Preserve M1/M2, atomic history, exact quantities,
+scan UX/request count and recovery contracts. No push/PR/merge/release/tag/image
+publication/deployment/production access, M4-M6, undo or #69. Stop for M3 review.
+Remote CI/CodeQL/Trivy and physical smartphone/NAS remain final gates.
+This supersedes the M2-only authorization below.
+
 ## v1.0.0 M2 authorization (2026-12-21)
 
 Owner accepted local M1 fa92820/7dca8f8 and authorizes full local M2, synthetic

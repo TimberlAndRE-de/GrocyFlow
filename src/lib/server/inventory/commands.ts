@@ -1,3 +1,4 @@
+import { activityContext } from '../activity-context.ts';
 import { lockActor, currentActor } from '../auth-context.ts';
 import type { PoolClient, QueryResultRow } from 'pg';
 import {
@@ -162,6 +163,13 @@ export class CommandExecutor {
             ).length
           )
             throw new InventoryError('conflict');
+          if (
+            this.database.schemaVersion >= 8 &&
+            !['profile.preferences', 'notifications.read'].includes(
+              command.action,
+            )
+          )
+            await activityContext(client, command.action, command.commandId);
           wrote = true;
           const receipt = await work(s);
           await this.fault('before_receipt', client);

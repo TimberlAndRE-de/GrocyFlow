@@ -1,3 +1,4 @@
+import { activityContext } from './activity-context.ts';
 import { randomBytes, createHash, createHmac } from 'node:crypto';
 import argon2 from 'argon2';
 import type { PoolClient } from 'pg';
@@ -180,6 +181,12 @@ export class Identity {
       ).rows[0];
       if (!row?.active || row.password_hash !== user.password_hash || !s)
         throw Error('Sitzung nicht mehr gültig.');
+      if (this.database.schemaVersion >= 8) {
+        await c.query("SELECT set_config('gf.actor_id',$1,true)", [
+          actor.userId,
+        ]);
+        await activityContext(c, 'security.password.change', null, 'admin');
+      }
       await c.query(
         'UPDATE gf.users SET password_hash=$1,must_change_password=false,temporary_expires_at=NULL,version=version+1 WHERE id=$2',
         [hash, actor.userId],
@@ -188,6 +195,8 @@ export class Identity {
         'UPDATE gf.sessions SET revoked_at=now() WHERE user_id=$1',
         [actor.userId],
       );
+      if (this.database.schemaVersion >= 8)
+        await c.query('SELECT gf.activity_admin_note($1)', [actor.userId]);
     });
   }
 }
@@ -238,6 +247,30 @@ export async function provisionAdmin(
       );
       await c.query(
         'UPDATE gf.auth_state SET bootstrapped=true WHERE singleton',
+      );
+    }
+    const schema = (
+      await c.query('SELECT version FROM gf.schema_contract WHERE singleton')
+    ).rows[0].version;
+    if (schema >= 8) {
+      const target = (
+        await c.query(
+          'SELECT id::text,display_name FROM gf.users WHERE username=$1',
+          [name],
+        )
+      ).rows[0];
+      const action = recover
+        ? 'security.admin.recover'
+        : 'security.admin.bootstrap';
+      const group = (
+        await c.query(
+          "INSERT INTO gf.activity_groups(scope,action,actor_name,actor_kind)VALUES('admin',$1,'Operator','system')RETURNING id::text",
+          [action],
+        )
+      ).rows[0];
+      await c.query(
+        "INSERT INTO gf.activity_changes(group_id,object_type,object_id,object_name,after_value)VALUES($1,'users',$2,$3,jsonb_build_object('event',$4::text))",
+        [group.id, target.id, target.display_name, action],
       );
     }
     await c.query('COMMIT');

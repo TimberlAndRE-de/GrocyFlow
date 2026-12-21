@@ -1,3 +1,4 @@
+import { Activity } from '#lib/server/activity.js';
 import { Users, AccountError } from '#lib/server/users.js';
 import { json, error, type RequestHandler } from '@sveltejs/kit';
 import {
@@ -82,6 +83,8 @@ export const GET: RequestHandler = async ({ params, url }) => {
     )
       await s.experience.ensurePlanningDay();
     switch (params.action) {
+      case 'history':
+        return json(await new Activity(s.database).list(url.searchParams));
       case 'account':
         return json(await new Users(s.database).profile());
       case 'sessions':

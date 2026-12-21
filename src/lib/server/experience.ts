@@ -1,3 +1,4 @@
+import { activityPlanningContext } from './activity-context.ts';
 import { personalDefaults, validatePersonal } from '../personal-settings.ts';
 import { currentActor } from './auth-context.ts';
 import catalog from '../../../data/catalog-v1.json' with { type: 'json' };
@@ -610,6 +611,8 @@ export class Experience {
   async check(now?: number) {
     const settings = await this.householdPreferences();
     return this.database.transaction(async (client) => {
+      if (this.database.schemaVersion >= 8)
+        await activityPlanningContext(client);
       await client.query('SELECT pg_advisory_xact_lock(470050,1)');
       // Use the stock engine's type-row lock order. Otherwise a periodic check
       // could overwrite a purchase's cleared shortage with an older aggregate.

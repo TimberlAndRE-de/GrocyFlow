@@ -3,6 +3,7 @@
   import { backupFailureText } from '#lib/backup-window.js';
   import { onMount } from 'svelte';
   import Modal from './Modal.svelte';
+  import ActivityPanel from './ActivityPanel.svelte';
   import AccountPanel from './AccountPanel.svelte';
   import FoodIcon from './FoodIcon.svelte';
   import { iconChoices } from '#lib/icon-choices.js';
@@ -30,6 +31,7 @@
     role = 'user',
     displayName = '',
     csrf = '',
+    timezone = 'Europe/Berlin',
   }: {
     data: ExperienceData;
     run: (action: string, payload: unknown) => Promise<unknown>;
@@ -41,6 +43,7 @@
     role?: string;
     displayName?: string;
     csrf?: string;
+    timezone?: string;
   } = $props();
   let panel = $state<'settings' | 'notifications' | null>(null),
     section = $state('types');
@@ -308,7 +311,7 @@
       {displayName} · {role === 'admin' ? 'Administrator' : 'Benutzer'}
     </p>
     <nav class="mb-4 flex flex-wrap gap-2" aria-label="Einstellungsbereiche">
-      {#each [['profile', 'Mein Profil'], ['personal', 'Persönliche Einstellungen'], ['sessions', 'Meine Sitzungen'], ['users', 'Benutzerverwaltung'], ['types', 'Produktarten'], ['categories', 'Kategorien'], ['rules', 'Zuordnungsregeln'], ['notifications', 'Benachrichtigungen'], ['shopping', 'Einkauf'], ['backup', 'Datensicherung'], ['about', 'Über GrocyFlow']].filter(([key]) => !['backup', 'users'].includes(key) || role === 'admin') as [key, title] (key)}<button
+      {#each [['activity', 'Aktivitätshistorie'], ['profile', 'Mein Profil'], ['personal', 'Persönliche Einstellungen'], ['sessions', 'Meine Sitzungen'], ['users', 'Benutzerverwaltung'], ['types', 'Produktarten'], ['categories', 'Kategorien'], ['rules', 'Zuordnungsregeln'], ['notifications', 'Benachrichtigungen'], ['shopping', 'Einkauf'], ['backup', 'Datensicherung'], ['about', 'Über GrocyFlow']].filter(([key]) => !['backup', 'users'].includes(key) || role === 'admin') as [key, title] (key)}<button
           class="min-h-11 rounded-lg border px-3"
           aria-pressed={section === key}
           onclick={() => {
@@ -319,7 +322,8 @@
           }}>{title}</button
         >{/each}
     </nav>
-    {#if ['profile', 'sessions', 'users'].includes(section)}
+    {#if section === 'activity'}<ActivityPanel {role} {timezone} />
+    {:else if ['profile', 'sessions', 'users'].includes(section)}
       {#key section}<AccountPanel
           mode={section}
           {blocked}

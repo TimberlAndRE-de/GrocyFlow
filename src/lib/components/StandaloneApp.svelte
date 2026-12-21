@@ -1323,6 +1323,7 @@
       {#if experience}<ExperiencePanel
           role={data.identity?.role ?? 'user'}
           csrf={data.identity?.csrf ?? ''}
+          timezone={data.timezone}
           displayName={data.identity?.displayName ??
             data.identity?.username ??
             ''}
