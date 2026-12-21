@@ -56,7 +56,10 @@ test('M3 history is lazy, readable, filtered, paginated and supports both themes
   const text = `Synthetic journal basket ${info.project.name} ${Date.now()}`,
     command = await add(page, text);
   await open(page);
-  const article = page.getByRole('article').filter({ hasText: text });
+  const article = page
+    .getByRole('dialog')
+    .getByRole('article')
+    .filter({ hasText: text });
   await expect(article).toBeVisible();
   await expect(article).toContainText('Einkaufsartikel hinzugefügt');
   await expect(article).not.toContainText(command);
@@ -80,7 +83,7 @@ test('M3 history is lazy, readable, filtered, paginated and supports both themes
   await page
     .getByRole('button', { name: 'Filter anwenden / Neu laden', exact: true })
     .click();
-  await expect(page.getByRole('article')).toHaveCount(1);
+  await expect(page.getByRole('dialog').getByRole('article')).toHaveCount(1);
   await screenshotPair(page, 'filtered', 'v100-m3');
   await page
     .getByLabel('Produkt / Objekt', { exact: true })
@@ -94,24 +97,26 @@ test('M3 history is lazy, readable, filtered, paginated and supports both themes
   await page
     .getByRole('button', { name: 'Filter zurücksetzen', exact: true })
     .click();
-  await expect(page.getByRole('article').first()).toBeVisible();
-  const before = await page.getByRole('article').count(),
+  await expect(
+    page.getByRole('dialog').getByRole('article').first(),
+  ).toBeVisible();
+  const before = await page.getByRole('dialog').getByRole('article').count(),
     fresh = `Synthetic late activity ${Date.now()}`;
   await add(page, fresh);
   await page
     .getByRole('button', { name: 'Weitere Aktivitäten laden', exact: true })
     .click();
   await expect
-    .poll(() => page.getByRole('article').count())
+    .poll(() => page.getByRole('dialog').getByRole('article').count())
     .toBeGreaterThan(before);
   await expect(
-    page.getByRole('article').filter({ hasText: fresh }),
+    page.getByRole('dialog').getByRole('article').filter({ hasText: fresh }),
   ).toHaveCount(0);
   await page
     .getByRole('button', { name: 'Filter anwenden / Neu laden', exact: true })
     .click();
   await expect(
-    page.getByRole('article').filter({ hasText: fresh }),
+    page.getByRole('dialog').getByRole('article').filter({ hasText: fresh }),
   ).toBeVisible();
 });
 test('M3 normal users see household activity but no administrative events or private credentials', async ({
@@ -119,7 +124,9 @@ test('M3 normal users see household activity but no administrative events or pri
 }) => {
   await login(page, 'synthetic-user', 'Synthetic user password');
   await open(page);
-  await expect(page.getByRole('article').first()).toBeVisible();
+  await expect(
+    page.getByRole('dialog').getByRole('article').first(),
+  ).toBeVisible();
   await expect(page.getByRole('combobox', { name: /^Bereich/ })).toHaveCount(0);
   const headers = await identityHeaders(page),
     forbidden = await page.request.get('/api/standalone/history?scope=admin', {
@@ -155,7 +162,9 @@ test('M3 administrative history is a separate protected view', async ({
   await page
     .getByRole('button', { name: 'Filter anwenden / Neu laden', exact: true })
     .click();
-  await expect(page.getByRole('article').first()).toBeVisible();
+  await expect(
+    page.getByRole('dialog').getByRole('article').first(),
+  ).toBeVisible();
   await screenshotPair(page, 'administrative', 'v100-m3');
   const response = await page.request.get(
     '/api/standalone/history?scope=admin',

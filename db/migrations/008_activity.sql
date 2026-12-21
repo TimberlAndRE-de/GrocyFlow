@@ -62,6 +62,10 @@ BEGIN
  IF scope_value='admin' AND current_setting('gf.history_actor_role',true)<>'admin' AND a NOT IN ('security.password.change','security.session.revoke') THEN RAISE EXCEPTION 'administrator required'; END IF;
  IF TG_OP<>'INSERT' THEN SELECT jsonb_object_agg(k,CASE WHEN k IN ('remaining','minimum','package_amount','numerator','denominator','delta') THEN to_jsonb(to_jsonb(OLD)->>k) ELSE to_jsonb(OLD)->k END) INTO oldj FROM unnest(keys) k; END IF;
  IF TG_OP<>'DELETE' THEN SELECT jsonb_object_agg(k,CASE WHEN k IN ('remaining','minimum','package_amount','numerator','denominator','delta') THEN to_jsonb(to_jsonb(NEW)->>k) ELSE to_jsonb(NEW)->k END) INTO newj FROM unnest(keys) k; END IF;
+ IF TG_TABLE_NAME='household_preferences' THEN
+  IF oldj IS NOT NULL THEN oldj:=jsonb_build_object('value',(SELECT coalesce(jsonb_object_agg(k,oldj->'value'->k),'{}') FROM unnest(ARRAY['due','leadDays','off','minimum','toasts','shoppingView']) k WHERE oldj->'value' ? k)); END IF;
+  IF newj IS NOT NULL THEN newj:=jsonb_build_object('value',(SELECT coalesce(jsonb_object_agg(k,newj->'value'->k),'{}') FROM unnest(ARRAY['due','leadDays','off','minimum','toasts','shoppingView']) k WHERE newj->'value' ? k)); END IF;
+ END IF;
  IF TG_TABLE_NAME='product_profile' THEN
   IF oldj IS NOT NULL THEN oldj:=oldj||jsonb_build_object('metadata',gf.activity_profile_projection(oldj->'metadata')); END IF;
   IF newj IS NOT NULL THEN newj:=newj||jsonb_build_object('metadata',gf.activity_profile_projection(newj->'metadata')); END IF;
