@@ -18,7 +18,8 @@
     "build:reference": "vite build --mode rc3-reference",
     "test:m4:browser": "playwright test --config playwright.standalone.config.ts",
     "test:m5": "node scripts/test-m5.mjs",
-    "check:ops": "node node_modules/typescript/bin/tsc --ignoreConfig --noEmit --module nodenext --target es2023 --allowImportingTsExtensions --skipLibCheck --strict ops/operator.mts ops/scheduler.mts ops/backup-worker.mts tests/standalone/m5-worker.mts"
+    "check:ops": "node node_modules/typescript/bin/tsc --ignoreConfig --noEmit --module nodenext --target es2023 --allowImportingTsExtensions --skipLibCheck --strict ops/operator.mts ops/scheduler.mts ops/backup-worker.mts tests/standalone/m5-worker.mts",
+    "test:identity": "node scripts/test-identity.mjs"
   },
   "dependencies": {
     "@lucide/svelte": "^1.90.0",
@@ -26,6 +27,7 @@
     "@sveltejs/kit": "^3.5.2",
     "@zxing/browser": "^0.1.5",
     "@zxing/library": "0.21.3",
+    "argon2": "^0.45.3",
     "bits-ui": "^2.0.0",
     "clsx": "^2.1.1",
     "lossless-json": "4.3.4",

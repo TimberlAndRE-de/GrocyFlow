@@ -11,7 +11,36 @@ import {
 } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
-import { randomBytes, randomUUID, createHash } from 'node:crypto';
+import { randomBytes, randomUUID, createHash, createHmac } from 'node:crypto';
+const personalHeaders = new Map();
+async function loginPersonal(base) {
+  const page = await fetch(base + '/login');
+  const pre = page.headers
+    .getSetCookie()
+    .find((c) => c.startsWith('__Host-grocyflow-login='))
+    .split(';')[0];
+  const response = await fetch(base + '/login', {
+    method: 'POST',
+    headers: { Origin: base, Accept: 'text/html', Cookie: pre },
+    body: new URLSearchParams({
+      username: 'm1.fixture',
+      password: 'Synthetic M5 password',
+      csrf: pre.split('=')[1],
+    }),
+    redirect: 'manual',
+  });
+  assert.equal(response.status, 303);
+  const cookie = response.headers.get('set-cookie').split(';')[0];
+  const root = await fetch(base + '/', { headers: { Cookie: cookie } });
+  personalHeaders.set(cookie, {
+    'X-GrocyFlow-Context': root.headers.get('X-GrocyFlow-Context'),
+    'X-CSRF-Token': createHmac('sha256', cookie.split('=')[1])
+      .update('grocyflow-csrf-v1')
+      .digest('base64url'),
+    'X-GrocyFlow-Protocol': '2',
+  });
+  return response;
+}
 const prefix = 'grocyflow-m5-test-' + randomBytes(5).toString('hex'),
   root = await mkdtemp(join(tmpdir(), prefix + '-')),
   repo = process.cwd();
@@ -136,6 +165,7 @@ function opArguments(project, args, worker = false, legacy = false) {
   ];
 }
 function op(project, args, worker = false) {
+  if (args[0] === 'migrate' && args.length === 1) args = ['migrate', '5'];
   const credential =
     worker || args[0] === 'bootstrap'
       ? 'operator'
@@ -702,6 +732,8 @@ try {
       ),
     );
   }
+  op(source, ['migrate', '6']);
+  op(source, ['identity-fixture'], true);
   const databaseBeforeAppSwitch = compose(source, ['ps', '-q', 'db-m5']);
   await measureApp(source, app, Boolean(previousApp));
   assert.equal(
@@ -748,23 +780,14 @@ try {
   await check(
     'container About reports actual package, source commit and schema',
     async () => {
-      const config = JSON.parse(
-        await readFile(join(root, 'secrets/runtime.json'), 'utf8'),
-      );
       const base = 'http://localhost:4281';
-      const login = await fetch(base + '/login', {
-        method: 'POST',
-        redirect: 'manual',
-        headers: {
-          Origin: base,
-          Accept: 'text/html',
-          'Content-Type': 'application/x-www-form-urlencoded',
-        },
-        body: new URLSearchParams({ password: config.GROCYFLOW_PASSWORD }),
-      });
+      const login = await loginPersonal(base);
       assert.equal(login.status, 303);
       const r = await fetch(base + '/api/standalone/about', {
-        headers: { Cookie: login.headers.get('set-cookie').split(';')[0] },
+        headers: {
+          Cookie: login.headers.get('set-cookie').split(';')[0],
+          ...personalHeaders.get(login.headers.get('set-cookie').split(';')[0]),
+        },
       });
       assert.equal(r.status, 200);
       const metadata = await r.json();
@@ -772,7 +795,7 @@ try {
         metadata.version,
         JSON.parse(await readFile('package.json', 'utf8')).version,
       );
-      assert.equal(metadata.schemaVersion, 5);
+      assert.equal(metadata.schemaVersion, 6);
       assert.match(metadata.commit, /^[a-f0-9]{40}$/);
       if (process.env.GF_EXPECT_BUILD_COMMIT)
         assert.equal(metadata.commit, process.env.GF_EXPECT_BUILD_COMMIT);
@@ -841,21 +864,14 @@ try {
   await check(
     'restore gate refuses HTTP writes and old-epoch references remain explicit',
     async () => {
-      const config = JSON.parse(
-          await readFile(join(root, 'secrets/runtime.json'), 'utf8'),
-        ),
-        origin = 'http://localhost:4282';
-      const login = await fetch(origin + '/login', {
-        method: 'POST',
-        headers: { Origin: origin, Accept: 'text/html' },
-        body: new URLSearchParams({ password: config.GROCYFLOW_PASSWORD }),
-        redirect: 'manual',
-      });
+      const origin = 'http://localhost:4282';
+      const login = await loginPersonal(origin);
       assert.equal(login.status, 303);
       const cookie = login.headers.get('set-cookie').split(';')[0],
         seed = JSON.parse(readFixtureFile('seed.json'));
       const headers = {
         Cookie: cookie,
+        ...personalHeaders.get(cookie),
         Origin: origin,
         'Content-Type': 'application/json',
       };
@@ -952,17 +968,9 @@ try {
         });
         setTimeout(() => fail(Error('Lock fixture timeout')), 10000).unref();
       });
-      const runtime = JSON.parse(
-          await readFile(join(root, 'secrets/runtime.json'), 'utf8'),
-        ),
-        origin = 'http://localhost:4282';
-      const login = await fetch(origin + '/login', {
-          method: 'POST',
-          headers: { Origin: origin, Accept: 'text/html', Connection: 'close' },
-          body: new URLSearchParams({ password: runtime.GROCYFLOW_PASSWORD }),
-          redirect: 'manual',
-        }),
-        cookie = login.headers.get('set-cookie').split(';')[0];
+      const origin = 'http://localhost:4282';
+      const login = await loginPersonal(origin);
+      const cookie = login.headers.get('set-cookie').split(';')[0];
       const seed = JSON.parse(readFixtureFile('seed.json'));
       const command = {
         protocol: 1,
@@ -982,6 +990,7 @@ try {
         headers: {
           Origin: origin,
           Cookie: cookie,
+          ...personalHeaders.get(cookie),
           'Content-Type': 'application/json',
           Connection: 'close',
         },

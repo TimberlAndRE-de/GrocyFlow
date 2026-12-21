@@ -1,15 +1,28 @@
 <script lang="ts">
   import './layout.css';
   import { onMount } from 'svelte';
-  let { children } = $props();
+  import {
+    configureIdentity,
+    watchIdentity,
+    privateKey,
+  } from '#lib/identity-client.js';
+  let { children, data } = $props();
   onMount(() => {
-    const setting = localStorage.getItem('grocyflow-theme');
+    configureIdentity(data.identity);
+    const stop = watchIdentity();
+    const setting =
+      import.meta.env.MODE === 'rc3-reference'
+        ? localStorage.getItem('grocyflow-theme')
+        : data.identity
+          ? localStorage.getItem(privateKey('theme'))
+          : null;
     document.documentElement.classList.toggle(
       'dark',
       setting
         ? setting === 'dark'
         : matchMedia('(prefers-color-scheme: dark)').matches,
     );
+    return stop;
   });
 </script>
 

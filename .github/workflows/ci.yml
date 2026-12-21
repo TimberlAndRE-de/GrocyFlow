@@ -56,6 +56,12 @@ jobs:
           docker pull --platform linux/amd64 "$(node -p "JSON.parse(require('fs').readFileSync('docker/images.json')).database")"
       - name: Complete PostgreSQL regression and paired old/new performance
         run: node scripts/compare-v060-postgres.mjs
+      - name: Personal identity migration, concurrency and engine performance
+        run: npm run test:identity
+      - name: Personal identity Linux backup and restore
+        run: |
+          docker build --target identity-test -t grocyflow:m1-recovery-test .
+          node scripts/test-identity-recovery.mjs
       - run: npm audit --audit-level=moderate
       - name: Validate development and Dockhand Compose files
         run: |
@@ -190,6 +196,8 @@ jobs:
       - name: Check hardened container runtime
         if: ${{ !cancelled() && steps.app_image.outcome == 'success' }}
         run: node scripts/container-smoke.mjs grocyflow:ci
+        env:
+          GF_SMOKE_OPERATOR_IMAGE: grocyflow:m5-operator-ci
       - uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
         with:
           image-ref: grocyflow:ci

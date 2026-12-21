@@ -1,3 +1,9 @@
+import {
+  clientIdentity,
+  identityValid,
+  privateKey,
+  invalidateIdentity,
+} from './identity-client.js';
 export type Reference = {
   protocol: 1;
   commandId: string;
@@ -7,25 +13,57 @@ export type Reference = {
 export type ClientCommand = Reference & { payload: unknown };
 export class PendingCommand extends Error {}
 export async function api(path: string, body?: unknown) {
+  const identity = clientIdentity();
+  if (!identityValid() || !identity)
+    throw new PendingCommand('Sitzung wurde beendet. Bitte anmelden.');
   const response = await fetch(
     `/api/standalone/${path}`,
     body === undefined
-      ? undefined
+      ? { headers: { 'X-GrocyFlow-Context': identity.context } }
       : {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
+          headers: {
+            'Content-Type': 'application/json',
+            'X-CSRF-Token': identity.csrf,
+            'X-GrocyFlow-Context': identity.context,
+            'X-GrocyFlow-Protocol': '2',
+          },
           body: JSON.stringify(body),
         },
   );
+  if (
+    [401, 403].includes(response.status) ||
+    response.headers.get('X-GrocyFlow-Context') !== identity.context ||
+    clientIdentity()?.context !== identity.context ||
+    !identityValid()
+  ) {
+    invalidateIdentity();
+    throw new PendingCommand(
+      'Sitzung geändert. Offene Vorgänge werden nicht erneut gebucht.',
+    );
+  }
   const result = await response.json();
   if (!response.ok && !['rejected', 'stale_epoch'].includes(result.status))
     throw new Error(result.message ?? 'Verbindung fehlgeschlagen');
   return result;
 }
-const storage = 'grocyflow-pending-v4';
+let epoch = '';
+export function setPendingEpoch(value: string) {
+  epoch = value;
+  if (typeof sessionStorage !== 'undefined' && clientIdentity()) {
+    try {
+      const key = storage();
+      if (sessionStorage.getItem(key) === null)
+        sessionStorage.setItem(key, '[]');
+    } catch {
+      /* openScan/remember fail before any mutation when storage is unavailable. */
+    }
+  }
+}
+const storage = () => privateKey('pending-v1:' + epoch);
 export function pendingReferences(): Reference[] {
   try {
-    const p = JSON.parse(sessionStorage.getItem(storage) ?? '[]');
+    const p = JSON.parse(sessionStorage.getItem(storage()) ?? '[]');
     return Array.isArray(p)
       ? p
           .filter(
@@ -47,7 +85,7 @@ export function remember(reference: Reference, remove = false) {
     (r) => r.commandId !== reference.commandId,
   );
   if (!remove) refs.push(reference);
-  sessionStorage.setItem(storage, JSON.stringify(refs));
+  sessionStorage.setItem(storage(), JSON.stringify(refs));
 }
 export async function send(command: ClientCommand) {
   const reference = {

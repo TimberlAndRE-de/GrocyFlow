@@ -1,3 +1,4 @@
+import { provisionAdmin } from '../src/lib/server/identity.ts';
 import {
   readFile,
   writeFile,
@@ -87,6 +88,7 @@ export async function generateSecrets(directory: string) {
     JSON.stringify({
       GF_DATABASE_URL: url(c, 'runtime'),
       GF_IMAGE_DIR: '/data/images',
+      // Deprecated compatibility fields; normal identity runtime never accepts them as credentials.
       GROCYFLOW_PASSWORD: hex(),
       GROCYFLOW_SESSION_SECRET: hex(),
     }),
@@ -130,8 +132,8 @@ export async function bootstrap(c: Config) {
     await p.end();
   }
 }
-export async function migrateExplicit(c: Config) {
-  await migrate(url(c, 'migration'));
+export async function migrateExplicit(c: Config, target: 5 | 6 = 6) {
+  await migrate(url(c, 'migration'), target);
 }
 export async function restore(c: Config, root: string, imagesRoot: string) {
   const started = performance.now(),
@@ -199,6 +201,12 @@ export async function restore(c: Config, root: string, imagesRoot: string) {
     }
     await p.query('SET ROLE gf_migration');
     await p.query('BEGIN');
+    if (manifest.schema >= 6) {
+      await p.query(
+        'UPDATE gf.auth_state SET generation=gen_random_uuid() WHERE singleton',
+      );
+      await p.query('UPDATE gf.sessions SET revoked_at=now()');
+    }
     await p.query('UPDATE gf.command_epoch SET active=false WHERE active');
     await p.query(
       'INSERT INTO gf.command_epoch(epoch,active) VALUES($1,true)',
@@ -221,7 +229,7 @@ export async function restore(c: Config, root: string, imagesRoot: string) {
     )
       throw Error('Restored inventory invariant failed');
     const runtime = new Database(url(c, 'runtime'), 4, {
-      schemaVersion: manifest.schema as 4 | 5,
+      schemaVersion: manifest.schema as 4 | 5 | 6,
     });
     try {
       if (!(await runtime.ready()))
@@ -284,7 +292,8 @@ export async function validateCurrent(c: Config, imagesRoot: string) {
     const schema = (
       await p.query('SELECT version FROM gf.schema_contract WHERE singleton')
     ).rows[0]?.version;
-    if (schema !== 4 && schema !== 5) throw Error('Unsupported current schema');
+    if (schema !== 4 && schema !== 5 && schema !== 6)
+      throw Error('Unsupported current schema');
     const runtime = new Database(url(c, 'runtime'), 4, {
       schemaVersion: schema,
     });
@@ -336,9 +345,21 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
         process.env.GF_OPERATOR_CONFIG_FILE || '/run/secrets/operator.json',
       );
       let result: unknown;
-      if (action === 'bootstrap') await bootstrap(c);
-      else if (action === 'migrate') await migrateExplicit(c);
-      else if (action === 'backup')
+      if (action === 'admin-bootstrap' || action === 'admin-recover') {
+        const input = JSON.parse(await readFile(args[0], 'utf8'));
+        const connection = await client(c, 'migration');
+        try {
+          await connection.query('SET ROLE gf_migration');
+          await provisionAdmin(connection, input, action === 'admin-recover');
+        } finally {
+          await connection.end();
+        }
+      } else if (action === 'bootstrap') await bootstrap(c);
+      else if (action === 'migrate') {
+        if (args.length && !['5', '6'].includes(args[0]))
+          throw Error('Unsupported explicit migration target');
+        await migrateExplicit(c, args[0] === '5' ? 5 : 6);
+      } else if (action === 'backup')
         result = await backup(c, '/backups', '/images');
       else if (action === 'verify')
         result = { id: (await verifyBackup(c, args[0])).id, verified: true };

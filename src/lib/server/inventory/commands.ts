@@ -1,3 +1,4 @@
+import { lockActor, currentActor } from '../auth-context.ts';
 import type { PoolClient, QueryResultRow } from 'pg';
 import {
   Database,
@@ -136,6 +137,8 @@ export class CommandExecutor {
               return (await client.query(sql, values)).rows;
             },
           };
+          if (this.database.schemaVersion >= 6)
+            await lockActor(client, command.action);
           const epochs = await this.lock(
             s,
             'SELECT gf.lock_command_epoch($1) AS valid',
@@ -251,6 +254,8 @@ export class CommandExecutor {
               return (await client.query(sql, values)).rows;
             },
           };
+          if (this.database.schemaVersion >= 6)
+            await lockActor(client, command.action);
           await this.fault('reconciliation', client);
           const epochs = await s.query(
             'SELECT gf.lock_command_epoch($1) AS valid',
@@ -292,11 +297,15 @@ export class CommandExecutor {
     hash: string,
   ): Promise<R | null> {
     const rows = await s.query(
-      'SELECT epoch::text,action,request_sha256,receipt FROM gf.idempotency_records WHERE command_id=$1',
+      this.database.schemaVersion >= 6
+        ? 'SELECT actor_user_id::text,epoch::text,action,request_sha256,receipt FROM gf.idempotency_records WHERE command_id=$1'
+        : 'SELECT epoch::text,action,request_sha256,receipt FROM gf.idempotency_records WHERE command_id=$1',
       [command.commandId],
     );
     if (!rows.length) return null;
     if (
+      (this.database.schemaVersion >= 6 &&
+        rows[0].actor_user_id !== currentActor()?.userId) ||
       rows[0].epoch !== command.epoch ||
       rows[0].action !== command.action ||
       rows[0].request_sha256 !== hash

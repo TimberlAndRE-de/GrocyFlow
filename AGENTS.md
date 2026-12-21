@@ -1,5 +1,20 @@
 # Agent instructions
 
+## v1.0.0 M1 authorization (2026-12-21)
+
+Owner approved the architecture and local implementation/commits for M1 only.
+Start from verified origin/develop f00206f (same tree as released v0.6.0).
+Implement additive identity schema, Argon2id, persistent sessions/login limits,
+CSRF, role foundations, private operator bootstrap/recovery, forced password
+change, actor-bound commands/receipts/cancellations/reconciliation and browser
+isolation. Basic login/password UI is included; full M2 user/profile UI is not.
+Public tracking issues #73–#78 and links to #68/#67/#52 were explicitly authorized.
+Preserve scan UX/request count, exact quantities, backup architecture, two
+permanent services and manual start. Synthetic isolated data only. No startup
+migrations, TIMBERHOME access, push/PR/merge/release/image publishing/deployment
+or M2–M6 implementation. Stop after M1 for Owner review. Current request
+supersedes historical prohibitions on v1.0.0/schema changes below.
+
 ## v0.6.0 final release authorization (2026-12-19)
 
 Owner approves official postgres:18-trixie as the moving default tag for Dockhand

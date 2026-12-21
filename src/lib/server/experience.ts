@@ -1,3 +1,4 @@
+import { currentActor } from './auth-context.ts';
 import catalog from '../../../data/catalog-v1.json' with { type: 'json' };
 import { Database } from './database/database.ts';
 import { CommandExecutor, type Envelope } from './inventory/commands.ts';
@@ -195,7 +196,12 @@ export class Experience {
   }
   async notifications() {
     return await this.database.read(
-      `SELECT n.id::text,n.kind,n.severity,n.title,n.target,n.created_at::text,n.seen_at::text,n.occurrences,coalesce(c.active,false) AND (n.kind<>'due' OR coalesce((b.remaining>0 AND c.fingerprint LIKE b.due_date::text||':'||b.date_kind||':%'),false)) AS active FROM gf.notifications n LEFT JOIN gf.notification_conditions c ON c.key=n.key AND c.generation=n.generation LEFT JOIN gf.stock_batches b ON n.kind='due' AND b.id=CASE WHEN n.target->>'batchId' ~ '^[1-9][0-9]{0,18}$' AND (length(n.target->>'batchId')<19 OR (n.target->>'batchId') COLLATE "C"<='9223372036854775807') THEN (n.target->>'batchId')::bigint ELSE NULL END ORDER BY n.created_at DESC,n.id DESC LIMIT 500`,
+      `SELECT n.id::text,n.kind,n.severity,n.title,n.target,n.created_at::text,n.seen_at::text,n.occurrences,coalesce(c.active,false) AND (n.kind<>'due' OR coalesce((b.remaining>0 AND c.fingerprint LIKE b.due_date::text||':'||b.date_kind||':%'),false)) AS active FROM gf.notifications n LEFT JOIN gf.notification_conditions c ON c.key=n.key AND c.generation=n.generation LEFT JOIN gf.stock_batches b ON n.kind='due' AND b.id=CASE WHEN n.target->>'batchId' ~ '^[1-9][0-9]{0,18}$' AND (length(n.target->>'batchId')<19 OR (n.target->>'batchId') COLLATE "C"<='9223372036854775807') THEN (n.target->>'batchId')::bigint ELSE NULL END WHERE ($1::boolean OR n.kind NOT IN ('backupSuccess','backupFailure')) ORDER BY n.created_at DESC,n.id DESC LIMIT 500`,
+      [
+        this.database.schemaVersion < 6 ||
+          !currentActor() ||
+          currentActor()?.role === 'admin',
+      ],
     );
   }
   async execute(raw: unknown) {

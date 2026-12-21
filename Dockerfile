@@ -55,11 +55,17 @@ COPY scripts/db-migrate.mts ./scripts/db-migrate.mts
 COPY db ./db
 COPY data ./data
 COPY src/lib/server/database ./src/lib/server/database
+COPY src/lib/server/identity.ts ./src/lib/server/identity.ts
 COPY src/lib/backup-schedule.ts ./src/lib/backup-schedule.ts
 COPY src/lib/backup-window.ts ./src/lib/backup-window.ts
 COPY src/lib/household-day.ts ./src/lib/household-day.ts
 USER node
 ENTRYPOINT ["node", "ops/operator.mts"]
+
+FROM operator AS identity-test
+COPY src/lib ./src/lib
+COPY tests/standalone/identity-recovery.mts ./tests/standalone/identity-recovery.mts
+ENTRYPOINT ["node", "tests/standalone/identity-recovery.mts"]
 
 FROM pg-tools AS runtime
 ENTRYPOINT []

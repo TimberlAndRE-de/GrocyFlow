@@ -1,14 +1,32 @@
+import { resetFixtureLoginBudget } from './auth';
 import { test, expect } from '@playwright/test';
 import pkg from '../../package.json' with { type: 'json' };
 import { execFileSync } from 'node:child_process';
 import { screenshotPair } from './screenshots';
 test.beforeEach(async ({ page }) => {
+  await resetFixtureLoginBudget();
   await page.goto('/login');
-  await page.getByLabel('Passwort').fill('synthetic-m4-password');
+  await page.getByLabel('Benutzername').fill('synthetic-admin');
+  await page
+    .getByLabel('Passwort', { exact: true })
+    .fill('synthetic-m4-password');
   await page.getByRole('button', { name: 'Anmelden', exact: true }).click();
   await expect(
     page.getByRole('heading', { name: 'GrocyFlow', exact: true }),
   ).toBeVisible();
+  await page.context().setExtraHTTPHeaders(
+    await page.evaluate(() => ({
+      'X-GrocyFlow-Context': document
+        .querySelector('form[action="/logout"]')!
+        .getAttribute('data-session-context')!,
+      'X-CSRF-Token': (
+        document.querySelector(
+          'form[action="/logout"] input[name="csrf"]',
+        ) as HTMLInputElement
+      ).value,
+      'X-GrocyFlow-Protocol': '2',
+    })),
+  );
 });
 test('v050 settings expose actual release/build/schema metadata and licensed local catalog', async ({
   page,
@@ -17,7 +35,7 @@ test('v050 settings expose actual release/build/schema metadata and licensed loc
   expect(about.ok()).toBe(true);
   const metadata = await about.json();
   expect(metadata.version).toBe(pkg.version);
-  expect(metadata.schemaVersion).toBe(5);
+  expect(metadata.schemaVersion).toBe(6);
   expect(metadata.commit).toMatch(/^[a-f0-9]{40}$/);
   expect(metadata.commit).toBe(
     process.env.GF_BUILD_COMMIT ||
@@ -237,6 +255,10 @@ test('v050 clarification presents synthetic local suggestion, manual selection a
     '**/api/standalone/lookup?barcode=8000000000001',
     async (route) =>
       route.fulfill({
+        headers: {
+          'X-GrocyFlow-Context':
+            route.request().headers()['x-grocyflow-context'] ?? '',
+        },
         contentType: 'application/json',
         body: JSON.stringify({
           proposal: {

@@ -1,5 +1,12 @@
 <script lang="ts">
   import { onMount, untrack } from 'svelte';
+  import {
+    configureIdentity,
+    watchIdentity,
+    privateKey,
+    type ClientIdentity,
+  } from '#lib/identity-client.js';
+  import { setPendingEpoch } from '#lib/pending-command.js';
   import { SvelteSet } from 'svelte/reactivity';
   import { fly } from 'svelte/transition';
   import { householdDay, untilNextDay } from '#lib/stock-view.js';
@@ -51,8 +58,43 @@
   } from '#lib/pending-command.js';
   type Data = Awaited<
     ReturnType<typeof import('#lib/server/standalone.js').initialView>
-  > & { loadError: string };
+  > & { loadError: string; identity: ClientIdentity | null };
   let { data }: { data: Data } = $props();
+  untrack(() => {
+    if (typeof window !== 'undefined') {
+      configureIdentity(data.identity);
+      setPendingEpoch(data.epoch);
+    }
+  });
+  onMount(() => {
+    let previous: string | null = null;
+    try {
+      previous = sessionStorage.getItem(privateKey('return-tab'));
+    } catch {
+      /* No restoration without browser storage. */
+    }
+    if (previous === 'stock' || previous === 'due' || previous === 'shopping')
+      tab = previous;
+    const invalid = () => {
+      scanning = false;
+      try {
+        sessionStorage.setItem(privateKey('return-tab'), tab);
+      } catch {
+        /* Isolation must not depend on writable storage. */
+      }
+      products = [];
+      batches = [];
+      categories = [];
+      if (experience) experience = { ...experience, notifications: [] };
+      window.location.replace('/login');
+    };
+    window.addEventListener('grocyflow:identity-invalid', invalid);
+    const stop = watchIdentity();
+    return () => {
+      stop();
+      window.removeEventListener('grocyflow:identity-invalid', invalid);
+    };
+  });
   let products = $state(untrack(() => data.products)),
     batches = $state(untrack(() => data.batches)),
     categories = $state(untrack(() => data.categories)),
@@ -347,11 +389,11 @@
     beeped.add(id);
     try {
       const keys = JSON.parse(
-        sessionStorage.getItem('grocyflow-feedback-v4') ?? '[]',
+        sessionStorage.getItem(privateKey('feedback-v1:' + data.epoch)) ?? '[]',
       );
       if (keys.includes(id)) return;
       sessionStorage.setItem(
-        'grocyflow-feedback-v4',
+        privateKey('feedback-v1:' + data.epoch),
         JSON.stringify([...keys, id].slice(-128)),
       );
     } catch {
@@ -1141,7 +1183,7 @@
   onMount(() => {
     refs = pendingReferences();
     try {
-      const saved = localStorage.getItem('grocyflow-stock-sort');
+      const saved = localStorage.getItem(privateKey('stock-sort'));
       if (
         saved &&
         ['name-asc', 'name-desc', 'date-asc', 'date-desc'].includes(saved)
@@ -1246,6 +1288,7 @@
     <h1 class="text-2xl font-bold">GrocyFlow</h1>
     <div class="flex gap-2">
       {#if experience}<ExperiencePanel
+          role={data.identity?.role ?? 'user'}
           bind:data={experience}
           run={mutate}
           blocked={scanning || busy || !!refs.length || !!edit || !!offProduct}
@@ -1258,7 +1301,7 @@
         aria-label="Farbschema wechseln"
         onclick={() => {
           const dark = document.documentElement.classList.toggle('dark');
-          localStorage.setItem('grocyflow-theme', dark ? 'dark' : 'light');
+          localStorage.setItem(privateKey('theme'), dark ? 'dark' : 'light');
         }}><SunMoon /></button
       ><button
         class="icon-button"
@@ -1274,7 +1317,12 @@
           ]).catch(() => notice('Aktualisierung fehlgeschlagen.', true));
         }}><RefreshCw /></button
       >
-      <form method="POST" action="/logout">
+      <form
+        method="POST"
+        action="/logout"
+        data-session-context={data.identity?.context}
+      >
+        <input type="hidden" name="csrf" value={data.identity?.csrf ?? ''} />
         <button class="icon-button" aria-label="Abmelden"><LogOut /></button>
       </form>
     </div>
@@ -1366,7 +1414,8 @@
         ><label
           >Sortierung<select
             bind:value={sort}
-            onchange={() => localStorage.setItem('grocyflow-stock-sort', sort)}
+            onchange={() =>
+              localStorage.setItem(privateKey('stock-sort'), sort)}
             ><option value="name-asc">Name A–Z</option><option value="name-desc"
               >Name Z–A</option
             ><option value="date-asc">Frühestes Datum</option><option

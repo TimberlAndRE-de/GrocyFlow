@@ -1,3 +1,5 @@
+import { lockActor, currentActor } from './auth-context.ts';
+import { Identity } from './identity.ts';
 import * as env from '$app/env/private';
 import { untilNextDay } from '../household-day.ts';
 import { summarizeBatches } from './stock-availability.ts';
@@ -19,17 +21,10 @@ import { upstream, log } from './logging.js';
 import { inventoryTiming } from './inventory/services.ts';
 import { id, uuid, object, InventoryError } from './inventory/contract.ts';
 export function authConfig() {
-  if (
-    !env.GROCYFLOW_PASSWORD ||
-    !env.GROCYFLOW_SESSION_SECRET ||
-    env.GROCYFLOW_SESSION_SECRET.length < 32
-  )
-    throw new Error('Zugangskonfiguration fehlt');
-  return {
-    password: env.GROCYFLOW_PASSWORD,
-    secret: env.GROCYFLOW_SESSION_SECRET,
-    timezone: env.GROCYFLOW_TIMEZONE || 'Europe/Berlin',
-  };
+  return { timezone: env.GROCYFLOW_TIMEZONE || 'Europe/Berlin' };
+}
+export function identity() {
+  return new Identity(standalone().database);
 }
 let services: ReturnType<typeof create> | undefined;
 let shuttingDown = false;
@@ -59,7 +54,7 @@ function create() {
     throw new Error('Standalone-Konfiguration fehlt');
   const maximum = env.GF_POOL_MAX === undefined ? 4 : Number(env.GF_POOL_MAX);
   const database = new Database(env.GF_DATABASE_URL, maximum, {
-    schemaVersion: 5,
+    schemaVersion: 6,
     timezone: authConfig().timezone,
   });
   const experience = new Experience(database, authConfig().timezone);
@@ -223,6 +218,7 @@ export async function referenceStatus(raw: unknown, cancel = false) {
     throw new InventoryError('invalid');
   const { database } = standalone();
   return database.transaction(async (client) => {
+    await lockActor(client, String(p.action));
     if (
       !(
         await client.query('SELECT gf.lock_command_epoch($1) AS valid', [epoch])
@@ -234,23 +230,31 @@ export async function referenceStatus(raw: unknown, cancel = false) {
     ]);
     const rows = (
       await client.query(
-        'SELECT epoch::text,action,receipt FROM gf.idempotency_records WHERE command_id=$1',
+        'SELECT actor_user_id::text,epoch::text,action,receipt FROM gf.idempotency_records WHERE command_id=$1',
         [commandId],
       )
     ).rows;
     if (rows.length) {
-      if (rows[0].epoch !== epoch || rows[0].action !== p.action)
+      if (
+        rows[0].actor_user_id !== currentActor()?.userId ||
+        rows[0].epoch !== epoch ||
+        rows[0].action !== p.action
+      )
         throw new InventoryError('conflict');
       return { status: 'confirmed', receipt: rows[0].receipt };
     }
     const cancelled = (
       await client.query(
-        'SELECT epoch::text,action FROM gf.command_cancellations WHERE command_id=$1',
+        'SELECT actor_user_id::text,epoch::text,action FROM gf.command_cancellations WHERE command_id=$1',
         [commandId],
       )
     ).rows;
     if (cancelled.length) {
-      if (cancelled[0].epoch !== epoch || cancelled[0].action !== p.action)
+      if (
+        cancelled[0].actor_user_id !== currentActor()?.userId ||
+        cancelled[0].epoch !== epoch ||
+        cancelled[0].action !== p.action
+      )
         throw new InventoryError('conflict');
       return { status: 'cancelled' };
     }

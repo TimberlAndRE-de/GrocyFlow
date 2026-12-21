@@ -11,5 +11,8 @@
   />{:else}<StandaloneApp
     data={data as Awaited<
       ReturnType<typeof import('#lib/server/standalone.js').initialView>
-    > & { loadError: string }}
+    > & {
+      loadError: string;
+      identity: import('#lib/identity-client.js').ClientIdentity | null;
+    }}
   />{/if}

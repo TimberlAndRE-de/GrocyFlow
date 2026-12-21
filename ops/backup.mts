@@ -104,7 +104,7 @@ export async function backup(
     ).rows[0];
     const schema = (await p.query('SELECT version FROM gf.schema_contract'))
       .rows[0].version;
-    if (![4, 5].includes(schema)) throw Error('Unsupported backup schema');
+    if (![4, 5, 6].includes(schema)) throw Error('Unsupported backup schema');
     const state = (
       await p.query(
         "SELECT current_setting('server_version_num')::integer AS server,current_setting('fsync') AS fsync,current_setting('full_page_writes') AS full_page_writes,current_setting('synchronous_commit') AS synchronous_commit,(SELECT migration_sha256 FROM gf.schema_contract) AS digest,pg_database_size(current_database())::text AS bytes",
@@ -371,7 +371,7 @@ export async function verifyBackup(c: Config, root: string): Promise<Manifest> {
     !/^[a-f0-9]{64}$/.test(mac) ||
     !timingSafeEqual(Buffer.from(mac), Buffer.from(expected)) ||
     payload.version !== 1 ||
-    ![4, 5].includes(payload.schema) ||
+    ![4, 5, 6].includes(payload.schema) ||
     !Array.isArray(payload.files) ||
     !Array.isArray(payload.images)
   )

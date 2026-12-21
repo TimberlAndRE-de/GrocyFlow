@@ -1,3 +1,11 @@
+import pg from 'pg';
+import { migrate } from '../../scripts/db-migrate.mts';
+import {
+  Identity,
+  provisionAdmin,
+  csrfFor,
+  passwordHash,
+} from '../../src/lib/server/identity.ts';
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { spawn } from 'node:child_process';
@@ -10,11 +18,11 @@ import { InventoryEngine } from '../../src/lib/server/inventory/engine.ts';
 import { ShoppingEngine } from '../../src/lib/server/shopping/engine.ts';
 if (process.env.GF_PG_DISPOSABLE !== '1' || !process.env.GF_TEST_RUNTIME_URL)
   throw Error('Isolated fixture required');
-const database = new Database(process.env.GF_TEST_RUNTIME_URL, 4, {
+let database = new Database(process.env.GF_TEST_RUNTIME_URL, 4, {
     schemaVersion: 5,
   }),
-  stock = new InventoryEngine(database),
-  shopping = new ShoppingEngine(database);
+  stock = new InventoryEngine(database);
+const shopping = new ShoppingEngine(database);
 const root = await mkdtemp(join(tmpdir(), 'grocyflow-m4-http-')),
   epoch = await stock.epoch();
 const units = await database.read(
@@ -105,6 +113,31 @@ await database.transaction(async (client) => {
     ],
   );
 });
+await database.close();
+const migration = new pg.Client({
+  connectionString: process.env.GF_TEST_MIGRATION_URL,
+});
+await migration.connect();
+await migrate(process.env.GF_TEST_MIGRATION_URL!, 6);
+await migration.query('SET ROLE gf_migration');
+await provisionAdmin(migration, {
+  username: 'synthetic-admin',
+  displayName: 'Synthetic Admin',
+  password: 'synthetic-m4-password',
+});
+await migration.query(
+  "UPDATE gf.users SET must_change_password=false,temporary_expires_at=NULL WHERE username='synthetic-admin'",
+);
+await migration.query(
+  "INSERT INTO gf.users(username,display_name,role,password_hash,must_change_password) VALUES('synthetic-user','Synthetic User','user',$1,false)",
+  [await passwordHash('Synthetic user password')],
+);
+await migration.end();
+database = new Database(process.env.GF_TEST_RUNTIME_URL!, 4, {
+  schemaVersion: 6,
+});
+stock = new InventoryEngine(database);
+
 let output = '';
 const app = spawn(
   process.execPath,
@@ -147,7 +180,9 @@ try {
     await new Promise((r) => setTimeout(r, 100));
   }
   if (!ready) throw Error('Standalone startup failed: ' + output);
-  let cookie = '';
+  let cookie = '',
+    csrf = '',
+    context = '';
   await check(
     'all data and image endpoints require authentication',
     async () => {
@@ -180,18 +215,33 @@ try {
         ).status,
         403,
       );
+      const page = await fetch(base + '/login');
+      const loginCookie = page.headers
+        .getSetCookie()
+        .find((c) => c.startsWith('__Host-grocyflow-login='))!
+        .split(';')[0];
+      const loginCsrf = loginCookie.split('=')[1];
       const response = await fetch(base + '/login', {
         method: 'POST',
-        headers: { Origin: base, Accept: 'text/html' },
-        body: new URLSearchParams({ password: 'synthetic-m4-password' }),
+        headers: { Origin: base, Accept: 'text/html', Cookie: loginCookie },
+        body: new URLSearchParams({
+          username: 'synthetic-admin',
+          csrf: loginCsrf,
+          password: 'synthetic-m4-password',
+        }),
         redirect: 'manual',
       });
       assert.equal(response.status, 303);
-      const value = response.headers.get('set-cookie')!;
+      const value = response.headers
+        .getSetCookie()
+        .find((c) => c.startsWith('__Host-grocyflow-v1='))!;
       assert.match(value, /HttpOnly/i);
       assert.match(value, /Secure/i);
       assert.match(value, /SameSite=Lax/i);
       cookie = value.split(';')[0];
+      csrf = csrfFor(cookie.split('=')[1]);
+      context = (await new Identity(database).session(cookie.split('=')[1]))!
+        .context;
     },
   );
   async function api(path: string, body?: unknown) {
@@ -200,11 +250,114 @@ try {
       headers: {
         Cookie: cookie,
         Origin: base,
+        'X-CSRF-Token': csrf,
+        'X-GrocyFlow-Context': context,
+        'X-GrocyFlow-Protocol': '2',
         ...(body === undefined ? {} : { 'Content-Type': 'application/json' }),
       },
       ...(body === undefined ? {} : { body: JSON.stringify(body) }),
     });
   }
+  await check(
+    'personal role, CSRF, context, receipt and cancellation isolation',
+    async () => {
+      const login = await new Identity(database).login(
+        'synthetic-user',
+        'Synthetic user password',
+        '192.0.2.1',
+        false,
+      );
+      assert.equal(login.status, 200);
+      const actor = (await new Identity(database).session(login.token!))!;
+      const headers = {
+        Cookie: '__Host-grocyflow-v1=' + login.token,
+        Origin: base,
+        'Content-Type': 'application/json',
+        'X-CSRF-Token': csrfFor(login.token!),
+        'X-GrocyFlow-Context': actor.context,
+        'X-GrocyFlow-Protocol': '2',
+      };
+      assert.equal(
+        (await fetch(base + '/api/standalone/diagnostics', { headers })).status,
+        403,
+      );
+      const c = cmd('inventory.purchase', {
+        barcode: '0000000000024',
+        barcodeVersion: '1',
+        due: { date: null, kind: 'unknown' },
+      });
+      assert.equal((await api('command', c)).status, 200);
+      const ref = {
+        protocol: 1,
+        commandId: c.commandId,
+        epoch: c.epoch,
+        action: c.action,
+      };
+      for (const action of ['receipt', 'cancel'])
+        assert.equal(
+          (
+            await fetch(base + '/api/standalone/' + action, {
+              method: 'POST',
+              headers,
+              body: JSON.stringify(ref),
+            })
+          ).status,
+          409,
+        );
+      assert.equal(
+        (
+          await fetch(base + '/api/standalone/command', {
+            method: 'POST',
+            headers: { ...headers, 'X-CSRF-Token': 'wrong' },
+            body: JSON.stringify(c),
+          })
+        ).status,
+        403,
+      );
+      assert.equal(
+        (
+          await fetch(base + '/api/standalone/command', {
+            method: 'POST',
+            headers: { ...headers, 'X-GrocyFlow-Context': context },
+            body: JSON.stringify(c),
+          })
+        ).status,
+        409,
+      );
+      const pending = cmd('inventory.purchase', {
+        barcode: '0000000000024',
+        barcodeVersion: '1',
+        due: { date: null, kind: 'unknown' },
+      });
+      const pendingRef = {
+        protocol: 1,
+        commandId: pending.commandId,
+        epoch: pending.epoch,
+        action: pending.action,
+      };
+      assert.equal((await api('cancel', pendingRef)).status, 200);
+      assert.equal(
+        (
+          await fetch(base + '/api/standalone/cancel', {
+            method: 'POST',
+            headers,
+            body: JSON.stringify(pendingRef),
+          })
+        ).status,
+        409,
+      );
+      assert.equal(
+        (
+          await fetch(base + '/api/standalone/command', {
+            method: 'POST',
+            headers,
+            body: JSON.stringify(pending),
+          })
+        ).status,
+        409,
+      );
+    },
+  );
   await check(
     'CSRF, media type and streamed body limits remain enforced',
     async () => {
@@ -226,7 +379,13 @@ try {
         (
           await fetch(base + '/api/standalone/command', {
             method: 'POST',
-            headers: { Cookie: cookie, Origin: base },
+            headers: {
+              Cookie: cookie,
+              Origin: base,
+              'X-CSRF-Token': csrf,
+              'X-GrocyFlow-Context': context,
+              'X-GrocyFlow-Protocol': '2',
+            },
             body: '{}',
           })
         ).status,

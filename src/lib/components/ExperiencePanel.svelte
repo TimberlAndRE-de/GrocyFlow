@@ -26,6 +26,7 @@
     onnavigate,
     onrule,
     backup,
+    role = 'user',
   }: {
     data: ExperienceData;
     run: (action: string, payload: unknown) => Promise<unknown>;
@@ -34,6 +35,7 @@
     onnavigate: (target: Record<string, string>) => void;
     onrule: () => void;
     backup?: BackupInfo;
+    role?: string;
   } = $props();
   let panel = $state<'settings' | 'notifications' | null>(null),
     section = $state('types');
@@ -120,7 +122,9 @@
         const [master, available, diagnostics] = await Promise.all([
           api('master'),
           api('units'),
-          api('diagnostics'),
+          role === 'admin'
+            ? api('diagnostics')
+            : Promise.resolve({ backup: undefined }),
         ]);
         data = { ...data, master };
         units = available;
@@ -296,7 +300,7 @@
       </p>{/each}
   {:else}
     <nav class="mb-4 flex flex-wrap gap-2" aria-label="Einstellungsbereiche">
-      {#each [['types', 'Produktarten'], ['categories', 'Kategorien'], ['rules', 'Zuordnungsregeln'], ['notifications', 'Benachrichtigungen'], ['shopping', 'Einkauf'], ['backup', 'Datensicherung'], ['about', 'Über GrocyFlow']] as [key, title] (key)}<button
+      {#each [['types', 'Produktarten'], ['categories', 'Kategorien'], ['rules', 'Zuordnungsregeln'], ['notifications', 'Benachrichtigungen'], ['shopping', 'Einkauf'], ['backup', 'Datensicherung'], ['about', 'Über GrocyFlow']].filter(([key]) => key !== 'backup' || role === 'admin') as [key, title] (key)}<button
           class="min-h-11 rounded-lg border px-3"
           aria-pressed={section === key}
           onclick={() => {
