@@ -84,6 +84,15 @@ await migration.query(
   "SELECT gf.record_notice('off:m2','off','warning','Synthetic previous notice','{}',true,'one')",
 );
 await migration.query('UPDATE gf.notifications SET seen_at=now()');
+const schema6 = new Database(runtimeUrl, 4, { schemaVersion: 6 });
+const retainedLogin = await new Identity(schema6).login(
+  'root.admin',
+  'Synthetic root password',
+  'synthetic-before-m2',
+  true,
+);
+assert.equal(retainedLogin.status, 200);
+await schema6.close();
 const snapshot = (
   await migration.query(
     'SELECT count(*)::text AS n,sum(remaining)::text AS quantity FROM gf.stock_batches',
@@ -147,6 +156,10 @@ await check(
   'schema 6 to 7 preserves business stock and historical global read state without assigning it',
   async () => {
     assert.equal(await db.ready(), true);
+    assert.equal(
+      (await identity.session(retainedLogin.token))!.userId,
+      root.actor.userId,
+    );
     assert.deepEqual(
       (
         await migration.query(

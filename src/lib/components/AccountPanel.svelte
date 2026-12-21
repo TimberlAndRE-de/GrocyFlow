@@ -43,6 +43,15 @@
     error = $state(''),
     status = $state('');
   let alive = true;
+  async function change(path: string, payload: unknown) {
+    const result = await api(path, payload);
+    if (result?.status === 'rejected' || typeof result?.id !== 'string')
+      throw new Error(
+        result?.message ||
+          'Änderung nicht bestätigt. Bitte Kontostand aktualisieren und prüfen.',
+      );
+    return result;
+  }
   const date = (v: string | null) =>
     v ? new Date(v).toLocaleString('de-DE') : 'Noch nie';
   async function load() {
@@ -133,7 +142,10 @@
             };
     password = '';
     try {
-      const result = await api(mode === 'users' ? 'users' : 'account', payload);
+      const result = await change(
+        mode === 'users' ? 'users' : 'account',
+        payload,
+      );
       if (!alive) return;
       if (result.reauthenticate) {
         invalidateIdentity();
@@ -177,8 +189,9 @@
     if (busy || blocked) return;
     busy = true;
     error = '';
+    status = '';
     try {
-      const result = await api(mode === 'users' ? 'users' : 'account', {
+      const result = await change(mode === 'users' ? 'users' : 'account', {
         action: 'revoke',
         ...(sessionUser ? { id: sessionUser.id } : {}),
         sessionId: id,

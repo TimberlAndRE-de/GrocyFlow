@@ -344,3 +344,48 @@ test('M2 delayed personal profile response is discarded on account switch', asyn
   ).toHaveCount(0);
   await expect(other.locator('body')).not.toContainText('Synthetic User');
 });
+
+test('M2 unconfirmed account changes never show success or retry automatically', async ({
+  page,
+}) => {
+  await login(page);
+  await expect(
+    page.getByRole('heading', { name: 'GrocyFlow', exact: true }),
+  ).toBeVisible();
+  await page
+    .getByRole('button', { name: 'Einstellungen', exact: true })
+    .click();
+  await page.getByRole('button', { name: 'Mein Profil', exact: true }).click();
+  await expect(page.getByLabel('Anzeigename', { exact: true })).toBeVisible();
+  let requests = 0;
+  await page.route('**/api/standalone/account', async (route) => {
+    if (route.request().method() !== 'POST') return route.continue();
+    requests++;
+    await route.fulfill({
+      status: 503,
+      headers: {
+        'Content-Type': 'application/json',
+        'X-GrocyFlow-Context': route.request().headers()['x-grocyflow-context'],
+      },
+      body: JSON.stringify({
+        status: 'rejected',
+        message: 'Synthetic account change not confirmed',
+      }),
+    });
+  });
+  await page
+    .getByLabel('Anzeigename', { exact: true })
+    .fill('Unconfirmed synthetic name');
+  await page.getByRole('button', { name: 'Speichern', exact: true }).click();
+  await expect(page.getByRole('alert')).toContainText(
+    'Synthetic account change not confirmed',
+  );
+  await expect(page.getByText('Gespeichert.', { exact: true })).toHaveCount(0);
+  expect(requests).toBe(1);
+  const own = await (
+    await page.request.get('/api/standalone/account', {
+      headers: await identityHeaders(page),
+    })
+  ).json();
+  expect(own.displayName).not.toBe('Unconfirmed synthetic name');
+});

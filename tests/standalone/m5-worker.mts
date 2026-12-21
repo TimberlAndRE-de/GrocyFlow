@@ -37,6 +37,7 @@ import { readStatus, updateStatus } from '../../ops/backup-status.mts';
 import { Database } from '../../src/lib/server/database/database.ts';
 import { InventoryEngine } from '../../src/lib/server/inventory/engine.ts';
 import { ShoppingEngine } from '../../src/lib/server/shopping/engine.ts';
+import { Experience } from '../../src/lib/server/experience.ts';
 import { migrate } from '../../scripts/db-migrate.mts';
 import { url } from '../../ops/shared.mts';
 import { backupAbort } from '../../ops/shared.mts';
@@ -106,6 +107,17 @@ async function fingerprints() {
   }
   return result;
 }
+async function verifyFingerprints(expected: Record<string, string>) {
+  const actual = await fingerprints();
+  const changed = [
+    ...new Set([...Object.keys(actual), ...Object.keys(expected)]),
+  ].filter((k) => actual[k] !== expected[k]);
+  if (changed.length)
+    throw Error(
+      'Synthetic restored table fingerprints differ: ' + changed.join(', '),
+    );
+  assert.deepEqual(actual, expected);
+}
 const action = process.argv[2];
 async function imageState() {
   return clusterProof(c, '/images');
@@ -143,6 +155,10 @@ await withActor(actor, async () => {
       } finally {
         await m.end();
       }
+      // M2 generates business conditions independently of personal visibility.
+      // Settle canonical startup conditions before taking the recovery baseline;
+      // retain the complete notification/read-state table comparison after restore.
+      if (database.schemaVersion >= 7) await new Experience(database).check();
       const seed = JSON.parse(await readFile('/backups/seed.json', 'utf8'));
       seed.fingerprints = await fingerprints();
       await writeFile('/backups/seed.json', JSON.stringify(seed));
@@ -605,7 +621,7 @@ await withActor(actor, async () => {
       );
     } else if (action === 'verify-restored') {
       const seed = JSON.parse(await readFile('/backups/seed.json', 'utf8'));
-      assert.deepEqual(await fingerprints(), seed.fingerprints);
+      await verifyFingerprints(seed.fingerprints);
       assert.notEqual(await stock.epoch(), seed.epoch);
       await assert.rejects(stock.execute(seed.original));
       await assert.rejects(
@@ -617,7 +633,7 @@ await withActor(actor, async () => {
           JSON.parse(await readFile('/backups/post-backup.json', 'utf8')),
         ),
       );
-      assert.deepEqual(await fingerprints(), seed.fingerprints);
+      await verifyFingerprints(seed.fingerprints);
       const epoch = await stock.epoch(),
         next = {
           protocol: 1,
