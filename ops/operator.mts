@@ -356,7 +356,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
         }
       } else if (action === 'bootstrap') await bootstrap(c);
       else if (action === 'migrate') {
-        if (args.length && !['5', '6'].includes(args[0]))
+        if (args.length && !['5', '6', '7'].includes(args[0]))
           throw Error('Unsupported explicit migration target');
         await migrateExplicit(c, args[0] === '5' ? 5 : args[0] === '6' ? 6 : 7);
       } else if (action === 'backup')
