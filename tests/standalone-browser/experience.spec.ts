@@ -128,7 +128,14 @@ test('v050 shopping tiles and list share state and preference survives reload', 
     path: `test-results/v050-shopping-${test.info().project.name}-light.png`,
     fullPage: true,
   });
+  const wasDark = await page
+    .locator('html')
+    .evaluate((element) => element.classList.contains('dark'));
   await page.getByRole('button', { name: 'Farbschema wechseln' }).click();
+  // The theme effect runs after the persisted preferences have been reloaded.
+  // A screenshot alone does not wait for that CAS version to reach the client.
+  if (wasDark) await expect(page.locator('html')).not.toHaveClass(/\bdark\b/);
+  else await expect(page.locator('html')).toHaveClass(/\bdark\b/);
   await page.screenshot({
     path: `test-results/v050-shopping-${test.info().project.name}-dark.png`,
     fullPage: true,
