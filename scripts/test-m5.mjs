@@ -13,6 +13,7 @@ import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { randomBytes, randomUUID, createHash, createHmac } from 'node:crypto';
 const personalHeaders = new Map();
+const latestPersonalSessions = new Map();
 async function loginPersonal(base) {
   const page = await fetch(base + '/login');
   const pre = page.headers
@@ -39,6 +40,7 @@ async function loginPersonal(base) {
       .digest('base64url'),
     'X-GrocyFlow-Protocol': '2',
   });
+  latestPersonalSessions.set(base, cookie);
   return response;
 }
 const prefix = 'grocyflow-m5-test-' + randomBytes(5).toString('hex'),
@@ -732,7 +734,7 @@ try {
       ),
     );
   }
-  op(source, ['migrate', '8']);
+  op(source, ['migrate', '9']);
   op(source, ['identity-fixture'], true);
   const databaseBeforeAppSwitch = compose(source, ['ps', '-q', 'db-m5']);
   await measureApp(source, app, Boolean(previousApp));
@@ -795,7 +797,7 @@ try {
         metadata.version,
         JSON.parse(await readFile('package.json', 'utf8')).version,
       );
-      assert.equal(metadata.schemaVersion, 8);
+      assert.equal(metadata.schemaVersion, 9);
       assert.match(metadata.commit, /^[a-f0-9]{40}$/);
       if (process.env.GF_EXPECT_BUILD_COMMIT)
         assert.equal(metadata.commit, process.env.GF_EXPECT_BUILD_COMMIT);
@@ -938,6 +940,80 @@ try {
     rehearsal.toReadyMs = performance.now() - restorationStart;
     rehearsal.scriptedAcknowledgement = true;
   });
+  await check(
+    'M4 mail consent remains isolated across two stacks with identical users and recipient addresses',
+    async () => {
+      const sessions = [];
+      for (const origin of ['http://localhost:4281', 'http://localhost:4282']) {
+        if (!latestPersonalSessions.has(origin)) await loginPersonal(origin);
+        const cookie = latestPersonalSessions.get(origin);
+        const headers = { Cookie: cookie, ...personalHeaders.get(cookie) };
+        const get = async (path) => {
+          const response = await fetch(origin + '/api/standalone/' + path, {
+            headers,
+          });
+          assert.equal(response.status, 200);
+          return response.json();
+        };
+        const post = async (path, data) => {
+          const response = await fetch(origin + '/api/standalone/' + path, {
+            method: 'POST',
+            headers: {
+              ...headers,
+              Origin: origin,
+              'Content-Type': 'application/json',
+            },
+            body: JSON.stringify(data),
+          });
+          assert.equal(response.status, 200);
+          return response.json();
+        };
+        const account = await get('account');
+        await post('account', {
+          action: 'update',
+          version: account.version,
+          displayName: account.displayName,
+          email: 'shared-synthetic@example.invalid',
+        });
+        const profile = await get('mail-profile');
+        assert.equal(profile.enabled, false);
+        assert.equal(profile.confirmed, false);
+        sessions.push({ origin, headers, get, post, profile });
+      }
+      const [first, second] = sessions;
+      await first.post('mail-confirm', {
+        revision: first.profile.revision,
+        address: first.profile.address,
+        confirm: true,
+      });
+      assert.equal((await first.get('mail-profile')).confirmed, true);
+      assert.equal((await second.get('mail-profile')).confirmed, false);
+      await second.post('mail-profile', {
+        revision: second.profile.revision,
+        enabled: false,
+        events: { stockChanged: true },
+        frequency: 'daily',
+        time: '08:00',
+        timezone: 'Europe/Berlin',
+        weekday: 1,
+      });
+      assert.equal((await first.get('mail-profile')).confirmed, true);
+      for (const session of sessions) {
+        const smtp = await session.get('smtp');
+        assert.equal(smtp.config.enabled, false);
+        assert.equal(smtp.keyReady, false);
+        assert.deepEqual(smtp.counts, []);
+      }
+      assert.equal(
+        (
+          await fetch(second.origin + '/api/standalone/mail-profile', {
+            headers: first.headers,
+          })
+        ).status,
+        401,
+      );
+    },
+  );
   await check(
     'authenticated manifest and image failure injection',
     async () => {

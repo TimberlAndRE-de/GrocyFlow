@@ -5,6 +5,7 @@
   import Modal from './Modal.svelte';
   import ActivityPanel from './ActivityPanel.svelte';
   import AccountPanel from './AccountPanel.svelte';
+  import MailPanel from './MailPanel.svelte';
   import FoodIcon from './FoodIcon.svelte';
   import { iconChoices } from '#lib/icon-choices.js';
   import { api } from '#lib/pending-command.js';
@@ -311,7 +312,7 @@
       {displayName} · {role === 'admin' ? 'Administrator' : 'Benutzer'}
     </p>
     <nav class="mb-4 flex flex-wrap gap-2" aria-label="Einstellungsbereiche">
-      {#each [['activity', 'Aktivitätshistorie'], ['profile', 'Mein Profil'], ['personal', 'Persönliche Einstellungen'], ['sessions', 'Meine Sitzungen'], ['users', 'Benutzerverwaltung'], ['types', 'Produktarten'], ['categories', 'Kategorien'], ['rules', 'Zuordnungsregeln'], ['notifications', 'Benachrichtigungen'], ['shopping', 'Einkauf'], ['backup', 'Datensicherung'], ['about', 'Über GrocyFlow']].filter(([key]) => !['backup', 'users'].includes(key) || role === 'admin') as [key, title] (key)}<button
+      {#each [['activity', 'Aktivitätshistorie'], ['profile', 'Mein Profil'], ['mail', 'E-Mail-Benachrichtigungen'], ['smtp', 'SMTP'], ['personal', 'Persönliche Einstellungen'], ['sessions', 'Meine Sitzungen'], ['users', 'Benutzerverwaltung'], ['types', 'Produktarten'], ['categories', 'Kategorien'], ['rules', 'Zuordnungsregeln'], ['notifications', 'Benachrichtigungen'], ['shopping', 'Einkauf'], ['backup', 'Datensicherung'], ['about', 'Über GrocyFlow']].filter(([key]) => !['backup', 'users', 'smtp'].includes(key) || role === 'admin') as [key, title] (key)}<button
           class="min-h-11 rounded-lg border px-3"
           aria-pressed={section === key}
           onclick={() => {
@@ -331,6 +332,12 @@
           mode={section}
           {blocked}
           onprofile={(name) => (displayName = name)}
+        />{/key}
+    {:else if section === 'smtp' || section === 'mail'}
+      {#key section}<MailPanel
+          admin={section === 'smtp'}
+          {role}
+          {blocked}
         />{/key}
     {:else if section === 'personal'}
       <h3 class="font-bold">Persönliche Einstellungen</h3>
@@ -586,92 +593,20 @@
       <p class="muted">
         Buchungsfehler werden unabhängig davon immer unmittelbar angezeigt.
       </p>
-      {#if data.preferences.value.delivery}
-        <h4 class="mt-4 font-bold">Für spätere Zustellung vorbereiten</h4>
-        <p class="notice my-3">
-          Aktuell werden keine E-Mails versendet. SMTP und Zustellung folgen
-          erst in M4. Die folgenden Werte sind persönliche Vormerkungen.
-        </p>
-        {#each [['exhausted', 'Produkt aufgebraucht'], ['shoppingCompleted', 'Einkauf abgeschlossen'], ['stockChanged', 'Bestandsänderungen']] as [key, title] (key)}
-          <label class="flex min-h-12 items-center gap-3"
-            ><input
-              class="!w-5"
-              type="checkbox"
-              checked={!!data.preferences.value[
-                key as 'exhausted' | 'shoppingCompleted' | 'stockChanged'
-              ]}
-              disabled={saving || blocked}
-              onchange={(e) => preference(key, e.currentTarget.checked)}
-            />{title} (M4)</label
-          >
-        {/each}
+      <h4 class="mt-4 font-bold">Weitere In-App-Ereignisse</h4>
+      {#each [['exhausted', 'Produkt aufgebraucht'], ['shoppingCompleted', 'Einkauf abgeschlossen'], ['stockChanged', 'Bestandsänderungen']] as [key, title] (key)}
         <label class="flex min-h-12 items-center gap-3"
           ><input
             class="!w-5"
             type="checkbox"
-            checked={data.preferences.value.delivery.emailOptIn}
+            checked={!!data.preferences.value[
+              key as 'exhausted' | 'shoppingCompleted' | 'stockChanged'
+            ]}
             disabled={saving || blocked}
-            onchange={(e) =>
-              preference('delivery', {
-                ...data.preferences.value.delivery,
-                emailOptIn: e.currentTarget.checked,
-              })}
-          />E-Mail-Zustellung künftig ausdrücklich erlauben (aktuell kein
-          Versand)</label
+            onchange={(e) => preference(key, e.currentTarget.checked)}
+          />{title}</label
         >
-        <label
-          >Zustellrhythmus (Vorbereitung)<select
-            value={data.preferences.value.delivery.frequency}
-            disabled={saving || blocked}
-            onchange={(e) =>
-              preference('delivery', {
-                ...data.preferences.value.delivery,
-                frequency: e.currentTarget.value,
-              })}
-            ><option value="immediate">Sofort</option><option value="daily"
-              >Täglich</option
-            ><option value="weekly">Wöchentlich</option></select
-          ></label
-        >
-        <label
-          >Uhrzeit<input
-            type="time"
-            value={data.preferences.value.delivery.time}
-            disabled={saving || blocked}
-            onchange={(e) =>
-              preference('delivery', {
-                ...data.preferences.value.delivery,
-                time: e.currentTarget.value,
-              })}
-          /></label
-        >
-        <label
-          >Zeitzone<input
-            maxlength="100"
-            value={data.preferences.value.delivery.timezone}
-            disabled={saving || blocked}
-            onchange={(e) =>
-              preference('delivery', {
-                ...data.preferences.value.delivery,
-                timezone: e.currentTarget.value,
-              })}
-          /></label
-        >
-        <label
-          >Wochentag<select
-            value={data.preferences.value.delivery.weekday}
-            disabled={saving || blocked}
-            onchange={(e) =>
-              preference('delivery', {
-                ...data.preferences.value.delivery,
-                weekday: Number(e.currentTarget.value),
-              })}
-            >{#each ['Sonntag', 'Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag'] as title, index (index)}<option
-                value={index}>{title}</option
-              >{/each}</select
-          ></label
-        >
-      {/if}
+      {/each}
     {:else if section === 'shopping'}<label
         >Einkaufsansicht<select
           value={data.preferences.value.shoppingView}

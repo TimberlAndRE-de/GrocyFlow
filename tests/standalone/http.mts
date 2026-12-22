@@ -1,4 +1,5 @@
 import pg from 'pg';
+import { createMailKey } from '../../src/lib/server/mail-key.ts';
 import { migrate } from '../../scripts/db-migrate.mts';
 import {
   Identity,
@@ -118,7 +119,7 @@ const migration = new pg.Client({
   connectionString: process.env.GF_TEST_MIGRATION_URL,
 });
 await migration.connect();
-await migrate(process.env.GF_TEST_MIGRATION_URL!, 8);
+await migrate(process.env.GF_TEST_MIGRATION_URL!, 9);
 await migration.query('SET ROLE gf_migration');
 await provisionAdmin(migration, {
   username: 'synthetic-admin',
@@ -134,10 +135,11 @@ await migration.query(
 );
 await migration.end();
 database = new Database(process.env.GF_TEST_RUNTIME_URL!, 4, {
-  schemaVersion: 8,
+  schemaVersion: 9,
 });
 stock = new InventoryEngine(database);
 
+await createMailKey(join(root, 'synthetic-mail-key.json'));
 let output = '';
 const app = spawn(
   process.execPath,
@@ -150,6 +152,7 @@ const app = spawn(
       ORIGIN: 'http://localhost:4273',
       GF_DATABASE_URL: process.env.GF_TEST_RUNTIME_URL,
       GF_IMAGE_DIR: root,
+      GF_MAIL_KEY_FILE: join(root, 'synthetic-mail-key.json'),
       GROCYFLOW_PASSWORD: 'synthetic-m4-password',
       GROCYFLOW_SESSION_SECRET:
         'synthetic-m4-session-secret-at-least-32-characters',

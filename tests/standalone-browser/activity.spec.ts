@@ -56,7 +56,7 @@ test('M3 UX compact journal, keyboard, back navigation and representative screen
   });
   await login(page);
   const db = new Database(process.env.GF_TEST_RUNTIME_URL!, 4, {
-    schemaVersion: 8,
+    schemaVersion: 9,
   });
   try {
     await seedActivityUx(db, tmpdir());
