@@ -1,0 +1,24 @@
+M3 final presentation polish. Functional app build: 129b39f.
+Pure presentation change; no backend, schema, query, filter or request-logic change.
+
+m3-polish-unit.log
+ Test Files  37 passed (37)
+      Tests  537 passed (537)
+
+m3-polish-postgres.log
+20 real PostgreSQL integration checks passed
+25 real PostgreSQL M2 integration cases passed
+23 real PostgreSQL M3 integration cases passed
+26 real PostgreSQL M4 integration cases passed
+23 experience PostgreSQL checks passed
+14 v0.5.1 PostgreSQL checks passed
+  90 passed (5.1m)
+7 M4 real HTTP security/cancellation cases and browser suite passed
+
+m3-polish-check.log
+svelte-check found 0 errors and 0 warnings
+
+Operator TypeScript: passed (native exit 0).
+App build: passed.
+No separate identity/users/activity, reference-browser, scale/performance or recovery rerun for this presentation-only change; previous evidence remains linked.
+ESLint/Prettier: passed (native exit 0), including final documentation and evidence.
