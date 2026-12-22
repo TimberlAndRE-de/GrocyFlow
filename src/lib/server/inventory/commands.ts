@@ -172,6 +172,19 @@ export class CommandExecutor {
             await activityContext(client, command.action, command.commandId);
           wrote = true;
           const receipt = await work(s);
+          if (
+            this.database.schemaVersion >= 9 &&
+            [
+              'inventory.purchase',
+              'inventory.consume',
+              'inventory.initial_balance',
+              'shopping.finish',
+            ].includes(command.action)
+          )
+            await s.query('SELECT gf.mail_command_facts($1,$2)', [
+              command.commandId,
+              command.action,
+            ]);
           await this.fault('before_receipt', client);
           await s.query(
             'INSERT INTO gf.idempotency_records(command_id,epoch,action,request_sha256,receipt) VALUES($1,$2,$3,$4,$5::jsonb)',

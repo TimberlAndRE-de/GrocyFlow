@@ -49,7 +49,7 @@ export class Database {
   readonly pool: pg.Pool;
   private closing = false;
   private endPromise?: Promise<void>;
-  readonly schemaVersion: 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8;
+  readonly schemaVersion: 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9;
   readonly timezone: string;
   private readonly now: () => number;
   planningDay() {
@@ -59,7 +59,7 @@ export class Database {
     connectionString: string,
     maximum = 4,
     options: {
-      schemaVersion?: 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8;
+      schemaVersion?: 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9;
       timezone?: string;
       now?: () => number;
     } = {},

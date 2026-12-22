@@ -1,5 +1,22 @@
 # Agent instructions
 
+## M4 local implementation authorization (2026-12-22)
+
+Owner approved docs/v1.0.0-m4-plan.md packages M4.1-M4.8 and all 16 criteria,
+with the binding clarifications in the current M4 implementation attachment.
+Implement additive schema 9, transactional facts, asynchronous projection and
+bounded persistent outbox in the existing App process. Separate private SMTP
+key, mandatory verified TLS, current personal consent, restore quarantine and
+safe bounded retries/unknown semantics are mandatory. Local commits, synthetic
+PG18/SMTP/container/recovery/performance/browser tests and #76 updates authorized.
+Only local SMTP sinks; no external provider connections or real email.
+Preserve M1-M3, historical migrations/receipts, scan requests and cumulative
+p95 budget. No additional permanent services or automatic startup migrations.
+No push/PR/merge/release/tag/image publication/deployment/TIMBERHOME, M5 or M6.
+Genuine Gmail delivery, remote CI/security, physical device/NAS and final release
+gates remain open. Finish docs/v1.0.0-m4-review.md and stop for Owner acceptance.
+This explicitly supersedes the older M4 planning-only restriction below.
+
 ## M3 accepted; M4 planning only (2026-12-22)
 
 Owner has given final local technical and optical acceptance for M3 #75,

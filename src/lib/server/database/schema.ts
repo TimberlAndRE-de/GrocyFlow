@@ -12,10 +12,13 @@ export const MIGRATIONS = [
   '1797120000005_identity',
   '1797120000006_profiles',
   '1797120000007_activity',
+  '1797120000008_mail',
 ] as const;
 export const SHOPPING_SHA256 =
   'b63245a92b8f55ec950c2defd2f70609da11b95800611216b55c77666911a454';
-export function schemaDigest(version: 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8): string {
+export function schemaDigest(
+  version: 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9,
+): string {
   return version === 1
     ? SCHEMA_SHA256
     : version === 2
@@ -30,7 +33,9 @@ export function schemaDigest(version: 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8): string {
               ? IDENTITY_SHA256
               : version === 7
                 ? PROFILES_SHA256
-                : ACTIVITY_SHA256;
+                : version === 8
+                  ? ACTIVITY_SHA256
+                  : MAIL_SHA256;
 }
 
 export const CATALOG_SHA256 =
@@ -47,3 +52,6 @@ export const PROFILES_SHA256 =
 
 export const ACTIVITY_SHA256 =
   'bdc3f7ef6ab5ae776fc74509a16620af881f07c61572cb1a749a1c506f97cdfe';
+
+export const MAIL_SHA256 =
+  '803d42b8c247ec70c1c5c70c184f28edaaa54adc3238065ae61b1af8f6ac7690';
