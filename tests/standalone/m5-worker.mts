@@ -68,7 +68,7 @@ try {
 const database = new Database(
     `postgres://gf_app:${c.runtimePassword}@db-m5/grocyflow`,
     4,
-    { schemaVersion: actualVersion as 5 | 6 | 7 | 8 },
+    { schemaVersion: actualVersion as 5 | 6 | 7 | 8 | 9 },
   ),
   stock = new InventoryEngine(database),
   shopping = new ShoppingEngine(database);
@@ -95,7 +95,11 @@ async function fingerprints() {
         ? "to_jsonb(t)-'generation'"
         : tablename === 'users'
           ? "to_jsonb(t)-'last_login_at'"
-          : 'to_jsonb(t)';
+          : tablename === 'mail_control'
+            ? "to_jsonb(t)-'reason'"
+            : tablename === 'notification_events'
+              ? "to_jsonb(t)-'quarantined_at'"
+              : 'to_jsonb(t)';
     const rows = (
       await admin.query(
         `SELECT (${projection})::text AS value FROM gf.${tablename} t ORDER BY (${projection})::text`,
@@ -621,6 +625,41 @@ await withActor(actor, async () => {
       );
     } else if (action === 'verify-restored') {
       const seed = JSON.parse(await readFile('/backups/seed.json', 'utf8'));
+      if (actualVersion >= 9) {
+        // These two fields intentionally change on restore; assert their exact
+        // safety contract separately while fingerprinting every other field.
+        const control = (await admin.query('SELECT * FROM gf.mail_control'))
+          .rows[0];
+        assert.equal(control.paused, true);
+        assert.equal(control.reason, 'restore_confirmation_required');
+        assert.equal(control.lease_owner, null);
+        assert.equal(control.lease_until, null);
+        assert.equal(
+          (await admin.query('SELECT enabled FROM gf.smtp_config')).rows[0]
+            .enabled,
+          false,
+        );
+        assert.equal(
+          (
+            await admin.query(
+              'SELECT count(*)::int AS n FROM gf.notification_events WHERE quarantined_at IS NULL',
+            )
+          ).rows[0].n,
+          0,
+        );
+        // This older fixture never configures mail; populated outbox states,
+        // consent and schedules are independently covered by schema-9 recovery.
+        for (const table of [
+          'mail_outbox',
+          'mail_preferences',
+          'mail_schedule',
+        ])
+          assert.equal(
+            (await admin.query(`SELECT count(*)::int AS n FROM gf.${table}`))
+              .rows[0].n,
+            0,
+          );
+      }
       await verifyFingerprints(seed.fingerprints);
       assert.notEqual(await stock.epoch(), seed.epoch);
       await assert.rejects(stock.execute(seed.original));

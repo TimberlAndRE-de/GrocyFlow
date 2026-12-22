@@ -88,7 +88,9 @@ test('M4 own recipient, explicit consent, SMTP separation and light/dark screens
     view.getByRole('heading', { name: 'SMTP und Versandstatus', exact: true }),
   ).toBeVisible();
   await screenshotPair(page, 'smtp-initial', 'v100-m4');
-  await view.getByLabel('TLS-Modus', { exact: true }).scrollIntoViewIfNeeded();
+  await view
+    .getByRole('combobox', { name: /^TLS-Modus/ })
+    .scrollIntoViewIfNeeded();
   await screenshotPair(page, 'smtp-connection', 'v100-m4');
   await view.getByLabel('SMTP-Host', { exact: true }).fill('localhost');
   await view.getByLabel('Benutzername', { exact: true }).fill('synthetic');
