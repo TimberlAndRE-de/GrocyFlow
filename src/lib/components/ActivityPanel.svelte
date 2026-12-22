@@ -74,13 +74,16 @@
     if (recorded === yesterday) return 'Gestern';
     return date;
   }
-  async function load(more = false) {
+  async function load(more = false, refresh = false) {
     if (busy) return;
     const ticket = ++sequence;
+    const closeFilters = filtersOpen;
     busy = true;
     error = '';
     const params = new SvelteURLSearchParams(
-      more ? applied : { scope, actor, action, q: search, from, until },
+      more || refresh
+        ? applied
+        : { scope, actor, action, q: search, from, until },
     );
     for (const [k, v] of [...params]) if (!v) params.delete(k);
     if (more && cursor) params.set('cursor', cursor);
@@ -94,17 +97,20 @@
       params.delete('cursor');
       applied = params.toString();
       if (!more) {
-        filtersOpen = false;
+        if (closeFilters) filtersOpen = false;
+        const chosen = Object.fromEntries(params);
         activeFilters = [
-          scope === 'admin' ? 'Verwaltung' : '',
-          actor
-            ? (actors.find((u) => u.id === actor)?.name ??
-              (actor === 'legacy' ? 'Altbestand' : 'System / Operator'))
+          chosen.scope === 'admin' ? 'Verwaltung' : '',
+          chosen.actor
+            ? (actors.find((u) => u.id === chosen.actor)?.name ??
+              (chosen.actor === 'legacy' ? 'Altbestand' : 'System / Operator'))
             : '',
-          action ? activityActions[action] : '',
-          search ? `Name beginnt mit: ${search}` : '',
-          from ? `Ab ${from.split('-').reverse().join('.')}` : '',
-          until ? `Bis ${until.split('-').reverse().join('.')}` : '',
+          chosen.action ? activityActions[chosen.action] : '',
+          chosen.q ? `Name beginnt mit: ${chosen.q}` : '',
+          chosen.from ? `Ab ${chosen.from.split('-').reverse().join('.')}` : '',
+          chosen.until
+            ? `Bis ${chosen.until.split('-').reverse().join('.')}`
+            : '',
         ].filter(Boolean);
       }
     } catch (e) {
@@ -204,7 +210,7 @@
           class="icon-button"
           aria-label="Historie aktualisieren"
           disabled={busy}
-          onclick={() => load()}><RefreshCw size={19} /></button
+          onclick={() => load(false, true)}><RefreshCw size={19} /></button
         >
       </header>
       <Dialog.Description class="sr-only"

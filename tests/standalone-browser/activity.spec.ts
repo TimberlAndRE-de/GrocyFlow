@@ -236,6 +236,20 @@ test('M3 history is lazy, readable, filtered, paginated and supports both themes
     .getByLabel('Produkt / Objekt', { exact: true })
     .fill('Synthetic impossible journal prefix');
   await page
+    .getByRole('button', { name: 'Historie aktualisieren', exact: true })
+    .click();
+  await expect(page.getByRole('dialog').getByRole('article')).toHaveCount(1);
+  await expect(page.getByLabel('Aktive Filter', { exact: true })).toContainText(
+    text,
+  );
+  await expect(
+    page.getByLabel('Aktive Filter', { exact: true }),
+  ).not.toContainText('Synthetic impossible');
+  await page.getByRole('button', { name: 'Filter', exact: true }).click();
+  await page
+    .getByLabel('Produkt / Objekt', { exact: true })
+    .fill('Synthetic impossible journal prefix');
+  await page
     .getByRole('button', { name: 'Filter anwenden / Neu laden', exact: true })
     .click();
   await expect(
