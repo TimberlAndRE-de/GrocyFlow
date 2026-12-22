@@ -172,22 +172,19 @@ export class CommandExecutor {
             await activityContext(client, command.action, command.commandId);
           wrote = true;
           const receipt = await work(s);
-          if (
+          const recordsMailFact =
             this.database.schemaVersion >= 9 &&
             [
               'inventory.purchase',
               'inventory.consume',
               'inventory.initial_balance',
               'shopping.finish',
-            ].includes(command.action)
-          )
-            await s.query('SELECT gf.mail_command_facts($1,$2)', [
-              command.commandId,
-              command.action,
-            ]);
+            ].includes(command.action);
           await this.fault('before_receipt', client);
           await s.query(
-            'INSERT INTO gf.idempotency_records(command_id,epoch,action,request_sha256,receipt) VALUES($1,$2,$3,$4,$5::jsonb)',
+            recordsMailFact
+              ? 'WITH mail_fact AS MATERIALIZED (SELECT gf.mail_command_facts($1::uuid,$3::text)) INSERT INTO gf.idempotency_records(command_id,epoch,action,request_sha256,receipt) SELECT $1,$2,$3,$4,$5::jsonb FROM mail_fact'
+              : 'INSERT INTO gf.idempotency_records(command_id,epoch,action,request_sha256,receipt) VALUES($1,$2,$3,$4,$5::jsonb)',
             [
               command.commandId,
               command.epoch,

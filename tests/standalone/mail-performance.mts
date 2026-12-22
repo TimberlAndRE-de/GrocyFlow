@@ -8,7 +8,10 @@ import { pathToFileURL } from 'node:url';
 import { spawnSync } from 'node:child_process';
 import { SMTPServer } from 'smtp-server';
 import { Database } from '../../src/lib/server/database/database.ts';
-import { InventoryEngine } from '../../src/lib/server/inventory/engine.ts';
+import {
+  InventoryEngine,
+  type Timing,
+} from '../../src/lib/server/inventory/engine.ts';
 import { Identity, provisionAdmin } from '../../src/lib/server/identity.ts';
 import { withActor } from '../../src/lib/server/auth-context.ts';
 import { Mail } from '../../src/lib/server/mail.ts';
@@ -21,6 +24,21 @@ const migrationUrl = process.env.GF_TEST_MIGRATION_URL!,
 const owner = new pg.Client({ connectionString: migrationUrl });
 await owner.connect();
 await owner.query('SET ROLE gf_migration');
+// Test-only observation needs visibility of the runtime role's wait fields.
+// Never broaden the production migration/runtime grants for monitoring.
+const monitorClient = new pg.Client({
+  connectionString: process.env.GF_TEST_ADMIN_URL!,
+  application_name: 'grocyflow-performance-monitor',
+});
+await monitorClient.connect();
+assert.equal(
+  (
+    await monitorClient.query(
+      "SELECT rolsuper OR pg_has_role(current_user,'pg_read_all_stats','MEMBER') AS allowed FROM pg_roles WHERE rolname=current_user",
+    )
+  ).rows[0].allowed,
+  true,
+);
 const temp = await mkdtemp(join(tmpdir(), 'grocyflow-mail-perf-'));
 async function archived(kind: string, path: string) {
   return import(
@@ -35,7 +53,14 @@ const oldEngine = (await archived('v060', 'server/inventory/engine.ts')) as {
 };
 await migrate(migrationUrl, 5);
 let db = new oldDb.Database(runtimeUrl, 4, { schemaVersion: 5 });
-let stock = new oldEngine.InventoryEngine(db);
+let timingSamples: Record<string, number[]> | undefined;
+const observe = (timing: Timing) => {
+  if (!timingSamples) return;
+  (timingSamples[timing.phase] ??= []).push(timing.durationMs);
+  if (timing.sqlRoundTrips !== undefined)
+    (timingSamples.sqlRoundTrips ??= []).push(timing.sqlRoundTrips);
+};
+let stock = new oldEngine.InventoryEngine(db, { observe });
 const epoch = await stock.epoch();
 const unit = (
   await db.read("SELECT id::text FROM gf.quantity_units WHERE code='g'")
@@ -101,13 +126,21 @@ type Stats = {
   p50: number;
   p95: number;
   max: number;
+  measurementsMs: number[];
+  databaseTimings: Record<
+    string,
+    { samples: number; p95: number; max: number }
+  >;
 };
 async function benchmark(work: () => Promise<unknown>): Promise<Stats> {
   const times: number[] = [];
+  const timings: Record<string, number[]> = {};
   for (let i = 0; i < 120; i++) {
+    timingSamples = i >= 20 ? timings : undefined;
     const start = performance.now();
     await work();
     if (i >= 20) times.push(performance.now() - start);
+    timingSamples = undefined;
     // Same paced scanner workload in every phase. Idle intent time is outside
     // the measured operation, and each phase spans the real 30-second worker.
     await new Promise((resolve) => setTimeout(resolve, 250));
@@ -119,9 +152,25 @@ async function benchmark(work: () => Promise<unknown>): Promise<Stats> {
     p50: times[49],
     p95: times[94],
     max: times[99],
+    measurementsMs: times,
+    databaseTimings: Object.fromEntries(
+      Object.entries(timings).map(([name, values]) => {
+        values.sort((a, b) => a - b);
+        return [
+          name,
+          {
+            samples: values.length,
+            p95: values[Math.ceil(values.length * 0.95) - 1],
+            max: values.at(-1)!,
+          },
+        ];
+      }),
+    ),
   };
 }
 const results: Record<string, { purchase: Stats; consume: Stats }> = {};
+const resources: Record<string, unknown> = {};
+const observedWorker: { current?: Database } = {};
 async function measure(name: string) {
   // Match per-product batch topology in every phase. Reusing the same product
   // would otherwise compare 120 batches in v0.6.0 with 720 in the last phase.
@@ -148,10 +197,60 @@ async function measure(name: string) {
     'INSERT INTO gf.barcodes(code,product_id,unit_id,package_amount) VALUES($1,$2,$3,1)',
     [activeBarcode, activeProduct, unit],
   );
-  results[name] = {
-    purchase: await benchmark(purchase),
-    consume: await benchmark(consume),
+  const cpuStart = process.cpuUsage();
+  const usage = {
+    samples: 0,
+    maxRssBytes: 0,
+    maxMainConnections: 0,
+    maxWorkerConnections: 0,
+    maxPoolWaiters: 0,
+    maxDatabaseLockWaiters: 0,
+    maxIdleInTransaction: 0,
   };
+  let probe: Promise<void> | undefined;
+  const sample = async () => {
+    const row = (
+      await monitorClient.query(
+        "SELECT count(*) FILTER(WHERE wait_event_type='Lock')::int AS locks,count(*) FILTER(WHERE state='idle in transaction')::int AS idle FROM pg_stat_activity WHERE application_name='grocyflow-standalone'",
+      )
+    ).rows[0];
+    usage.samples++;
+    usage.maxRssBytes = Math.max(usage.maxRssBytes, process.memoryUsage().rss);
+    usage.maxMainConnections = Math.max(
+      usage.maxMainConnections,
+      db.pool.totalCount,
+    );
+    usage.maxWorkerConnections = Math.max(
+      usage.maxWorkerConnections,
+      observedWorker.current?.pool.totalCount ?? 0,
+    );
+    usage.maxPoolWaiters = Math.max(
+      usage.maxPoolWaiters,
+      db.pool.waitingCount + (observedWorker.current?.pool.waitingCount ?? 0),
+    );
+    usage.maxDatabaseLockWaiters = Math.max(
+      usage.maxDatabaseLockWaiters,
+      row.locks,
+    );
+    usage.maxIdleInTransaction = Math.max(usage.maxIdleInTransaction, row.idle);
+  };
+  await sample();
+  const monitor = setInterval(() => {
+    if (!probe)
+      probe = sample().finally(() => {
+        probe = undefined;
+      });
+  }, 1000);
+  try {
+    results[name] = {
+      purchase: await benchmark(purchase),
+      consume: await benchmark(consume),
+    };
+  } finally {
+    clearInterval(monitor);
+    await probe;
+  }
+  resources[name] = { ...usage, cpuMicroseconds: process.cpuUsage(cpuStart) };
   console.log(name + ': ' + JSON.stringify(results[name]));
 }
 await measure('v060_actual_tag');
@@ -178,7 +277,7 @@ const m3Context = (await archived('m3', 'server/auth-context.ts')) as {
   withActor: typeof withActor;
 };
 db = new m3Db.Database(runtimeUrl, 4, { schemaVersion: 8 });
-stock = new m3Engine.InventoryEngine(db);
+stock = new m3Engine.InventoryEngine(db, { observe });
 const login = await new m3Identity.Identity(db).login(
   'mail.perf',
   'Synthetic performance password',
@@ -192,10 +291,11 @@ await measure('m3_actual_129b39f');
 await db.close();
 await migrate(migrationUrl, 9);
 db = new Database(runtimeUrl, 4, { schemaVersion: 9 });
-stock = new InventoryEngine(db);
+stock = new InventoryEngine(db, { observe });
 const current = (await new Identity(db).session(login.token))!;
 actor = (fn) => withActor(current, fn);
 const workerDb = new Database(runtimeUrl, 1, { schemaVersion: 9 });
+observedWorker.current = workerDb;
 const keyPath = join(temp, 'smtp-key.json');
 await createMailKey(keyPath);
 const container = process.env.GF_TEST_CONTAINER!;
@@ -388,6 +488,9 @@ try {
       'Actual archived v0.6.0 and accepted M3 engines, same durable PG18 cluster, same per-product batch topology, explicit schema upgrades; 100 samples after 20 warmups per operation/phase, 250ms intent pacing outside measurements; worker separate pool max=1 at actual production cadence 30000ms',
     received,
     results,
+    resources,
+    resourceMethod:
+      'One read-only pg_stat_activity probe per second in every phase; sampled pool sizes/waiters, lock waiters, idle transactions, process RSS and phase CPU. Sampling is observational, not an exhaustive lock trace.',
     comparisons,
   };
   await mkdir('test-results', { recursive: true });
@@ -408,5 +511,6 @@ try {
   await workerDb.close();
   await db.close();
   await owner.end();
+  await monitorClient.end();
   await rm(temp, { recursive: true, force: true });
 }
