@@ -21,7 +21,7 @@ export type Operation =
 type Fields = {
   product_id?: string;
   barcode?: string;
-  stage?: 'lookup' | 'image' | 'refresh' | 'notifications';
+  stage?: 'lookup' | 'image' | 'refresh' | 'notifications' | 'mail';
   failure_class?:
     'unavailable' | 'missing' | 'download' | 'invalid' | 'storage';
   route?: string;

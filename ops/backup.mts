@@ -104,7 +104,7 @@ export async function backup(
     ).rows[0];
     const schema = (await p.query('SELECT version FROM gf.schema_contract'))
       .rows[0].version;
-    if (![4, 5, 6, 7, 8].includes(schema))
+    if (![4, 5, 6, 7, 8, 9].includes(schema))
       throw Error('Unsupported backup schema');
     const state = (
       await p.query(
@@ -372,7 +372,7 @@ export async function verifyBackup(c: Config, root: string): Promise<Manifest> {
     !/^[a-f0-9]{64}$/.test(mac) ||
     !timingSafeEqual(Buffer.from(mac), Buffer.from(expected)) ||
     payload.version !== 1 ||
-    ![4, 5, 6, 7, 8].includes(payload.schema) ||
+    ![4, 5, 6, 7, 8, 9].includes(payload.schema) ||
     !Array.isArray(payload.files) ||
     !Array.isArray(payload.images)
   )

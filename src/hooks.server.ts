@@ -64,9 +64,14 @@ export const handle: Handle = async ({ event, resolve }) => {
             redirect(303, '/password');
           }
           if (
-            ['/api/standalone/diagnostics', '/api/standalone/users'].includes(
-              path,
-            ) &&
+            [
+              '/api/standalone/diagnostics',
+              '/api/standalone/users',
+              '/api/standalone/smtp',
+              '/api/standalone/smtp-verify',
+              '/api/standalone/smtp-test',
+              '/api/standalone/mail-control',
+            ].includes(path) &&
             actor.role !== 'admin'
           )
             error(403, 'Administrator erforderlich.');
@@ -115,6 +120,12 @@ export const handle: Handle = async ({ event, resolve }) => {
             '/api/standalone/command',
             '/api/standalone/account',
             '/api/standalone/users',
+            '/api/standalone/smtp',
+            '/api/standalone/smtp-verify',
+            '/api/standalone/smtp-test',
+            '/api/standalone/mail-control',
+            '/api/standalone/mail-profile',
+            '/api/standalone/mail-confirm',
           ].includes(event.url.pathname) &&
           restorePending()
         )

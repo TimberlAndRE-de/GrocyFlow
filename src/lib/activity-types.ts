@@ -1,4 +1,11 @@
 export const activityActions: Record<string, string> = {
+  'security.smtp.key.rotate': 'SMTP-Schlüssel gewechselt (Operator)',
+  'admin.smtp.save': 'SMTP-Konfiguration gespeichert',
+  'admin.smtp.verify': 'SMTP-Verbindung überprüft',
+  'admin.smtp.test': 'Eigene SMTP-Testmail angefordert',
+  'admin.smtp.enable': 'Regulären Mailversand freigegeben',
+  'admin.smtp.pause': 'Regulären Mailversand pausiert',
+  'admin.smtp.reactivate': 'Mailversand nach Restore reaktiviert',
   'system.planning': 'Automatischen Einkaufsbedarf abgeglichen',
   'security.password.change': 'Eigenes Passwort geändert',
   'security.session.revoke': 'Eigene Sitzung widerrufen',

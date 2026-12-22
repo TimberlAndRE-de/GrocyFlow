@@ -1,9 +1,10 @@
 import { lockActor, currentActor } from './auth-context.ts';
+import { Mail } from './mail.ts';
 import { Identity } from './identity.ts';
 import * as env from '$app/env/private';
 import { untilNextDay } from '../household-day.ts';
 import { summarizeBatches } from './stock-availability.ts';
-import { existsSync } from 'node:fs';
+import { existsSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { Database } from './database/database.ts';
 import { InventoryEngine } from './inventory/engine.ts';
@@ -54,10 +55,63 @@ function create() {
     throw new Error('Standalone-Konfiguration fehlt');
   const maximum = env.GF_POOL_MAX === undefined ? 4 : Number(env.GF_POOL_MAX);
   const database = new Database(env.GF_DATABASE_URL, maximum, {
-    schemaVersion: 8,
+    schemaVersion: 9,
     timezone: authConfig().timezone,
   });
   const experience = new Experience(database, authConfig().timezone);
+  const mailDatabase = new Database(env.GF_DATABASE_URL, 1, {
+    schemaVersion: 9,
+    timezone: authConfig().timezone,
+  });
+  let mailCa: string | undefined;
+  if (env.GF_MAIL_CA_FILE) {
+    try {
+      const caFile = statSync(env.GF_MAIL_CA_FILE);
+      if (!caFile.isFile() || caFile.size > 262144)
+        throw Error('invalid_mail_ca');
+      mailCa = readFileSync(env.GF_MAIL_CA_FILE, 'utf8');
+    } catch {
+      mailCa = 'Invalid private CA configuration';
+    }
+  }
+  const mail = new Mail(mailDatabase, {
+    appOrigin: process.env.ORIGIN,
+    keyPath: env.GF_MAIL_KEY_FILE,
+    ca: mailCa,
+    blocked: () => shuttingDown || restorePending(),
+    onFailure: () =>
+      log('warn', 'catalog.optional', {
+        stage: 'mail',
+        failure_class: 'storage',
+      }),
+  });
+  let mailTimer: ReturnType<typeof setTimeout>;
+  const scheduleMail = () => {
+    if (shuttingDown) return;
+    mailTimer = setTimeout(() => {
+      void mail
+        .tick(false)
+        .catch(() => {
+          log('warn', 'catalog.optional', {
+            stage: 'mail',
+            failure_class: 'storage',
+          });
+        })
+        .finally(scheduleMail);
+    }, 30000);
+    mailTimer.unref();
+  };
+  scheduleMail();
+  const stopMail = () => {
+    clearTimeout(mailTimer);
+    mail.stop();
+  };
+  process.once('SIGTERM', stopMail);
+  process.once('SIGINT', stopMail);
+  process.once('sveltekit:shutdown', () => {
+    stopMail();
+    void mail.shutdown().finally(() => mailDatabase.close());
+  });
   const catalog = new Catalog(
     database,
     new ImageStore(env.GF_IMAGE_DIR, (input, init) =>
@@ -108,7 +162,7 @@ function create() {
   schedule(true);
   process.once('SIGTERM', () => clearTimeout(timer));
   process.once('SIGINT', () => clearTimeout(timer));
-  return { database, catalog, stock, shopping, experience };
+  return { database, catalog, stock, shopping, experience, mail };
 }
 export function standalone() {
   return (services ??= create());

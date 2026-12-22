@@ -83,6 +83,10 @@ export const GET: RequestHandler = async ({ params, url }) => {
     )
       await s.experience.ensurePlanningDay();
     switch (params.action) {
+      case 'smtp':
+        return json(await s.mail.admin());
+      case 'mail-profile':
+        return json(await s.mail.profile());
       case 'history':
         return json(await new Activity(s.database).list(url.searchParams));
       case 'account':
@@ -151,6 +155,18 @@ export const POST: RequestHandler = async ({ request, params }) => {
   try {
     const s = standalone();
     switch (params.action) {
+      case 'smtp':
+        return json(await s.mail.saveConfig(input));
+      case 'smtp-verify':
+        return json(await s.mail.verify());
+      case 'smtp-test':
+        return json(await s.mail.test(input));
+      case 'mail-control':
+        return json(await s.mail.control(input));
+      case 'mail-profile':
+        return json(await s.mail.saveProfile(input));
+      case 'mail-confirm':
+        return json(await s.mail.confirmProfile(input));
       case 'account':
         return json(await new Users(s.database).execute(input));
       case 'users':

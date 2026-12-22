@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { mkdir, readFile } from 'node:fs/promises';
+import { mkdir, readFile, rename } from 'node:fs/promises';
 import { join } from 'node:path';
 import { randomUUID } from 'node:crypto';
 import {
@@ -19,6 +19,16 @@ import { Experience } from '../../src/lib/server/experience.ts';
 import { Activity } from '../../src/lib/server/activity.ts';
 import { Identity, provisionAdmin } from '../../src/lib/server/identity.ts';
 import { withActor } from '../../src/lib/server/auth-context.ts';
+import { Mail } from '../../src/lib/server/mail.ts';
+import {
+  provisionMailKey,
+  inspectMailKey,
+  rotateMailKey,
+} from '../../ops/mail-key.mts';
+import {
+  readMailKey,
+  decryptMailPassword,
+} from '../../src/lib/server/mail-key.ts';
 import sharp from 'sharp';
 import { ImageStore } from '../../src/lib/server/catalog/images.ts';
 if (process.env.GF_PG_DISPOSABLE !== '1' || !process.env.GF_TEST_ADMIN_PASSWORD)
@@ -393,6 +403,274 @@ assert.deepEqual(
   journalData,
 );
 await db.close();
+// Functional schema 9: independent key, durable mail state and core ACK are
+// exercised through the real Linux dump/verify/fresh-restore path.
+await migrate(url(c, 'migration'), 9);
+db = new Database(url(c, 'runtime'), 4, { schemaVersion: 9 });
+const keyPath = join(root, 'secrets', 'smtp-key.json'),
+  offlineKey = join(root, 'secrets', 'offline-smtp-key.json');
+await provisionMailKey(keyPath);
+const mailOwner = await client(c, 'migration');
+await mailOwner.query('SET ROLE gf_migration');
+// A dedicated synthetic identity avoids consuming the preserved M1 test
+// identity's per-name login budget. Production rate limits are unchanged.
+await withActor(actor8, () =>
+  new Users(db).execute(
+    {
+      action: 'create',
+      username: 'mail.recovery',
+      displayName: 'Synthetic Mail Recovery',
+      email: 'recovery@example.invalid',
+      role: 'admin',
+      password: 'Synthetic initial password',
+    },
+    true,
+  ),
+);
+await mailOwner.query(
+  "UPDATE gf.users SET must_change_password=false,temporary_expires_at=NULL WHERE username='mail.recovery'",
+);
+const mailLogin = await new Identity(db).login(
+  'mail.recovery',
+  'Synthetic initial password',
+  '127.0.0.9',
+  true,
+);
+assert.equal(mailLogin.status, 200);
+const mailActor = (await new Identity(db).session(mailLogin.token))!;
+let mail = new Mail(db, { keyPath });
+const personal = await withActor(mailActor, () => mail.profile());
+await withActor(mailActor, () =>
+  mail.saveProfile({
+    revision: personal.revision,
+    enabled: true,
+    events: { stockChanged: true },
+    frequency: 'daily',
+    time: '08:00',
+    timezone: 'Europe/Berlin',
+    weekday: 1,
+  }),
+);
+const consent = await withActor(mailActor, () => mail.profile());
+await withActor(mailActor, () =>
+  mail.confirmProfile({
+    revision: consent.revision,
+    address: consent.address,
+    confirm: true,
+  }),
+);
+const confirmedConsent = await withActor(mailActor, () => mail.profile());
+await withActor(mailActor, () =>
+  mail.saveConfig({
+    version: '1',
+    host: 'localhost',
+    port: 587,
+    tls_mode: 'starttls',
+    relay: false,
+    username: 'synthetic',
+    password: 'Synthetic private SMTP password',
+    clearPassword: false,
+    sender_name: 'Recovery fixture',
+    sender_address: 'sender@example.invalid',
+  }),
+);
+// Synthetically represent previously verified/enabled configuration. No SMTP
+// connection is made by this recovery test.
+await mailOwner.query(
+  'UPDATE gf.smtp_config SET enabled=true,verified_version=version',
+);
+await mailOwner.query(
+  "UPDATE gf.mail_control SET paused=false,reason='active'",
+);
+const states9 = ['pending', 'retry_wait', 'dispatching', 'accepted', 'unknown'];
+const sources9: string[] = [];
+const epoch9 = (
+  await db.read('SELECT epoch::text FROM gf.command_epoch WHERE active')
+)[0].epoch;
+for (let index = 0; index < states9.length; index++) {
+  const commandId = randomUUID();
+  await withActor(mailActor, () =>
+    new InventoryEngine(db).execute({
+      protocol: 1,
+      commandId,
+      epoch: epoch9,
+      action: 'inventory.purchase',
+      payload: {
+        barcode: '0000000000017',
+        barcodeVersion: '1',
+        due: { date: null, kind: 'unknown' },
+      },
+    }),
+  );
+  const source = (
+    await db.read(
+      "SELECT id::text FROM gf.notification_events WHERE source_kind='command' AND source_key LIKE $1",
+      [commandId + ':%'],
+    )
+  )[0];
+  sources9.push(source.id);
+}
+// First daily schedule is future-only, so projection/schedule creates no mail.
+await mail.tick();
+assert.equal(
+  (await db.read('SELECT count(*)::text AS n FROM gf.mail_outbox'))[0].n,
+  '0',
+);
+for (const [index, state] of states9.entries()) {
+  const job = (
+    await mailOwner.query(
+      "INSERT INTO gf.mail_outbox(user_id,job_kind,logical_slot,recipient,preference_revision,config_version,message_id,state,subject,body) VALUES($1,'digest',$2,'recovery@example.invalid',$3,2,$4,$2,'Synthetic recovery','Synthetic private digest') RETURNING id",
+      [mailActor.userId, state, confirmedConsent.revision, randomUUID()],
+    )
+  ).rows[0];
+  await mailOwner.query(
+    'INSERT INTO gf.mail_outbox_items(outbox_id,event_id) VALUES($1,$2)',
+    [job.id, sources9[index]],
+  );
+  await mailOwner.query(
+    "INSERT INTO gf.notification_delivery_state(user_id,event_id,channel,consent_revision,logical_slot,outbox_id,uncertain) VALUES($1,$2,'email',$3,$4,$5,$6)",
+    [
+      mailActor.userId,
+      sources9[index],
+      confirmedConsent.revision,
+      state,
+      job.id,
+      state === 'unknown',
+    ],
+  );
+  await mailOwner.query(
+    "INSERT INTO gf.mail_windows(user_id,job_kind,logical_slot) VALUES($1,'digest',$2)",
+    [mailActor.userId, state],
+  );
+}
+const amount9 = (await db.read('SELECT amount FROM gf.stock_totals'))[0].amount;
+const mailTables9 = `SELECT (SELECT jsonb_agg(jsonb_build_object('id',id::text,'source',source_key,'facts',facts) ORDER BY id) FROM gf.notification_events WHERE source_kind='command') AS facts,(SELECT jsonb_agg(to_jsonb(d) ORDER BY user_id,event_id,channel) FROM gf.notification_delivery_state d) AS delivery,(SELECT jsonb_agg(to_jsonb(i) ORDER BY outbox_id,event_id) FROM gf.mail_outbox_items i) AS items,(SELECT jsonb_agg(to_jsonb(w) ORDER BY user_id,job_kind,logical_slot) FROM gf.mail_windows w) AS windows`;
+const preserved9 = await db.read(mailTables9);
+assert.equal(preserved9[0].facts.length, 5);
+assert.equal(preserved9[0].items.length, 5);
+assert.equal(
+  (await db.read('SELECT count(*)::text AS n FROM gf.mail_schedule'))[0].n,
+  '1',
+);
+const cipher9 = (await db.read('SELECT password_cipher FROM gf.smtp_config'))[0]
+  .password_cipher;
+assert.equal(
+  decryptMailPassword(cipher9, await readMailKey(keyPath)),
+  'Synthetic private SMTP password',
+);
+await mailOwner.end();
+const saved9 = await backup(c, join(root, 'backups'), images8),
+  manifest9 = await verifyBackup(c, saved9);
+assert.equal(manifest9.schema, 9);
+await rename(keyPath, offlineKey);
+await db.close();
+await emptyTarget();
+const images9 = join(root, 'restored-nine');
+await restore(c, saved9, images9);
+const core9 = await validateCurrent(c, images9);
+assert.equal(core9.verified, true);
+assert.ok(core9.mailWarning);
+assert.equal(core9.mail?.requiresReactivation, true);
+const ack9 = await acknowledge(c, images9, manifest9.id);
+assert.equal(ack9?.coreAccepted, true);
+assert.ok(ack9?.mailWarning);
+db = new Database(url(c, 'runtime'), 4, { schemaVersion: 9 });
+assert.ok(await db.ready());
+assert.equal(await new Identity(db).session(login8.token), null);
+const login9 = await new Identity(db).login(
+  'mail.recovery',
+  'Synthetic initial password',
+  '127.0.0.9',
+  true,
+);
+assert.equal(login9.status, 200);
+const actor9 = (await new Identity(db).session(login9.token))!;
+mail = new Mail(db, { keyPath });
+assert.equal((await withActor(actor9, () => mail.admin())).keyReady, false);
+assert.equal((await withActor(actor9, () => mail.profile())).confirmed, false);
+assert.equal(
+  (await withActor(actor9, () => mail.admin())).config.enabled,
+  false,
+);
+await mail.tick();
+assert.deepEqual(
+  (await db.read('SELECT state FROM gf.mail_outbox ORDER BY state')).map(
+    (x) => x.state,
+  ),
+  ['accepted', 'quarantined', 'quarantined', 'quarantined', 'unknown'],
+);
+assert.equal(
+  (await db.read('SELECT amount FROM gf.stock_totals'))[0].amount,
+  amount9,
+);
+assert.deepEqual(await db.read(mailTables9), preserved9);
+assert.equal(
+  (await db.read('SELECT count(*)::text AS n FROM gf.mail_schedule'))[0].n,
+  '0',
+);
+assert.deepEqual(
+  (await db.read('SELECT password_cipher FROM gf.smtp_config'))[0]
+    .password_cipher,
+  cipher9,
+);
+const wrongKey = join(root, 'secrets', 'wrong-smtp-key.json');
+await provisionMailKey(wrongKey);
+const wrongMail = new Mail(db, { keyPath: wrongKey });
+assert.equal(
+  (await withActor(actor9, () => wrongMail.admin())).keyReady,
+  false,
+);
+await assert.rejects(
+  withActor(actor9, () =>
+    wrongMail.control({ action: 'reactivate', version: '2' }),
+  ),
+);
+await rename(offlineKey, keyPath);
+await withActor(actor9, () =>
+  mail.control({ action: 'reactivate', version: '2' }),
+);
+assert.equal((await withActor(actor9, () => mail.profile())).confirmed, false);
+await mail.tick();
+assert.equal(
+  (await db.read('SELECT count(*)::text AS n FROM gf.mail_outbox'))[0].n,
+  '5',
+);
+const currentConsent = await withActor(actor9, () => mail.profile());
+await withActor(actor9, () =>
+  mail.confirmProfile({
+    revision: currentConsent.revision,
+    address: currentConsent.address,
+    confirm: true,
+  }),
+);
+await mail.tick();
+assert.equal(
+  (await db.read('SELECT count(*)::text AS n FROM gf.mail_outbox'))[0].n,
+  '5',
+);
+await inspectMailKey(c, keyPath);
+await withActor(actor9, () => mail.control({ action: 'enable', version: '2' }));
+await mail.tick();
+assert.equal(
+  (await db.read('SELECT count(*)::text AS n FROM gf.mail_outbox'))[0].n,
+  '5',
+);
+await rotateMailKey(c, keyPath, wrongKey);
+await assert.rejects(inspectMailKey(c, keyPath));
+await inspectMailKey(c, wrongKey);
+const rotated = (
+  await db.read('SELECT password_cipher,enabled FROM gf.smtp_config')
+)[0];
+assert.equal(rotated.enabled, false);
+assert.equal(
+  decryptMailPassword(rotated.password_cipher, await readMailKey(wrongKey)),
+  'Synthetic private SMTP password',
+);
+assert.ok(await db.ready());
+await db.close();
+console.log(
+  'PASS: schema-9 encrypted SMTP/outbox fresh restore; missing/wrong keys leave core ACK usable; old jobs quarantined; no accepted/unknown replay; new recipient confirmation and explicit reactivation; independent key rotation. No SMTP network.',
+);
 await emptyTarget();
 const oldImages = join(root, 'old-images');
 await restore(c, old, oldImages);
