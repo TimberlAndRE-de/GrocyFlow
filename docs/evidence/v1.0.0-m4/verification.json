@@ -1,0 +1,35 @@
+{
+  "runtimeCommit": "11afe3e84659d09987142f6895df8d768b68ffe1",
+  "branch": "feat/v1.0.0-m4-notifications",
+  "localOnly": true,
+  "ownerAcceptance": "pending",
+  "schema": 9,
+  "historicalMigrationFilesUnchanged": 16,
+  "tests": {
+    "unit": 554,
+    "unitFiles": 38,
+    "mailPg18Tls": 33,
+    "postgres": 131,
+    "http": 7,
+    "standaloneBrowser": 98,
+    "rc3Browser": 48,
+    "identity": 14,
+    "users": 19,
+    "activity": 23,
+    "container": 21,
+    "recoverySchemas": [5, 6, 7, 8, 9],
+    "p95ComparisonsPassed": 8
+  },
+  "timberhome": "unchanged v0.6.0",
+  "openGates": [
+    "M4 Owner acceptance",
+    "real SMTP provider/Gmail delivery",
+    "physical smartphone and target NAS",
+    "remote CI/CodeQL/Trivy",
+    "M5/M6",
+    "final release and publication/deployment authorizations"
+  ],
+  "localLinksChecked": 52,
+  "screenshots": 20,
+  "developmentTranscripts": 73
+}

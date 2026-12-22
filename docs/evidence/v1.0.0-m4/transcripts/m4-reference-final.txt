@@ -1,0 +1,184 @@
+vite v8.4.2 building ssr environment for rc3-reference...
+transforming...
+✓ 5571 modules transformed.
+rendering chunks...
+computing gzip size...
+.svelte-kit/output/server/.vite/manifest.json                                       11.94 kB │ gzip:   1.53 kB
+.svelte-kit/output/server/_app/immutable/assets/_page.CqhPJsJx.css                   5.45 kB │ gzip:   1.49 kB
+.svelte-kit/output/server/_app/immutable/assets/_layout.BboRQaIZ.css                27.45 kB │ gzip:   6.44 kB
+.svelte-kit/output/server/chunks/domain.js                                           0.04 kB │ gzip:   0.06 kB
+.svelte-kit/output/server/chunks/logging2.js                                         0.04 kB │ gzip:   0.06 kB
+.svelte-kit/output/server/chunks/shopping2.js                                        0.04 kB │ gzip:   0.06 kB
+.svelte-kit/output/server/handler.js                                                 0.05 kB │ gzip:   0.07 kB
+.svelte-kit/output/server/chunks/v03.js                                              0.06 kB │ gzip:   0.07 kB
+.svelte-kit/output/server/chunks/workflows.js                                        0.06 kB │ gzip:   0.08 kB
+.svelte-kit/output/server/adapter-env.js                                             0.06 kB │ gzip:   0.08 kB
+.svelte-kit/output/server/env.js                                                     0.13 kB │ gzip:   0.12 kB
+.svelte-kit/output/server/entries/pages/_page.server.ts.js                           0.18 kB │ gzip:   0.16 kB │ map:   1.42 kB
+.svelte-kit/output/server/chunks/server.js                                           0.21 kB │ gzip:   0.14 kB │ map:   0.56 kB
+.svelte-kit/output/server/entries/endpoints/api/pictures/_id_/_server.ts.js          0.22 kB │ gzip:   0.19 kB │ map:   0.49 kB
+.svelte-kit/output/server/entries/endpoints/api/_action_/_server.ts.js               0.31 kB │ gzip:   0.20 kB │ map:   0.75 kB
+.svelte-kit/output/server/chunks/index-server.js                                     0.35 kB │ gzip:   0.21 kB │ map:   1.69 kB
+.svelte-kit/output/server/entries/pages/_layout.server.ts.js                         0.40 kB │ gzip:   0.22 kB │ map:   0.80 kB
+.svelte-kit/output/server/chunks/rolldown-runtime.js                                 0.41 kB │ gzip:   0.28 kB
+.svelte-kit/output/server/entries/endpoints/logout/_server.ts.js                     0.50 kB │ gzip:   0.31 kB │ map:   1.02 kB
+.svelte-kit/output/server/chunks/navigation.js                                       0.60 kB │ gzip:   0.28 kB │ map:   1.19 kB
+.svelte-kit/output/server/entries/pages/_layout.svelte.js                            0.67 kB │ gzip:   0.39 kB │ map:   3.19 kB
+.svelte-kit/output/server/chunks/household-day.js                                    0.71 kB │ gzip:   0.42 kB │ map:   1.38 kB
+.svelte-kit/output/server/entries/endpoints/healthz/_server.ts.js                    0.76 kB │ gzip:   0.44 kB │ map:   1.39 kB
+.svelte-kit/output/server/chunks/picture.js                                          0.77 kB │ gzip:   0.45 kB │ map:   1.40 kB
+.svelte-kit/output/server/entries/pages/password/_page.server.ts.js                  0.93 kB │ gzip:   0.55 kB │ map:   1.76 kB
+.svelte-kit/output/server/entries/endpoints/api/images/_hash_/_server.ts.js          0.96 kB │ gzip:   0.60 kB │ map:   1.71 kB
+.svelte-kit/output/server/entries/fallbacks/error.svelte.js                          1.02 kB │ gzip:   0.42 kB │ map:   2.58 kB
+.svelte-kit/output/server/chunks/config2.js                                          1.25 kB │ gzip:   0.66 kB │ map:   2.03 kB
+.svelte-kit/output/server/chunks/page.js                                             1.30 kB │ gzip:   0.60 kB │ map:   2.18 kB
+.svelte-kit/output/server/entries/pages/password/_page.svelte.js                     1.53 kB │ gzip:   0.72 kB │ map:   2.04 kB
+.svelte-kit/output/server/chunks/backup-window.js                                    1.58 kB │ gzip:   0.76 kB │ map:   2.31 kB
+.svelte-kit/output/server/chunks/auth.js                                             1.94 kB │ gzip:   0.88 kB │ map:   3.74 kB
+.svelte-kit/output/server/adapter-node-env.js                                        2.09 kB │ gzip:   0.93 kB │ map:   3.54 kB
+.svelte-kit/output/server/chunks/domain2.js                                          2.22 kB │ gzip:   0.99 kB │ map:   4.45 kB
+.svelte-kit/output/server/index.js                                                   2.28 kB │ gzip:   0.90 kB │ map:   3.32 kB
+.svelte-kit/output/server/entries/pages/login/_page.server.ts.js                     2.39 kB │ gzip:   1.04 kB │ map:   4.45 kB
+.svelte-kit/output/server/entries/pages/login/_page.svelte.js                        2.45 kB │ gzip:   1.21 kB │ map:   4.26 kB
+.svelte-kit/output/server/adapter-index.js                                           3.04 kB │ gzip:   1.15 kB │ map:   5.72 kB
+.svelte-kit/output/server/chunks/stock-view.js                                       3.17 kB │ gzip:   1.23 kB │ map:   7.43 kB
+.svelte-kit/output/server/entries/hooks.server.js                                    3.27 kB │ gzip:   1.34 kB │ map:   8.48 kB
+.svelte-kit/output/server/chunks/config.js                                           3.37 kB │ gzip:   0.79 kB │ map:   6.17 kB
+.svelte-kit/output/server/chunks/v032.js                                             7.14 kB │ gzip:   2.53 kB │ map:  14.28 kB
+.svelte-kit/output/server/chunks/button.js                                           8.90 kB │ gzip:   3.02 kB │ map:  15.69 kB
+.svelte-kit/output/server/chunks/workflows2.js                                       9.85 kB │ gzip:   3.57 kB │ map:  20.56 kB
+.svelte-kit/output/server/chunks/grocy.js                                           11.57 kB │ gzip:   4.10 kB │ map:  25.41 kB
+.svelte-kit/output/server/chunks/logging.js                                         13.39 kB │ gzip:   4.03 kB │ map:  22.41 kB
+.svelte-kit/output/server/adapter-node-handler.js                                   14.55 kB │ gzip:   5.33 kB │ map:  26.38 kB
+.svelte-kit/output/server/entries/endpoints/api/standalone/_action_/_server.ts.js   19.69 kB │ gzip:   6.35 kB │ map:  37.61 kB
+.svelte-kit/output/server/chunks/functions.js                                       20.87 kB │ gzip:   4.04 kB │ map:  35.01 kB
+.svelte-kit/output/server/chunks/uneval.js                                          22.20 kB │ gzip:   6.65 kB │ map:  45.20 kB
+.svelte-kit/output/server/chunks/api.js                                             23.09 kB │ gzip:   6.56 kB │ map:  45.39 kB
+.svelte-kit/output/server/chunks/shopping.js                                        34.86 kB │ gzip:   9.27 kB │ map:  70.55 kB
+.svelte-kit/output/server/remote-entry.js                                           54.86 kB │ gzip:  11.99 kB │ map:  91.52 kB
+.svelte-kit/output/server/chunks/internal.js                                       112.62 kB │ gzip:  30.91 kB │ map: 251.57 kB
+.svelte-kit/output/server/chunks/instance.js                                       126.02 kB │ gzip:  34.38 kB │ map: 254.73 kB
+.svelte-kit/output/server/entries/pages/_page.svelte.js                            152.74 kB │ gzip:  37.61 kB │ map: 405.41 kB
+.svelte-kit/output/server/chunks/server2.js                                        168.51 kB │ gzip:  45.93 kB │ map: 488.27 kB
+.svelte-kit/output/server/chunks/standalone.js                                     609.04 kB │ gzip: 137.10 kB │ map: 435.54 kB
+
+✓ built in 12.44s
+Analysing routes
+Building app
+vite v8.4.2 building client environment for rc3-reference...
+transforming...
+✓ 5707 modules transformed.
+rendering chunks...
+computing gzip size...
+.svelte-kit/output/client/_app/version.json                           0.02 kB │ gzip:   0.04 kB
+.svelte-kit/output/client/.vite/manifest.json                         4.60 kB │ gzip:   0.75 kB
+.svelte-kit/output/client/_app/immutable/assets/2.CqhPJsJx.css        5.45 kB │ gzip:   1.49 kB
+.svelte-kit/output/client/_app/immutable/assets/0.BboRQaIZ.css       27.45 kB │ gzip:   6.44 kB
+.svelte-kit/output/client/_app/immutable/chunks/DaJpwXHF.js           0.05 kB │ gzip:   0.06 kB
+.svelte-kit/output/client/_app/immutable/entry/payload.DSmR2FwN.js    0.06 kB │ gzip:   0.07 kB
+.svelte-kit/output/client/_app/immutable/nodes/1.OpYhJxCH.js          0.32 kB │ gzip:   0.24 kB
+.svelte-kit/output/client/_app/immutable/entry/start.CzOOLn7h.js      0.54 kB │ gzip:   0.32 kB
+.svelte-kit/output/client/_app/immutable/chunks/Beqi9dRN.js           1.32 kB │ gzip:   0.65 kB
+.svelte-kit/output/client/_app/immutable/nodes/0.DgydRIxI.js          1.35 kB │ gzip:   0.69 kB
+.svelte-kit/output/client/_app/immutable/entry/app.CRby41Kf.js        1.45 kB │ gzip:   0.66 kB
+.svelte-kit/output/client/_app/immutable/nodes/4.DBTm4wDb.js          1.47 kB │ gzip:   0.74 kB
+.svelte-kit/output/client/_app/immutable/chunks/DUTjbZNf.js           1.73 kB │ gzip:   0.88 kB
+.svelte-kit/output/client/_app/immutable/nodes/3.DgIhs82H.js          1.92 kB │ gzip:   1.18 kB
+.svelte-kit/output/client/_app/immutable/chunks/BSYgf4__.js           4.49 kB │ gzip:   2.01 kB
+.svelte-kit/output/client/_app/immutable/chunks/LrHA-K9m.js          40.87 kB │ gzip:  15.21 kB
+.svelte-kit/output/client/_app/immutable/chunks/8WwxP-ok.js          61.38 kB │ gzip:  23.73 kB
+.svelte-kit/output/client/_app/immutable/chunks/BhbxvKE8.js          73.84 kB │ gzip:  23.69 kB
+.svelte-kit/output/client/_app/immutable/nodes/2.CWMS4af_.js        101.47 kB │ gzip:  32.58 kB
+.svelte-kit/output/client/_app/immutable/chunks/DaXEcoUk.js         435.32 kB │ gzip: 114.93 kB
+
+✓ built in 12.62s
+[PLUGIN_TIMINGS] JavaScript callbacks ran for 12.3s of the 12.6s build (98%).
+
+  total  %build  calls    avg    max  callback
+   6.1s     48%   2432  2.5ms  145ms  plugin vite-plugin-svelte:compile · transform
+   1.3s     11%      4  334ms   1.3s  plugin @tailwindcss/vite:generate:build · transform
+   1.0s      8%    101  9.9ms   73ms  plugin vite-plugin-svelte:compile-module · transform
+      -       -  23304      -      -  plugin vite-plugin-sveltekit-guard · resolveId
+
+A "-" means calls of that hook overlapped, so their times include other work.
+To see how much CPU time that hook uses, run the build with `node --cpu-prof`.
+
+Learn more at https://rolldown.rs/reference/InputOptions.checks#bundlertimings
+
+Building service worker
+vite v8.4.2 building serviceWorker environment for rc3-reference...
+transforming...
+✓ 6 modules transformed.
+rendering chunks...
+computing gzip size...
+.svelte-kit/output/client/.vite/service-worker-manifest.json  0.15 kB │ gzip: 0.10 kB
+.svelte-kit/output/client/service-worker.js                   0.87 kB │ gzip: 0.47 kB
+
+✓ built in 177ms
+
+Run npm run preview to preview your production build locally.
+
+> Using @sveltejs/adapter-node
+Copying assets
+Compressing and hashing assets
+✔ done
+Listening on http://127.0.0.1:4173
+
+Running 48 tests using 1 worker
+
+(node:17676) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ok  1 [desktop] › tests\e2e\app.spec.ts:13:1 › Zugangsschutz, sichere Cookies und Logout (1.2s)
+  ok  2 [desktop] › tests\e2e\app.spec.ts:47:1 › einmalige Vorgänge blockieren doppelte Buchungen und fehlende Origins (862ms)
+  ok  3 [desktop] › tests\e2e\app.spec.ts:87:1 › PWA speichert keine privaten Daten und zeigt offline eine Hinweisseite (1.0s)
+  ok  4 [desktop] › tests\e2e\app.spec.ts:135:1 › Bestand, Suche, Chargen und Farbschema auf schmalen Bildschirmen (763ms)
+  ok  5 [desktop] › tests\e2e\app.spec.ts:190:1 › manueller Scan, Einlagerung in Stock-Einheiten, direkter Verbrauch (2.0s)
+  ok  6 [desktop] › tests\e2e\app.spec.ts:220:1 › unbekannter Barcode öffnet manuelle Produktanlage (1.1s)
+  ok  7 [desktop] › tests\e2e\app.spec.ts:231:1 › sort persistence, accessible tabs, due batches and retained search (1.6s)
+  ok  8 [desktop] › tests\e2e\app.spec.ts:281:1 › touch intent ignores vertical scroll, edges, scanner and dialogs (1.4s)
+  ok  9 [desktop] › tests\e2e\app.spec.ts:346:1 › household midnight regroups existing batches without a background job (757ms)
+  ok 10 [desktop] › tests\e2e\rc2.spec.ts:33:1 › stock menu creates/assigns inline and adds demand without stock booking (1.9s)
+  ok 11 [desktop] › tests\e2e\rc2.spec.ts:90:1 › targeted physical batch minus defaults only an unambiguous package and consumes chosen amount (1.2s)
+  ok 12 [desktop] › tests\e2e\rc2.spec.ts:127:1 › known zero-stock count product books without content or confirmation prompts (1.8s)
+  ok 13 [desktop] › tests\e2e\rc2.spec.ts:158:1 › inline purchase creates type on booking and preserves dialog input on rejection (1.4s)
+  ok 14 [desktop] › tests\e2e\rc3-failure.spec.ts:2:1 › failed shopping reconciliation disables further checkboxes (1.1s)
+  ok 15 [desktop] › tests\e2e\rc3-failure.spec.ts:42:1 › rejected manual entry keeps the dialog and user input (1.1s)
+  ok 16 [desktop] › tests\e2e\rc3-failure.spec.ts:76:1 › confirmed stock booking with failed refresh stays blocked and never rebooks (946ms)
+  ok 17 [desktop] › tests\e2e\rc3-stock-refresh.spec.ts:2:1 › stock mutations refresh both views once and retain loaded product images (2.1s)
+{"rc3_checkbox_visible_ms":6,"project":"desktop"}
+  ok 18 [desktop] › tests\e2e\rc3.spec.ts:34:1 › optimistic checks stay responsive, coalesce rapid intent and preserve stock/images (1.5s)
+  ok 19 [desktop] › tests\e2e\rc3.spec.ts:114:1 › failed optimistic check rolls back and reconciles without another booking (1.8s)
+  ok 20 [desktop] › tests\e2e\rc3.spec.ts:140:1 › populated RC2 metadata migrates on first keyboard check and keeps legacy UF (893ms)
+  ok 21 [desktop] › tests\e2e\rc3.spec.ts:215:1 › first automatic-row check transfers keyboard focus and latest rapid intent to native ID (1.2s)
+  ok 22 [desktop] › tests\e2e\v03.spec.ts:12:1 › manual demand, free text and finishing shopping never book stock (2.2s)
+  ok 23 [desktop] › tests\e2e\v03.spec.ts:55:1 › three tabs, mobile layout, type minimums and screenshots (1.6s)
+  ok 24 [desktop] › tests\e2e\v03.spec.ts:106:1 › new native type retains its own minimum when saving and assigning (3.1s)
+(node:34976) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ok 25 [mobile] › tests\e2e\app.spec.ts:13:1 › Zugangsschutz, sichere Cookies und Logout (1.1s)
+  ok 26 [mobile] › tests\e2e\app.spec.ts:47:1 › einmalige Vorgänge blockieren doppelte Buchungen und fehlende Origins (591ms)
+  ok 27 [mobile] › tests\e2e\app.spec.ts:87:1 › PWA speichert keine privaten Daten und zeigt offline eine Hinweisseite (801ms)
+  ok 28 [mobile] › tests\e2e\app.spec.ts:135:1 › Bestand, Suche, Chargen und Farbschema auf schmalen Bildschirmen (1.3s)
+  ok 29 [mobile] › tests\e2e\app.spec.ts:190:1 › manueller Scan, Einlagerung in Stock-Einheiten, direkter Verbrauch (1.8s)
+  ok 30 [mobile] › tests\e2e\app.spec.ts:220:1 › unbekannter Barcode öffnet manuelle Produktanlage (1.0s)
+  ok 31 [mobile] › tests\e2e\app.spec.ts:231:1 › sort persistence, accessible tabs, due batches and retained search (2.0s)
+  ok 32 [mobile] › tests\e2e\app.spec.ts:281:1 › touch intent ignores vertical scroll, edges, scanner and dialogs (1.3s)
+  ok 33 [mobile] › tests\e2e\app.spec.ts:346:1 › household midnight regroups existing batches without a background job (819ms)
+  ok 34 [mobile] › tests\e2e\rc2.spec.ts:33:1 › stock menu creates/assigns inline and adds demand without stock booking (2.2s)
+  ok 35 [mobile] › tests\e2e\rc2.spec.ts:90:1 › targeted physical batch minus defaults only an unambiguous package and consumes chosen amount (1.4s)
+  ok 36 [mobile] › tests\e2e\rc2.spec.ts:127:1 › known zero-stock count product books without content or confirmation prompts (2.2s)
+  ok 37 [mobile] › tests\e2e\rc2.spec.ts:158:1 › inline purchase creates type on booking and preserves dialog input on rejection (1.5s)
+  ok 38 [mobile] › tests\e2e\rc3-failure.spec.ts:2:1 › failed shopping reconciliation disables further checkboxes (1.3s)
+  ok 39 [mobile] › tests\e2e\rc3-failure.spec.ts:42:1 › rejected manual entry keeps the dialog and user input (1.3s)
+  ok 40 [mobile] › tests\e2e\rc3-failure.spec.ts:76:1 › confirmed stock booking with failed refresh stays blocked and never rebooks (1.4s)
+  ok 41 [mobile] › tests\e2e\rc3-stock-refresh.spec.ts:2:1 › stock mutations refresh both views once and retain loaded product images (1.9s)
+{"rc3_checkbox_visible_ms":12.700000047683716,"project":"mobile"}
+  ok 42 [mobile] › tests\e2e\rc3.spec.ts:34:1 › optimistic checks stay responsive, coalesce rapid intent and preserve stock/images (2.5s)
+  ok 43 [mobile] › tests\e2e\rc3.spec.ts:114:1 › failed optimistic check rolls back and reconciles without another booking (2.2s)
+  ok 44 [mobile] › tests\e2e\rc3.spec.ts:140:1 › populated RC2 metadata migrates on first keyboard check and keeps legacy UF (780ms)
+  ok 45 [mobile] › tests\e2e\rc3.spec.ts:215:1 › first automatic-row check transfers keyboard focus and latest rapid intent to native ID (1.2s)
+  ok 46 [mobile] › tests\e2e\v03.spec.ts:12:1 › manual demand, free text and finishing shopping never book stock (2.5s)
+  ok 47 [mobile] › tests\e2e\v03.spec.ts:55:1 › three tabs, mobile layout, type minimums and screenshots (2.1s)
+  ok 48 [mobile] › tests\e2e\v03.spec.ts:106:1 › new native type retains its own minimum when saving and assigning (2.2s)
+
+  48 passed (1.3m)

@@ -1,0 +1,147 @@
+{
+  "source": "tests/standalone-browser/mail.spec.ts",
+  "runtimeCommit": "11afe3e84659d09987142f6895df8d768b68ffe1",
+  "synthetic": true,
+  "screenshots": [
+    {
+      "file": "v100-m4-personal-confirmed-desktop-dark.png",
+      "width": 1280,
+      "height": 720,
+      "bytes": 96919,
+      "sha256": "0d912c9938a6d20dc52cc32d233436bc917f92afef7620d9109e823ddb335ec4"
+    },
+    {
+      "file": "v100-m4-personal-confirmed-desktop-light.png",
+      "width": 1280,
+      "height": 720,
+      "bytes": 104193,
+      "sha256": "8616ddd30d0fe7fbf10ba9fb98deb43e12302bb32252c34c66163c6dcb4e6d23"
+    },
+    {
+      "file": "v100-m4-personal-confirmed-mobile-dark.png",
+      "width": 1170,
+      "height": 1992,
+      "bytes": 188321,
+      "sha256": "b99782b94bf9dd012e237dbd4fe6de4baef35b285d934e0383af5d7754eaf89a"
+    },
+    {
+      "file": "v100-m4-personal-confirmed-mobile-light.png",
+      "width": 1170,
+      "height": 1992,
+      "bytes": 205835,
+      "sha256": "0f8aae0184043287ae66c83a78387ab4421541aafa84f671483202fa0b3c4e43"
+    },
+    {
+      "file": "v100-m4-personal-target-desktop-dark.png",
+      "width": 1280,
+      "height": 720,
+      "bytes": 101161,
+      "sha256": "7961dd7ec36eb2c92556297c747b6a45cecd3e01b9397615eeb57fe79e8f214f"
+    },
+    {
+      "file": "v100-m4-personal-target-desktop-light.png",
+      "width": 1280,
+      "height": 720,
+      "bytes": 108349,
+      "sha256": "a123bd6345d55a999c0ce423a7a14e692ff8c213b23c7a80e34c283a7a049a5b"
+    },
+    {
+      "file": "v100-m4-personal-target-mobile-dark.png",
+      "width": 1170,
+      "height": 1992,
+      "bytes": 219198,
+      "sha256": "b91532d611869ad0402265b5a82614fe016c9b396e5f9aa82d3e6a5b2e7673ae"
+    },
+    {
+      "file": "v100-m4-personal-target-mobile-light.png",
+      "width": 1170,
+      "height": 1992,
+      "bytes": 240897,
+      "sha256": "68f34ada3774d545c4850da84f8ba2f839177af5ea6c05e08eacb6b63ea86a3a"
+    },
+    {
+      "file": "v100-m4-smtp-connection-desktop-dark.png",
+      "width": 1280,
+      "height": 720,
+      "bytes": 101917,
+      "sha256": "69c073a14c32c882d906ca54f1b3536ad77fca73a8db61172b42803d94ee65aa"
+    },
+    {
+      "file": "v100-m4-smtp-connection-desktop-light.png",
+      "width": 1280,
+      "height": 720,
+      "bytes": 109550,
+      "sha256": "7194b659b7f663b94f453162e170c9dd8c231efaefc99f10d4acc620f8d627ea"
+    },
+    {
+      "file": "v100-m4-smtp-connection-mobile-dark.png",
+      "width": 1170,
+      "height": 1992,
+      "bytes": 176992,
+      "sha256": "5375dfd440dc98222d01d8f2883736ee453386f234313e3dca104ea2001c3ff2"
+    },
+    {
+      "file": "v100-m4-smtp-connection-mobile-light.png",
+      "width": 1170,
+      "height": 1992,
+      "bytes": 195296,
+      "sha256": "678aa04fadac710033742993b4eea521a0b15aea14d43676db44e129fd54addf"
+    },
+    {
+      "file": "v100-m4-smtp-initial-desktop-dark.png",
+      "width": 1280,
+      "height": 720,
+      "bytes": 96791,
+      "sha256": "9157c6936926a2cae547753cfdbd47aac03a10e7571fe1793684ffbc8107f0ef"
+    },
+    {
+      "file": "v100-m4-smtp-initial-desktop-light.png",
+      "width": 1280,
+      "height": 720,
+      "bytes": 104540,
+      "sha256": "18dba59d93c3338cd3adec86c96521132ffe9e60f902163d49ce28b150225322"
+    },
+    {
+      "file": "v100-m4-smtp-initial-mobile-dark.png",
+      "width": 1170,
+      "height": 1992,
+      "bytes": 184749,
+      "sha256": "8f118cd59f1c9d62eff630a175beddd0236c3dad44fc27d2810860928e0270e9"
+    },
+    {
+      "file": "v100-m4-smtp-initial-mobile-light.png",
+      "width": 1170,
+      "height": 1992,
+      "bytes": 203783,
+      "sha256": "8d92f29a4450f08296509e4989b637ac11889cdc20c6150889c91e3e5aebebc9"
+    },
+    {
+      "file": "v100-m4-smtp-saved-desktop-dark.png",
+      "width": 1280,
+      "height": 720,
+      "bytes": 100145,
+      "sha256": "829e0e8bb91b782dd0060fab85deae188b38b6a30e36269ea9f63b72edf5c387"
+    },
+    {
+      "file": "v100-m4-smtp-saved-desktop-light.png",
+      "width": 1280,
+      "height": 720,
+      "bytes": 106922,
+      "sha256": "1c18162f8d171412e188eedf7f47f29834fe2d1037c8183a24a0418472b7a7e4"
+    },
+    {
+      "file": "v100-m4-smtp-saved-mobile-dark.png",
+      "width": 1170,
+      "height": 1992,
+      "bytes": 186462,
+      "sha256": "7411771683d35f297f3b4205d71e3ce0c315aaa105618e87bcf40ad727e682b4"
+    },
+    {
+      "file": "v100-m4-smtp-saved-mobile-light.png",
+      "width": 1170,
+      "height": 1992,
+      "bytes": 205069,
+      "sha256": "2eab6859a6973fab5d0b8e6231243f767a47a07dc83a54d25a4302469721f825"
+    }
+  ]
+}

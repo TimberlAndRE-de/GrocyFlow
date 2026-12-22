@@ -1,0 +1,247 @@
+{
+  "version": 1,
+  "baselineCommits": {
+    "v060": "220137573c20e4e7c0e6c12a3ecb6c0a700ba1b1",
+    "m3": "129b39f9e88768814c3ee45da16854d1771d0fad"
+  },
+  "storage": "disposable Docker named volume in host VM; not TIMBERHOME HDD/Btrfs",
+  "method": "Actual archived v0.6.0 and accepted M3 engines, same durable PG18 cluster, same per-product batch topology, explicit schema upgrades; 100 samples after 20 warmups per operation/phase, 250ms intent pacing outside measurements; worker separate pool max=1 at actual production cadence 30000ms",
+  "received": 1,
+  "results": {
+    "v060_actual_tag": {
+      "purchase": {
+        "samples": 100,
+        "warmups": 20,
+        "p50": 22.83350000000064,
+        "p95": 39.3266999999978,
+        "max": 78.72599999999875
+      },
+      "consume": {
+        "samples": 100,
+        "warmups": 20,
+        "p50": 21.041700000001583,
+        "p95": 57.85610000000452,
+        "max": 115.86480000000302
+      }
+    },
+    "m3_actual_129b39f": {
+      "purchase": {
+        "samples": 100,
+        "warmups": 20,
+        "p50": 27.616200000004028,
+        "p95": 56.08969999999681,
+        "max": 131.20609999999579
+      },
+      "consume": {
+        "samples": 100,
+        "warmups": 20,
+        "p50": 25.173500000004424,
+        "p95": 63.07609999997658,
+        "max": 111.65649999999732
+      }
+    },
+    "m4_smtp_off": {
+      "purchase": {
+        "samples": 100,
+        "warmups": 20,
+        "p50": 27.813099999999395,
+        "p95": 54.38860000000568,
+        "max": 173.98510000001988
+      },
+      "consume": {
+        "samples": 100,
+        "warmups": 20,
+        "p50": 25.796999999991385,
+        "p95": 41.40460000000894,
+        "max": 100.64379999999073
+      }
+    },
+    "m4_smtp_on": {
+      "purchase": {
+        "samples": 100,
+        "warmups": 20,
+        "p50": 27.54590000002645,
+        "p95": 58.85670000000391,
+        "max": 84.08540000001085
+      },
+      "consume": {
+        "samples": 100,
+        "warmups": 20,
+        "p50": 26.73349999997299,
+        "p95": 59.024600000004284,
+        "max": 158.28959999998915
+      }
+    },
+    "m4_smtp_broken": {
+      "purchase": {
+        "samples": 100,
+        "warmups": 20,
+        "p50": 28.32650000002468,
+        "p95": 69.89960000000428,
+        "max": 117.05040000000736
+      },
+      "consume": {
+        "samples": 100,
+        "warmups": 20,
+        "p50": 26.619799999985844,
+        "p95": 57.837499999965075,
+        "max": 102.64920000004349
+      }
+    },
+    "m4_queue_full": {
+      "purchase": {
+        "samples": 100,
+        "warmups": 20,
+        "p50": 28.306199999991804,
+        "p95": 79.86900000000605,
+        "max": 177.18619999999646
+      },
+      "consume": {
+        "samples": 100,
+        "warmups": 20,
+        "p50": 27.849500000011176,
+        "p95": 64.94820000004256,
+        "max": 209.88439999998081
+      }
+    }
+  },
+  "resources": {
+    "v060_actual_tag": {
+      "samples": 68,
+      "maxRssBytes": 102821888,
+      "maxMainConnections": 1,
+      "maxWorkerConnections": 0,
+      "maxPoolWaiters": 0,
+      "maxDatabaseLockWaiters": 0,
+      "maxIdleInTransaction": 1,
+      "cpuMicroseconds": {
+        "user": 703000,
+        "system": 610000
+      }
+    },
+    "m3_actual_129b39f": {
+      "samples": 69,
+      "maxRssBytes": 104808448,
+      "maxMainConnections": 1,
+      "maxWorkerConnections": 0,
+      "maxPoolWaiters": 0,
+      "maxDatabaseLockWaiters": 0,
+      "maxIdleInTransaction": 1,
+      "cpuMicroseconds": {
+        "user": 719000,
+        "system": 562000
+      }
+    },
+    "m4_smtp_off": {
+      "samples": 69,
+      "maxRssBytes": 106266624,
+      "maxMainConnections": 1,
+      "maxWorkerConnections": 1,
+      "maxPoolWaiters": 0,
+      "maxDatabaseLockWaiters": 0,
+      "maxIdleInTransaction": 1,
+      "cpuMicroseconds": {
+        "user": 781000,
+        "system": 625000
+      }
+    },
+    "m4_smtp_on": {
+      "samples": 69,
+      "maxRssBytes": 107839488,
+      "maxMainConnections": 1,
+      "maxWorkerConnections": 1,
+      "maxPoolWaiters": 0,
+      "maxDatabaseLockWaiters": 0,
+      "maxIdleInTransaction": 1,
+      "cpuMicroseconds": {
+        "user": 703000,
+        "system": 657000
+      }
+    },
+    "m4_smtp_broken": {
+      "samples": 69,
+      "maxRssBytes": 107851776,
+      "maxMainConnections": 1,
+      "maxWorkerConnections": 1,
+      "maxPoolWaiters": 0,
+      "maxDatabaseLockWaiters": 0,
+      "maxIdleInTransaction": 1,
+      "cpuMicroseconds": {
+        "user": 547000,
+        "system": 703000
+      }
+    },
+    "m4_queue_full": {
+      "samples": 70,
+      "maxRssBytes": 108023808,
+      "maxMainConnections": 1,
+      "maxWorkerConnections": 1,
+      "maxPoolWaiters": 0,
+      "maxDatabaseLockWaiters": 0,
+      "maxIdleInTransaction": 1,
+      "cpuMicroseconds": {
+        "user": 656000,
+        "system": 610000
+      }
+    }
+  },
+  "resourceMethod": "One read-only pg_stat_activity probe per second in every phase; sampled pool sizes/waiters, lock waiters, idle transactions, process RSS and phase CPU. Sampling is observational, not an exhaustive lock trace.",
+  "comparisons": {
+    "m4_smtp_off": {
+      "purchase": {
+        "deltaVsV060": 15.061900000007881,
+        "deltaVsM3": -1.7010999999911292,
+        "budget": 20,
+        "pass": true
+      },
+      "consume": {
+        "deltaVsV060": -16.451499999995576,
+        "deltaVsM3": -21.671499999967637,
+        "budget": 20,
+        "pass": true
+      }
+    },
+    "m4_smtp_on": {
+      "purchase": {
+        "deltaVsV060": 19.530000000006112,
+        "deltaVsM3": 2.7670000000071013,
+        "budget": 20,
+        "pass": true
+      },
+      "consume": {
+        "deltaVsV060": 1.1684999999997672,
+        "deltaVsM3": -4.051499999972293,
+        "budget": 20,
+        "pass": true
+      }
+    },
+    "m4_smtp_broken": {
+      "purchase": {
+        "deltaVsV060": 30.572900000006484,
+        "deltaVsM3": 13.809900000007474,
+        "budget": 20,
+        "pass": false
+      },
+      "consume": {
+        "deltaVsV060": -0.01860000003944151,
+        "deltaVsM3": -5.238600000011502,
+        "budget": 20,
+        "pass": true
+      }
+    },
+    "m4_queue_full": {
+      "purchase": {
+        "deltaVsV060": 40.542300000008254,
+        "deltaVsM3": 23.779300000009243,
+        "budget": 20,
+        "pass": false
+      },
+      "consume": {
+        "deltaVsV060": 7.0921000000380445,
+        "deltaVsM3": 1.8721000000659842,
+        "budget": 20,
+        "pass": true
+      }
+    }
+  }
+}

@@ -1,0 +1,7 @@
+
+> grocyflow@0.6.0 lint
+> eslint . && prettier --check .
+
+Checking formatting...
+[warn] docs/v1.0.0-m4-review.md
+[warn] Code style issues found in the above file. Run Prettier with --write to fix.

@@ -1,0 +1,70 @@
+{
+  "reference": "763041d",
+  "unchanged": true,
+  "files": [
+    {
+      "path": "db/migrations/001_foundation.sql",
+      "sha256": "e725095691844c453541de935d086b946feeabf0ef435bca68cd1fe5ed4475af"
+    },
+    {
+      "path": "db/migrations/002_inventory.sql",
+      "sha256": "0da6cebe4be5757a3e0d110bae2548d81a48946a8ca47eec678f1dfb6748c829"
+    },
+    {
+      "path": "db/migrations/003_shopping.sql",
+      "sha256": "ab7e051ab19bf74bf789662a099485f7b2005c2eaa20fe6a8b5d706492590047"
+    },
+    {
+      "path": "db/migrations/004_catalog.sql",
+      "sha256": "430a98e9b0bb2062b66c72e86ca3ca843a617dc42639a3d403eaeda0831d17c5"
+    },
+    {
+      "path": "db/migrations/005_experience.sql",
+      "sha256": "0aa0e4a3fcedf3175b2738288ee88dd1defceb404be1993725a61e6710eb2d3d"
+    },
+    {
+      "path": "db/migrations/006_identity.sql",
+      "sha256": "8d51d0da66aa1ae02c92ece93b421273af620ac304d59bbb0f14e9e5b8e4ece2"
+    },
+    {
+      "path": "db/migrations/007_profiles.sql",
+      "sha256": "4b9350bed7c746674453e241db2f199869973daadb7ce1b5519b9d032eb3b969"
+    },
+    {
+      "path": "db/migrations/008_activity.sql",
+      "sha256": "8c81f93293e8b0fff868b16b6a56225ef342d51d0e5d8d80ebf3fef26af6966c"
+    },
+    {
+      "path": "db/migrations/1797120000000_foundation.mjs",
+      "sha256": "96d38d96b05ef27b6b1039d84b1132a75c8725b5b36ffb9bba22917a0f88df9f"
+    },
+    {
+      "path": "db/migrations/1797120000001_inventory.mjs",
+      "sha256": "86741d4c0657068d94c22d54c518aad67a0ad0e74a11b6ac006cc9169c8df223"
+    },
+    {
+      "path": "db/migrations/1797120000002_shopping.mjs",
+      "sha256": "d35e6faf5fb0f32d3879d53c3b3f5bde2ece1b7de8173d3d966f4768d854914b"
+    },
+    {
+      "path": "db/migrations/1797120000003_catalog.mjs",
+      "sha256": "bd0ea4e6fa053be5c1a0977d36973e0c84a2effc3ff7535cb79f5b06d2b0381a"
+    },
+    {
+      "path": "db/migrations/1797120000004_experience.mjs",
+      "sha256": "969818358fa3d28fd2170151f9b914bc76ed3211de334c66bd86b2a739e47d9d"
+    },
+    {
+      "path": "db/migrations/1797120000005_identity.mjs",
+      "sha256": "9e3e3c2ee7b57383ac8b0ee864a0ef3772a1ae99b7cd7c5460da9c2a9744d2f7"
+    },
+    {
+      "path": "db/migrations/1797120000006_profiles.mjs",
+      "sha256": "0ee812c0238d7d4f03888bd4a36ad528a306d1c9004479cbe1b9d839cd97e895"
+    },
+    {
+      "path": "db/migrations/1797120000007_activity.mjs",
+      "sha256": "fe7f0f054d448d911e6dd9ae7a5e98ee2ae3547a96e7b5f60dd5ae87fb13cdd9"
+    }
+  ]
+}

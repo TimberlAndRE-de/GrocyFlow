@@ -1,0 +1,23 @@
+ok M5 1 - German disaster-recovery SSH command blocks parse as POSIX shell without execution
+ok M5 2 - POSIX runbook keeps the parent SSH shell alive and fails closed on Compose 2.20.1/state errors
+Published operator 0.4.0 created and verified the schema-4 recovery set; no source overlays.
+ok M5 3 - populated schema-4 backup restores, migrates to 5 and produces a verified new recovery set
+ok M5 4 - patched PostgreSQL bootstraps a fresh empty schema-5 installation
+ok M5 5 - private original credentials are streamed to the hardened UID1000 operator
+ok M5 6 - controlled old-to-patched PG18 image switch retains populated PGDATA, every table, roles, secrets and epoch
+ok M5 7 - patched PostgreSQL restart preserves the existing cluster and role isolation
+ok M5 8 - old image validates an isolated clean cold copy while original cluster stays on new image
+ok M5 9 - same PostgreSQL binary version permits controlled image rollback and forward without reinitializing data
+ok M5 10 - exactly two services, private database/no DB port, app-only secrets and health
+ok M5 11 - container About reports actual package, source commit and schema
+ok M5 12 - live consistent exported-snapshot DB/image backup
+ok M5 13 - backup window rejects before start, preserves last verified success and releases locks without poisoning abort state
+ok M5 14 - complete fresh-volume restore plus new epoch, never auto-accepted
+ok M5 15 - restore gate refuses HTTP writes and old-epoch references remain explicit
+ok M5 16 - wrong acknowledgement and nonempty restore refused
+ok M5 17 - all recovered data/epochs and no duplicate stock after replay
+ok M5 18 - explicit owner acknowledgement enables readiness
+ok M5 19 - M4 mail consent remains isolated across two stacks with identical users and recipient addresses
+ok M5 20 - authenticated manifest and image failure injection
+ok M5 21 - graceful shutdown drains an in-flight stock command exactly once
+21 M5 deployment/backup/restore checks passed; restoration 28470 ms (synthetic only)

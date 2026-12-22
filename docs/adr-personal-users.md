@@ -1,8 +1,9 @@
 # ADR: Personal users in one independent household installation
 
 Status (2026-12-22): architecture accepted; M1/M2 locally accepted, M3 finally
-accepted technically and optically by the Owner. M4 is planning only; its
-implementation requires separate approval. Historical stage contracts below
+accepted technically and optically by the Owner. M4 implementation was explicitly
+approved on 2026-12-22 and is locally implemented and verified on schema 9; M4 Owner
+acceptance remains pending. Historical stage contracts below
 describe their respective implementation scope, not current authorization.
 Parent: [#68](https://github.com/TimberlAndRE-de/GrocyFlow/issues/68).
 M1 [#73](https://github.com/TimberlAndRE-de/GrocyFlow/issues/73), M2 #74, M3 #75, M4 #76, M5 #77, M6 #78.

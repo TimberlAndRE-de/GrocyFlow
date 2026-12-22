@@ -1,0 +1,137 @@
+docker : #0 building with "desktop-linux" instance using docker driver
+In Zeile:5 Zeichen:1
++ docker build --builder desktop-linux --target operator -t grocyflow:m ...
++ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (#0 building wit...g docker driver:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+
+#1 [internal] load build definition from Dockerfile
+#1 transferring dockerfile: 4.98kB 0.0s done
+#1 DONE 0.1s
+
+#2 [internal] load metadata for 
+docker.io/library/debian:13.8-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0
+#2 ...
+
+#3 [internal] load metadata for 
+docker.io/library/node:24-bookworm-slim@sha256:115c0283a4266dd3efe6c0cd3841738842d8fd66fb8b4fd2eebbaee2ff7d27b8
+#3 DONE 0.2s
+
+#2 [internal] load metadata for 
+docker.io/library/debian:13.8-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0
+#2 DONE 0.2s
+
+#4 [internal] load .dockerignore
+#4 transferring context: 152B 0.0s done
+#4 DONE 0.1s
+
+#5 [internal] load build context
+#5 transferring context: 2.42kB 0.0s done
+#5 DONE 0.1s
+
+#6 [dependencies 1/4] FROM 
+docker.io/library/node:24-bookworm-slim@sha256:115c0283a4266dd3efe6c0cd3841738842d8fd66fb8b4fd2eebbaee2ff7d27b8
+#6 resolve 
+docker.io/library/node:24-bookworm-slim@sha256:115c0283a4266dd3efe6c0cd3841738842d8fd66fb8b4fd2eebbaee2ff7d27b8
+#6 resolve 
+docker.io/library/node:24-bookworm-slim@sha256:115c0283a4266dd3efe6c0cd3841738842d8fd66fb8b4fd2eebbaee2ff7d27b8 0.2s 
+done
+#6 DONE 0.2s
+
+#7 [pg-tools 1/5] FROM 
+docker.io/library/debian:13.8-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0
+#7 resolve docker.io/library/debian:13.8-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0 
+0.1s done
+#7 DONE 0.2s
+
+#8 [pg-tools 5/5] RUN groupadd -g 1000 node && useradd -u 1000 -g node node     && mkdir -p /data/images && chown 
+node:node /data/images && chmod 700 /data/images     && rm -f /usr/bin/newgrp /usr/bin/sg /usr/bin/chfn /usr/bin/chsh  
+   && find /usr/bin /usr/sbin -type f -perm /6000 -delete
+#8 CACHED
+
+#9 [dependencies 2/4] WORKDIR /app
+#9 CACHED
+
+#10 [operator 12/14] COPY src/lib/backup-schedule.ts ./src/lib/backup-schedule.ts
+#10 CACHED
+
+#11 [operator  4/14] COPY ops ./ops
+#11 CACHED
+
+#12 [dependencies 4/4] RUN npm ci --ignore-scripts --no-audit --no-fund
+#12 CACHED
+
+#13 [operator  9/14] COPY src/lib/server/identity.ts ./src/lib/server/identity.ts
+#13 CACHED
+
+#14 [pg-tools 3/5] RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates     && echo 'deb 
+[signed-by=/usr/share/keyrings/postgresql.asc] https://apt.postgresql.org/pub/repos/apt trixie-pgdg main' > 
+/etc/apt/sources.list.d/pgdg.list     && apt-get update     && apt-get install -y --no-install-recommends 
+ca-certificates libstdc++6 libatomic1 passwd login.defs libc6="2.41-12+deb13u6" libc-bin="2.41-12+deb13u6" 
+libzstd1="1.5.7+dfsg-1+deb13u1" libpq5="18.7-1.pgdg13+2" postgresql-client-common="297.pgdg13+1" 
+postgresql-client-18="18.7-1.pgdg13+5"     && dpkg --compare-versions "$(dpkg-query -W -f='${Version}' passwd)" ge 
+'1:4.17.5-0+deb13u1'     && dpkg --compare-versions "$(dpkg-query -W -f='${Version}' login.defs)" ge 
+'1:4.17.5-0+deb13u1'     && dpkg-query -W -f='${binary:Package}\t${db:Status-Status}\n' > /tmp/gf-package-state     && 
+awk '$1 ~ /^postgresql-18(:|$)/ && $2 == "installed" {bad=1} END {exit bad}' /tmp/gf-package-state     && rm 
+/tmp/gf-package-state     && find /usr/lib/postgresql/18/bin -maxdepth 1 -type f ! -name pg_dump ! -name pg_restore ! 
+-name psql -delete     && find /usr/bin -maxdepth 1 -type l -lname '*postgresql-common/pg_wrapper' ! -name pg_dump ! 
+-name pg_restore ! -name psql -delete     && rm -rf /var/lib/apt/lists/*     && rm -f /usr/bin/su /usr/sbin/runuser 
+/usr/bin/setpriv
+#14 CACHED
+
+#15 [dependencies 3/4] COPY package*.json ./
+#15 CACHED
+
+#16 [operator  8/14] COPY src/lib/server/database ./src/lib/server/database
+#16 CACHED
+
+#17 [operator  6/14] COPY db ./db
+#17 CACHED
+
+#18 [operator  7/14] COPY data ./data
+#18 CACHED
+
+#19 [pg-tools 2/5] COPY docker/ACCC4CF8.asc /usr/share/keyrings/postgresql.asc
+#19 CACHED
+
+#20 [pg-tools 4/5] COPY --from=operator-node /usr/local/bin/node /usr/local/bin/node
+#20 CACHED
+
+#21 [operator 11/14] COPY src/lib/server/activity-context.ts ./src/lib/server/activity-context.ts
+#21 CACHED
+
+#22 [operator  5/14] COPY scripts/db-migrate.mts ./scripts/db-migrate.mts
+#22 CACHED
+
+#23 [operator  3/14] COPY package.json ./
+#23 CACHED
+
+#24 [operator 13/14] COPY src/lib/backup-window.ts ./src/lib/backup-window.ts
+#24 CACHED
+
+#25 [operator 10/14] COPY src/lib/server/mail-key.ts ./src/lib/server/mail-key.ts
+#25 CACHED
+
+#26 [operator  1/14] WORKDIR /app
+#26 CACHED
+
+#27 [operator  2/14] COPY --from=dependencies /app/node_modules ./node_modules
+#27 CACHED
+
+#28 [operator 14/14] COPY src/lib/household-day.ts ./src/lib/household-day.ts
+#28 CACHED
+
+#29 exporting to image
+#29 exporting layers 0.0s done
+#29 exporting manifest sha256:80ab9861eaa14f8141c86e9123247a2d65b929ee638e1b2fa17305b4ac48e9ab
+#29 exporting manifest sha256:80ab9861eaa14f8141c86e9123247a2d65b929ee638e1b2fa17305b4ac48e9ab 0.1s done
+#29 exporting config sha256:fa831707045f95cbeba3628b1ea60843f15a109373f031ce80b7f10ec7044335
+#29 exporting config sha256:fa831707045f95cbeba3628b1ea60843f15a109373f031ce80b7f10ec7044335 0.1s done
+#29 exporting attestation manifest sha256:a204eea96ffae4d0c3d34f64ccea6543770b2c0952710b3101fa51f5c720d487
+#29 exporting attestation manifest sha256:a204eea96ffae4d0c3d34f64ccea6543770b2c0952710b3101fa51f5c720d487 0.1s done
+#29 exporting manifest list sha256:28cf37e994d9e6513e88ce7c1a14df474406c260d58f1aab976664cc8f5b6358
+#29 exporting manifest list sha256:28cf37e994d9e6513e88ce7c1a14df474406c260d58f1aab976664cc8f5b6358 0.1s done
+#29 naming to docker.io/library/grocyflow:m4-operator-local done
+#29 unpacking to docker.io/library/grocyflow:m4-operator-local 0.1s done
+#29 DONE 1.1s

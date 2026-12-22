@@ -1,0 +1,79 @@
+[
+  {
+    "image": "ghcr.io/timberlandre-de/grocyflow:0.5.1-postgres",
+    "kind": "old-db-restart",
+    "startToHealthyMs": 11734.699699999997,
+    "stats": {
+      "BlockIO": "0B / 17.4MB",
+      "CPUPerc": "0.01%",
+      "Container": "e8f13ff14d42dbcdf3288ac195ea7fd3ee11ef2445857c05ef0f140930d28406",
+      "ID": "e8f13ff14d42",
+      "MemPerc": "4.63%",
+      "MemUsage": "35.56MiB / 768MiB",
+      "Name": "grocyflow-m5-test-7fde5dc223-source-db-m5-1",
+      "NetIO": "125kB / 2.85MB",
+      "PIDs": "9"
+    }
+  },
+  {
+    "image": "postgres:18-trixie",
+    "startToHealthyMs": 12104.270900000003,
+    "stats": {
+      "BlockIO": "0B / 606kB",
+      "CPUPerc": "0.04%",
+      "Container": "eb18e65b09797c51a6fb7ccc86bfacc1c58a6749608429092eb88d52c32e18f8",
+      "ID": "eb18e65b0979",
+      "MemPerc": "4.60%",
+      "MemUsage": "35.35MiB / 768MiB",
+      "Name": "grocyflow-m5-test-7fde5dc223-source-db-m5-1",
+      "NetIO": "129kB / 2.85MB",
+      "PIDs": "9"
+    }
+  },
+  {
+    "image": "ghcr.io/timberlandre-de/grocyflow:0.5.1-postgres",
+    "startToHealthyMs": 12036.237399999984,
+    "stats": {
+      "BlockIO": "0B / 606kB",
+      "CPUPerc": "0.22%",
+      "Container": "65e0e82b789f9bc2fdd9f99c5753ba0e127e524b61b8e18e553788c48691d1d4",
+      "ID": "65e0e82b789f",
+      "MemPerc": "4.64%",
+      "MemUsage": "35.62MiB / 768MiB",
+      "Name": "grocyflow-m5-test-7fde5dc223-source-db-m5-1",
+      "NetIO": "129kB / 2.85MB",
+      "PIDs": "9"
+    }
+  },
+  {
+    "image": "postgres:18-trixie",
+    "startToHealthyMs": 12343.346499999985,
+    "stats": {
+      "BlockIO": "0B / 606kB",
+      "CPUPerc": "0.04%",
+      "Container": "4950e29fc0819371765d861bd22e08c9dd0563b9404820b16e33fd3236f3956b",
+      "ID": "4950e29fc081",
+      "MemPerc": "4.62%",
+      "MemUsage": "35.45MiB / 768MiB",
+      "Name": "grocyflow-m5-test-7fde5dc223-source-db-m5-1",
+      "NetIO": "129kB / 2.85MB",
+      "PIDs": "9"
+    }
+  },
+  {
+    "image": "grocyflow:m4-local",
+    "kind": "app-start",
+    "startToHealthyMs": 1237.1312000000034,
+    "stats": {
+      "BlockIO": "0B / 0B",
+      "CPUPerc": "0.00%",
+      "Container": "7af0f5729ef4547edba885c4378d1fa0c4d6d829f14ec71a5d1297becf5838ad",
+      "ID": "7af0f5729ef4",
+      "MemPerc": "7.04%",
+      "MemUsage": "36.02MiB / 512MiB",
+      "Name": "grocyflow-m5-test-7fde5dc223-source-app-m5-1",
+      "NetIO": "12.7kB / 12.7kB",
+      "PIDs": "12"
+    }
+  }
+]

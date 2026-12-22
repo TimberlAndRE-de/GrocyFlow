@@ -1,0 +1,129 @@
+
+> grocyflow@0.6.0 build
+> vite build
+
+vite v8.4.2 building ssr environment for production...
+transforming...
+✓ 5558 modules transformed.
+rendering chunks...
+computing gzip size...
+.svelte-kit/output/server/.vite/manifest.json                                        8.88 kB │ gzip:   1.16 kB
+.svelte-kit/output/server/_app/immutable/assets/_page.CqhPJsJx.css                   5.45 kB │ gzip:   1.49 kB
+.svelte-kit/output/server/_app/immutable/assets/_layout.BboRQaIZ.css                27.45 kB │ gzip:   6.44 kB
+.svelte-kit/output/server/chunks/config2.js                                          0.03 kB │ gzip:   0.05 kB
+.svelte-kit/output/server/chunks/standalone2.js                                      0.05 kB │ gzip:   0.07 kB
+.svelte-kit/output/server/handler.js                                                 0.05 kB │ gzip:   0.07 kB
+.svelte-kit/output/server/adapter-env.js                                             0.06 kB │ gzip:   0.08 kB
+.svelte-kit/output/server/env.js                                                     0.13 kB │ gzip:   0.12 kB
+.svelte-kit/output/server/entries/endpoints/api/pictures/_id_/_server.ts.js          0.18 kB │ gzip:   0.17 kB │ map:   0.46 kB
+.svelte-kit/output/server/chunks/server.js                                           0.21 kB │ gzip:   0.14 kB │ map:   0.56 kB
+.svelte-kit/output/server/entries/endpoints/api/_action_/_server.ts.js               0.22 kB │ gzip:   0.17 kB │ map:   0.70 kB
+.svelte-kit/output/server/chunks/index-server.js                                     0.35 kB │ gzip:   0.21 kB │ map:   1.69 kB
+.svelte-kit/output/server/entries/pages/_layout.server.ts.js                         0.40 kB │ gzip:   0.22 kB │ map:   0.80 kB
+.svelte-kit/output/server/entries/endpoints/logout/_server.ts.js                     0.52 kB │ gzip:   0.31 kB │ map:   1.04 kB
+.svelte-kit/output/server/chunks/navigation.js                                       0.56 kB │ gzip:   0.27 kB │ map:   1.18 kB
+.svelte-kit/output/server/entries/pages/_layout.svelte.js                            0.71 kB │ gzip:   0.40 kB │ map:   1.19 kB
+.svelte-kit/output/server/entries/endpoints/healthz/_server.ts.js                    0.76 kB │ gzip:   0.44 kB │ map:   1.39 kB
+.svelte-kit/output/server/chunks/auth.js                                             0.82 kB │ gzip:   0.47 kB │ map:   2.89 kB
+.svelte-kit/output/server/entries/pages/password/_page.server.ts.js                  0.93 kB │ gzip:   0.55 kB │ map:   1.76 kB
+.svelte-kit/output/server/entries/pages/_page.server.ts.js                           0.94 kB │ gzip:   0.48 kB │ map:   1.88 kB
+.svelte-kit/output/server/entries/endpoints/api/images/_hash_/_server.ts.js          0.96 kB │ gzip:   0.60 kB │ map:   1.71 kB
+.svelte-kit/output/server/entries/fallbacks/error.svelte.js                          1.02 kB │ gzip:   0.42 kB │ map:   2.58 kB
+.svelte-kit/output/server/entries/pages/password/_page.svelte.js                     1.53 kB │ gzip:   0.72 kB │ map:   2.04 kB
+.svelte-kit/output/server/chunks/identity-client.js                                  1.71 kB │ gzip:   0.67 kB │ map:   3.05 kB
+.svelte-kit/output/server/chunks/activity-types.js                                   1.87 kB │ gzip:   0.79 kB │ map:   3.02 kB
+.svelte-kit/output/server/entries/pages/login/_page.server.ts.js                     1.94 kB │ gzip:   0.92 kB │ map:   4.15 kB
+.svelte-kit/output/server/adapter-node-env.js                                        2.09 kB │ gzip:   0.93 kB │ map:   3.54 kB
+.svelte-kit/output/server/index.js                                                   2.28 kB │ gzip:   0.90 kB │ map:   3.32 kB
+.svelte-kit/output/server/adapter-index.js                                           3.04 kB │ gzip:   1.15 kB │ map:   5.72 kB
+.svelte-kit/output/server/entries/pages/login/_page.svelte.js                        3.08 kB │ gzip:   1.39 kB │ map:   6.23 kB
+.svelte-kit/output/server/chunks/config.js                                           3.37 kB │ gzip:   0.79 kB │ map:   6.17 kB
+.svelte-kit/output/server/entries/hooks.server.js                                    5.02 kB │ gzip:   1.87 kB │ map:   9.58 kB
+.svelte-kit/output/server/chunks/button.js                                           8.37 kB │ gzip:   2.78 kB │ map:  13.76 kB
+.svelte-kit/output/server/adapter-node-handler.js                                   14.55 kB │ gzip:   5.33 kB │ map:  26.38 kB
+.svelte-kit/output/server/chunks/backup-window.js                                   15.86 kB │ gzip:   5.82 kB │ map:  28.84 kB
+.svelte-kit/output/server/entries/endpoints/api/standalone/_action_/_server.ts.js   17.93 kB │ gzip:   5.72 kB │ map:  34.67 kB
+.svelte-kit/output/server/chunks/functions.js                                       20.87 kB │ gzip:   4.04 kB │ map:  35.01 kB
+.svelte-kit/output/server/chunks/uneval.js                                          22.20 kB │ gzip:   6.65 kB │ map:  45.20 kB
+.svelte-kit/output/server/remote-entry.js                                           54.86 kB │ gzip:  11.99 kB │ map:  91.52 kB
+.svelte-kit/output/server/chunks/internal.js                                       112.62 kB │ gzip:  30.91 kB │ map: 251.57 kB
+.svelte-kit/output/server/chunks/instance.js                                       126.02 kB │ gzip:  34.38 kB │ map: 254.73 kB
+.svelte-kit/output/server/chunks/server2.js                                        168.79 kB │ gzip:  45.97 kB │ map: 488.38 kB
+.svelte-kit/output/server/entries/pages/_page.svelte.js                            242.04 kB │ gzip:  58.89 kB │ map: 641.11 kB
+.svelte-kit/output/server/chunks/standalone.js                                     611.15 kB │ gzip: 136.98 kB │ map: 435.15 kB
+
+✓ built in 6.26s
+npm.cmd : [PLUGIN_TIMINGS] JavaScript callbacks ran for 5.8s of the 6.2s build (93%).
+In Zeile:3 Zeichen:1
++ npm.cmd run build *> .cache/m4-build-final.log
++ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: ([PLUGIN_TIMINGS...2s build (93%).:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+
+  total  %build  calls    avg    max  callback
+   3.3s     53%   2432  1.4ms  325ms  plugin vite-plugin-svelte:compile · transform
+   1.4s     23%      4  359ms   1.4s  plugin @tailwindcss/vite:generate:build · transform
+
+Learn more at https://rolldown.rs/reference/InputOptions.checks#bundlertimings
+
+Analysing routes
+Building app
+vite v8.4.2 building client environment for production...
+transforming...
+✓ 5707 modules transformed.
+rendering chunks...
+computing gzip size...
+.svelte-kit/output/client/_app/version.json                           0.02 kB │ gzip:   0.04 kB
+.svelte-kit/output/client/.vite/manifest.json                         5.08 kB │ gzip:   0.82 kB
+.svelte-kit/output/client/_app/immutable/assets/2.CqhPJsJx.css        5.45 kB │ gzip:   1.49 kB
+.svelte-kit/output/client/_app/immutable/assets/0.BboRQaIZ.css       27.45 kB │ gzip:   6.44 kB
+.svelte-kit/output/client/_app/immutable/chunks/DNkvFyJ3.js           0.05 kB │ gzip:   0.06 kB
+.svelte-kit/output/client/_app/immutable/entry/payload.DSmR2FwN.js    0.06 kB │ gzip:   0.07 kB
+.svelte-kit/output/client/_app/immutable/nodes/1.2VHw98vL.js          0.32 kB │ gzip:   0.24 kB
+.svelte-kit/output/client/_app/immutable/entry/start.BzlnERnU.js      0.54 kB │ gzip:   0.31 kB
+.svelte-kit/output/client/_app/immutable/nodes/0.CCBMour7.js          0.63 kB │ gzip:   0.43 kB
+.svelte-kit/output/client/_app/immutable/chunks/DGiPgM_1.js           0.89 kB │ gzip:   0.41 kB
+.svelte-kit/output/client/_app/immutable/chunks/Beqi9dRN.js           1.32 kB │ gzip:   0.65 kB
+.svelte-kit/output/client/_app/immutable/nodes/4.dYkByx-f.js          1.47 kB │ gzip:   0.75 kB
+.svelte-kit/output/client/_app/immutable/entry/app.DTBDzp77.js        1.48 kB │ gzip:   0.67 kB
+.svelte-kit/output/client/_app/immutable/chunks/DUTjbZNf.js           1.73 kB │ gzip:   0.88 kB
+.svelte-kit/output/client/_app/immutable/nodes/3.D5jZtQb9.js          2.44 kB │ gzip:   1.37 kB
+.svelte-kit/output/client/_app/immutable/chunks/C14NqSGM.js           4.49 kB │ gzip:   2.01 kB
+.svelte-kit/output/client/_app/immutable/chunks/fT8n-WBd.js          26.18 kB │ gzip:   6.74 kB
+.svelte-kit/output/client/_app/immutable/chunks/Dd8Sgrnu.js          40.18 kB │ gzip:  14.98 kB
+.svelte-kit/output/client/_app/immutable/chunks/Ds4FJe70.js          61.64 kB │ gzip:  23.83 kB
+.svelte-kit/output/client/_app/immutable/chunks/Ct5A_gvD.js          73.46 kB │ gzip:  23.45 kB
+.svelte-kit/output/client/_app/immutable/nodes/2.CLOEgtSL.js        203.10 kB │ gzip:  65.84 kB
+.svelte-kit/output/client/_app/immutable/chunks/BVESY6Ze.js         409.40 kB │ gzip: 108.96 kB
+
+✓ built in 10.48s
+[PLUGIN_TIMINGS] JavaScript callbacks ran for 10.1s of the 10.5s build (96%).
+
+  total  %build  calls    avg    max  callback
+   4.5s     43%   2432  1.9ms  132ms  plugin vite-plugin-svelte:compile · transform
+   1.3s     12%      4  324ms   1.3s  plugin @tailwindcss/vite:generate:build · transform
+      -       -  23304      -      -  plugin vite-plugin-sveltekit-guard · resolveId
+
+A "-" means calls of that hook overlapped, so their times include other work.
+To see how much CPU time that hook uses, run the build with `node --cpu-prof`.
+
+Learn more at https://rolldown.rs/reference/InputOptions.checks#bundlertimings
+
+Building service worker
+vite v8.4.2 building serviceWorker environment for production...
+transforming...
+✓ 6 modules transformed.
+rendering chunks...
+computing gzip size...
+.svelte-kit/output/client/.vite/service-worker-manifest.json  0.15 kB │ gzip: 0.10 kB
+.svelte-kit/output/client/service-worker.js                   0.87 kB │ gzip: 0.47 kB
+
+✓ built in 128ms
+
+Run npm run preview to preview your production build locally.
+
+> Using @sveltejs/adapter-node
+Copying assets
+Compressing and hashing assets
+✔ done

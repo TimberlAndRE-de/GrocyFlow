@@ -1,0 +1,166 @@
+{
+  "version": 1,
+  "baselineCommits": {
+    "v060": "220137573c20e4e7c0e6c12a3ecb6c0a700ba1b1",
+    "m3": "129b39f9e88768814c3ee45da16854d1771d0fad"
+  },
+  "storage": "disposable Docker named volume in host VM; not TIMBERHOME HDD/Btrfs",
+  "method": "Actual archived v0.6.0 and accepted M3 engines, same durable PG18 cluster, explicit schema upgrades; 100 post-warmup samples per operation/phase; worker separate pool max=1 at 100ms stress cadence",
+  "received": 22,
+  "results": {
+    "v060_actual_tag": {
+      "purchase": {
+        "samples": 100,
+        "warmups": 20,
+        "p50": 19.9408999999996,
+        "p95": 31.06569999999988,
+        "max": 59.98939999999993
+      },
+      "consume": {
+        "samples": 100,
+        "warmups": 20,
+        "p50": 19.212000000000444,
+        "p95": 27.101400000000467,
+        "max": 64.79030000000057
+      }
+    },
+    "m3_actual_129b39f": {
+      "purchase": {
+        "samples": 100,
+        "warmups": 20,
+        "p50": 24.573099999999613,
+        "p95": 34.124399999998786,
+        "max": 60.648299999998926
+      },
+      "consume": {
+        "samples": 100,
+        "warmups": 20,
+        "p50": 26.399100000000544,
+        "p95": 45.90179999999964,
+        "max": 344.567500000001
+      }
+    },
+    "m4_smtp_off": {
+      "purchase": {
+        "samples": 100,
+        "warmups": 20,
+        "p50": 35.026600000001054,
+        "p95": 84.92770000000019,
+        "max": 213.3582000000024
+      },
+      "consume": {
+        "samples": 100,
+        "warmups": 20,
+        "p50": 25.813399999999092,
+        "p95": 41.46539999999732,
+        "max": 123.76650000000154
+      }
+    },
+    "m4_smtp_on": {
+      "purchase": {
+        "samples": 100,
+        "warmups": 20,
+        "p50": 25.254000000000815,
+        "p95": 33.93000000000029,
+        "max": 116.45550000000003
+      },
+      "consume": {
+        "samples": 100,
+        "warmups": 20,
+        "p50": 25.873100000000704,
+        "p95": 36.888300000002346,
+        "max": 80.16499999999724
+      }
+    },
+    "m4_smtp_broken": {
+      "purchase": {
+        "samples": 100,
+        "warmups": 20,
+        "p50": 24.71070000000327,
+        "p95": 31.366000000001804,
+        "max": 113.87039999999979
+      },
+      "consume": {
+        "samples": 100,
+        "warmups": 20,
+        "p50": 33.4829000000027,
+        "p95": 72.72179999999935,
+        "max": 118.97950000000128
+      }
+    },
+    "m4_queue_full": {
+      "purchase": {
+        "samples": 100,
+        "warmups": 20,
+        "p50": 35.60239999999612,
+        "p95": 52.021999999997206,
+        "max": 211.3625999999931
+      },
+      "consume": {
+        "samples": 100,
+        "warmups": 20,
+        "p50": 31.866900000000896,
+        "p95": 90.70330000000104,
+        "max": 185.4207000000024
+      }
+    }
+  },
+  "comparisons": {
+    "m4_smtp_off": {
+      "purchase": {
+        "deltaVsV060": 53.86200000000031,
+        "deltaVsM3": 50.8033000000014,
+        "budget": 20,
+        "pass": false
+      },
+      "consume": {
+        "deltaVsV060": 14.36399999999685,
+        "deltaVsM3": -4.4364000000023225,
+        "budget": 20,
+        "pass": true
+      }
+    },
+    "m4_smtp_on": {
+      "purchase": {
+        "deltaVsV060": 2.864300000000412,
+        "deltaVsM3": -0.19439999999849533,
+        "budget": 20,
+        "pass": true
+      },
+      "consume": {
+        "deltaVsV060": 9.786900000001879,
+        "deltaVsM3": -9.013499999997293,
+        "budget": 20,
+        "pass": true
+      }
+    },
+    "m4_smtp_broken": {
+      "purchase": {
+        "deltaVsV060": 0.3003000000019256,
+        "deltaVsM3": -2.758399999996982,
+        "budget": 20,
+        "pass": true
+      },
+      "consume": {
+        "deltaVsV060": 45.62039999999888,
+        "deltaVsM3": 26.81999999999971,
+        "budget": 20,
+        "pass": false
+      }
+    },
+    "m4_queue_full": {
+      "purchase": {
+        "deltaVsV060": 20.956299999997327,
+        "deltaVsM3": 17.89759999999842,
+        "budget": 20,
+        "pass": false
+      },
+      "consume": {
+        "deltaVsV060": 63.60190000000057,
+        "deltaVsM3": 44.8015000000014,
+        "budget": 20,
+        "pass": false
+      }
+    }
+  }
+}

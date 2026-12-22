@@ -1,0 +1,39 @@
+
+> grocyflow@0.6.0 check
+> svelte-kit sync && svelte-check --tsconfig ./tsconfig.json
+
+Loading svelte-check in workspace: r:\git\Timberserver\GrocyFlow-standalone
+Getting Svelte diagnostics...
+
+r:\git\Timberserver\GrocyFlow-standalone\src\lib\server\standalone.ts:67:18
+Error: Property 'GF_MAIL_KEY_FILE' does not exist on type 'typeof import("$app/env/private")'. 
+  const mail = new Mail(mailDatabase, {
+    keyPath: env.GF_MAIL_KEY_FILE,
+    ca: env.GF_MAIL_CA_FILE ? readFileSync(env.GF_MAIL_CA_FILE, 'utf8') : undefined,
+
+r:\git\Timberserver\GrocyFlow-standalone\src\lib\server\standalone.ts:68:13
+Error: Property 'GF_MAIL_CA_FILE' does not exist on type 'typeof import("$app/env/private")'. 
+    keyPath: env.GF_MAIL_KEY_FILE,
+    ca: env.GF_MAIL_CA_FILE ? readFileSync(env.GF_MAIL_CA_FILE, 'utf8') : undefined,
+    blocked: () => shuttingDown || restorePending(),
+
+r:\git\Timberserver\GrocyFlow-standalone\src\lib\server\standalone.ts:68:48
+Error: Property 'GF_MAIL_CA_FILE' does not exist on type 'typeof import("$app/env/private")'. 
+    keyPath: env.GF_MAIL_KEY_FILE,
+    ca: env.GF_MAIL_CA_FILE ? readFileSync(env.GF_MAIL_CA_FILE, 'utf8') : undefined,
+    blocked: () => shuttingDown || restorePending(),
+
+r:\git\Timberserver\GrocyFlow-standalone\src\lib\server\standalone.ts:76:43
+Error: Type '"mail"' is not assignable to type '"lookup" | "image" | "refresh" | "notifications" | undefined'. 
+      void mail.tick().catch(() => {
+        log('warn', 'catalog.optional', { stage: 'mail', failure_class: 'storage' });
+      }).finally(scheduleMail);
+
+r:\git\Timberserver\GrocyFlow-standalone\tests\standalone\mail.mts:35:11
+Error: This syntax is reserved in files with the .mts or .cts extension. Add a trailing comma or explicit constraint. 
+const actor=(await new Identity(db).session(login.token))!;
+const as=<T>(fn:()=>T)=>withActor(actor,fn);
+const keyPath=join(temp,'smtp-key.json');await createMailKey(keyPath);
+
+====================================
+svelte-check found 5 errors and 0 warnings in 2 files
