@@ -41,6 +41,23 @@ describe('household journal presentation', () => {
       'Teilbewegung',
     );
   });
+  it('labels recorded batch values explicitly as a batch, never total stock', () => {
+    const p = activitySummary({
+      ...entry,
+      changeCount: 2,
+      changes: [
+        ...entry.changes,
+        {
+          id: '3',
+          objectType: 'stock_batches',
+          objectName: 'Reis',
+          before: { remaining: '125.25' },
+          after: { remaining: '0', unit: 'Gramm' },
+        },
+      ],
+    });
+    expect(p.summary).toBe('Chargenbestand: 125,25 → 0 Gramm');
+  });
   it('identifies legacy uncertainty without claiming an original product name', () => {
     const p = activitySummary({
       ...entry,

@@ -1,6 +1,7 @@
 <script lang="ts">
   import { onMount } from 'svelte';
   import { Dialog } from 'bits-ui';
+  import FoodIcon from './FoodIcon.svelte';
   import {
     ArrowLeft,
     Filter,
@@ -253,10 +254,12 @@
             <label
               >Produkt / Objekt<input
                 type="search"
+                aria-label="Produkt / Objekt"
+                aria-describedby="activity-search-help"
                 maxlength="100"
                 placeholder="Name beginnt mit …"
                 bind:value={search}
-              /><span class="muted text-xs"
+              /><span id="activity-search-help" class="muted text-xs"
                 >Suche nach dem Anfang des Namens</span
               ></label
             >
@@ -379,8 +382,30 @@
                         <div>
                           <dt>{activityFields[key] ?? 'Weitere Angabe'}</dt>
                           <dd>
-                            {#if key === 'done' && !change.before}{change.after
-                                ?.done
+                            {#if key === 'icon'}
+                              <span class="inline-flex items-center gap-2">
+                                {#if typeof change.before?.icon === 'string'}<span
+                                    role="img"
+                                    aria-label="Vorheriges Produktsymbol"
+                                    ><FoodIcon
+                                      icon={change.before.icon}
+                                      size={24}
+                                    /></span
+                                  >{/if}
+                                {#if change.before && change.after}<span
+                                    aria-hidden="true">→</span
+                                  >{/if}
+                                {#if typeof change.after?.icon === 'string'}<span
+                                    role="img"
+                                    aria-label="Neues Produktsymbol"
+                                    ><FoodIcon
+                                      icon={change.after.icon}
+                                      size={24}
+                                    /></span
+                                  >{/if}
+                              </span>
+                            {:else if key === 'done' && !change.before}{change
+                                .after?.done
                                 ? 'Gekauft'
                                 : 'Noch nicht gekauft'}
                             {:else if !change.before}{activityValue(

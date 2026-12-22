@@ -9,6 +9,7 @@ export default defineConfig({
     baseURL: 'http://localhost:4273',
     trace: 'retain-on-failure',
     locale: 'de-DE',
+    launchOptions: { args: ['--lang=de-DE'] },
   },
   projects: [
     { name: 'desktop', use: { ...devices['Desktop Chrome'] } },

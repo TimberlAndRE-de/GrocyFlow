@@ -75,6 +75,8 @@ export const activityFields: Record<string, string> = {
 export function activityValue(v: unknown): string {
   if (v === null || v === undefined) return 'Nicht erfasst';
   if (typeof v === 'boolean') return v ? 'Ja' : 'Nein';
+  if (typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v))
+    return v.split('-').reverse().join('.');
   if (typeof v === 'object' && !Array.isArray(v) && 'state' in v) {
     const datum = v as { state: string; value?: unknown };
     return datum.state === 'value'
@@ -101,6 +103,10 @@ export function activityValue(v: unknown): string {
     manual: 'Manuell',
     rule: 'Zuordnungsregel',
     off: 'Produktdaten',
+    owner: 'Manuell bestätigt',
+    local: 'Lokal zugeordnet',
+    system: 'System',
+    derived: 'Automatisch abgeleitet',
     active: 'Aktiv',
     draft: 'Entwurf',
     archived: 'Archiviert',
@@ -169,6 +175,12 @@ export function activitySummary(entry: ActivityEntry) {
     (entry.changeCount > changes.length ||
       changes.filter((c) => c.objectType === 'inventory_movements').length > 1);
   let summary = '';
+  const batch = changes.find(
+    (c) =>
+      c.objectType === 'stock_batches' &&
+      typeof c.before?.remaining === 'string' &&
+      typeof c.after?.remaining === 'string',
+  );
   const changed = changes.find(
     (c) =>
       c.before &&
@@ -191,7 +203,10 @@ export function activitySummary(entry: ActivityEntry) {
           ? 'Gekauft'
           : 'Noch nicht gekauft'
         : `${activityFields[key]}: ${activityValue(changed.before![key])} → ${activityValue(changed.after![key])}`;
-  } else if (movement?.after?.location)
+  } else if (batch)
+    summary =
+      `Chargenbestand: ${exactQuantity(batch.before!.remaining)} → ${exactQuantity(batch.after!.remaining)} ${typeof batch.after!.unit === 'string' ? batch.after!.unit : ''}`.trim();
+  else if (movement?.after?.location)
     summary = `Lagerort: ${activityValue(movement.after.location)}`;
   else if (entry.action === 'shopping.text') summary = 'Noch nicht gekauft';
   else if (entry.changeCount > 1)
