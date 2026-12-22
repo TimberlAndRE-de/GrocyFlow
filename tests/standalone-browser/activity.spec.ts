@@ -86,6 +86,15 @@ test('M3 UX compact journal, keyboard, back navigation and representative screen
     .filter({ hasText: 'Verbraucht' })
     .first();
   await expect(consume).toContainText('−125,25');
+  await expect(rows.first().locator('.activity-quantity')).toHaveText('+500 g');
+  await expect(consume.locator('.activity-quantity')).toHaveText('−125,25 g');
+  expect(
+    await consume.locator('.activity-quantity').evaluate((el) => {
+      const range = document.createRange();
+      range.selectNodeContents(el);
+      return range.getClientRects().length;
+    }),
+  ).toBe(1);
   const visible = await rows.evaluateAll(
     (nodes) =>
       nodes.filter((n) => {
@@ -97,7 +106,7 @@ test('M3 UX compact journal, keyboard, back navigation and representative screen
   await view.evaluate((el) => {
     el.scrollTop = 0;
   });
-  await screenshotPair(page, 'compact', 'v100-m3-ux');
+  await screenshotPair(page, 'compact', 'v100-m3-polish');
   const expanded = info.project.name === 'desktop' ? rows.first() : consume;
   await expanded.locator('summary').focus();
   await page.keyboard.press('Enter');
@@ -105,10 +114,27 @@ test('M3 UX compact journal, keyboard, back navigation and representative screen
   expect(requests).toBe(1);
   await expect(expanded).not.toContainText('Fachwert');
   await expect(expanded).not.toContainText('Nicht erfasst →');
+  await expect(expanded.locator('.activity-details')).not.toContainText(
+    'Gramm → Gramm',
+  );
+  await expect(expanded.locator('.activity-details')).not.toContainText(
+    '-125.25',
+  );
+  await expect(expanded.locator('.activity-details')).toContainText(
+    info.project.name === 'desktop' ? '500 g' : '−125,25 g',
+  );
+  const pair = expanded.locator('.activity-values > div').first();
+  expect(
+    await pair.evaluate(
+      (el) =>
+        el.querySelector('dd')!.getBoundingClientRect().left >
+        el.querySelector('dt')!.getBoundingClientRect().left,
+    ),
+  ).toBe(true);
   await view.evaluate((el) => {
     el.scrollTop = 0;
   });
-  await screenshotPair(page, 'expanded', 'v100-m3-ux');
+  await screenshotPair(page, 'expanded', 'v100-m3-polish');
   await expanded.locator('summary').focus();
   await page.keyboard.press('Space');
   await expect(expanded.locator('details')).not.toHaveAttribute('open');
@@ -121,7 +147,33 @@ test('M3 UX compact journal, keyboard, back navigation and representative screen
   await view.evaluate((el) => {
     el.scrollTop = 0;
   });
-  await screenshotPair(page, 'filters', 'v100-m3-ux');
+  await screenshotPair(page, 'filters', 'v100-m3-polish');
+  if (info.project.name === 'mobile') {
+    const original = page.viewportSize()!;
+    const from = await page.getByLabel('Von', { exact: true }).boundingBox();
+    const until = await page
+      .getByLabel('Bis einschließlich', { exact: true })
+      .boundingBox();
+    expect(Math.abs(from!.y - until!.y)).toBeLessThan(2);
+    await page.setViewportSize({ width: original.width, height: 400 });
+    await page.getByLabel('Produkt / Objekt', { exact: true }).focus();
+    await page
+      .getByRole('button', { name: 'Filter anwenden / Neu laden', exact: true })
+      .scrollIntoViewIfNeeded();
+    await expect(
+      page.getByRole('button', {
+        name: 'Filter anwenden / Neu laden',
+        exact: true,
+      }),
+    ).toBeInViewport();
+    await expect(
+      page.getByRole('button', { name: 'Filter zurücksetzen', exact: true }),
+    ).toBeInViewport();
+    expect(await view.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(
+      true,
+    );
+    await page.setViewportSize(original);
+  }
   await page.getByRole('button', { name: 'Filter', exact: true }).click();
   const finish = rows.filter({ hasText: 'Einkauf abgeschlossen' }).first();
   await finish.locator('summary').click();
@@ -345,7 +397,7 @@ test('M3 administrative history is a separate protected view', async ({
   await page.getByRole('dialog').evaluate((el) => {
     el.scrollTop = 0;
   });
-  await screenshotPair(page, 'administrative', 'v100-m3-ux');
+  await screenshotPair(page, 'administrative', 'v100-m3-polish');
   const response = await page.request.get(
     '/api/standalone/history?scope=admin',
     { headers: await identityHeaders(page) },

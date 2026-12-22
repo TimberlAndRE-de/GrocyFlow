@@ -15,8 +15,7 @@
     Settings2,
   } from '@lucide/svelte';
   import {
-    activityFields,
-    activityValue,
+    activityDetailRows,
     activityAvatar,
     activitySummary,
   } from '#lib/activity-presentation.js';
@@ -269,10 +268,10 @@
                 >Suche nach dem Anfang des Namens</span
               ></label
             >
-            <label
+            <label class="filter-date"
               >Von<input type="date" lang="de-DE" bind:value={from} /></label
             >
-            <label
+            <label class="filter-date"
               >Bis einschließlich<input
                 type="date"
                 lang="de-DE"
@@ -384,13 +383,13 @@
                       </p>{/if}
                     {#if !change.after}<p>Entfernt</p>{/if}
                     <dl class="activity-values">
-                      {#each [...new Set( [...Object.keys(change.before ?? {}), ...Object.keys(change.after ?? {})] )].filter((key) => key !== 'name' || !!change.before) as key (key)}
+                      {#each activityDetailRows(change) as row (row.key)}
                         <div>
-                          <dt>{activityFields[key] ?? 'Weitere Angabe'}</dt>
+                          <dt>{row.label}</dt>
                           <dd>
-                            {#if key === 'icon'}
+                            {#if row.key === 'icon'}
                               <span class="inline-flex items-center gap-2">
-                                {#if typeof change.before?.icon === 'string'}<span
+                                {#if (row.changed || !change.after) && typeof change.before?.icon === 'string'}<span
                                     role="img"
                                     aria-label="Vorheriges Produktsymbol"
                                     ><FoodIcon
@@ -398,8 +397,8 @@
                                       size={24}
                                     /></span
                                   >{/if}
-                                {#if change.before && change.after}<span
-                                    aria-hidden="true">→</span
+                                {#if row.changed}<span aria-hidden="true"
+                                    >→</span
                                   >{/if}
                                 {#if typeof change.after?.icon === 'string'}<span
                                     role="img"
@@ -410,19 +409,7 @@
                                     /></span
                                   >{/if}
                               </span>
-                            {:else if key === 'done' && !change.before}{change
-                                .after?.done
-                                ? 'Gekauft'
-                                : 'Noch nicht gekauft'}
-                            {:else if !change.before}{activityValue(
-                                change.after?.[key],
-                              )}
-                            {:else if !change.after}{activityValue(
-                                change.before[key],
-                              )}
-                            {:else}{activityValue(change.before[key])} → {activityValue(
-                                change.after[key],
-                              )}{/if}
+                            {:else}{row.value}{/if}
                           </dd>
                         </div>
                       {/each}
@@ -666,7 +653,17 @@
     border-top: 1px solid var(--border);
   }
   .activity-values > div {
-    margin-block: 0.4rem;
+    display: grid;
+    grid-template-columns: minmax(7rem, 1fr) minmax(0, 2fr);
+    gap: 0.25rem 1rem;
+    padding-block: 0.3rem;
+    align-items: baseline;
+  }
+  .activity-values dd {
+    min-width: 0;
+    text-align: right;
+    overflow-wrap: anywhere;
+    font-variant-numeric: tabular-nums;
   }
   .activity-values dt {
     color: var(--muted);
@@ -698,13 +695,50 @@
       padding-block: 0.85rem;
     }
     .activity-filters {
-      grid-template-columns: minmax(0, 1fr);
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 0.65rem 0.75rem;
+      padding-block: 0.75rem;
+    }
+    .activity-filters label {
+      grid-column: 1 / -1;
+    }
+    .activity-filters .filter-date {
+      grid-column: auto;
+    }
+    .activity-filters input,
+    .activity-filters select {
+      margin-top: 0.25rem;
+      padding: 0.5rem 0.6rem;
+    }
+    .filter-actions {
+      position: sticky;
+      bottom: 0;
+      z-index: 1;
+      background: var(--surface);
+      padding-block: 0.5rem;
+      gap: 0.5rem;
+      border-top: 1px solid var(--border);
+    }
+    .filter-actions button {
+      flex: 1 1 8rem;
     }
     .activity-edge {
       max-width: 30%;
     }
     .activity-details {
       margin-left: 0;
+    }
+  }
+  @media (max-width: 359px) {
+    .activity-filters .filter-date {
+      grid-column: 1 / -1;
+    }
+    .activity-values > div {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 0.1rem;
+    }
+    .activity-values dd {
+      text-align: left;
     }
   }
 </style>

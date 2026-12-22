@@ -1,4 +1,40 @@
-import type { ActivityEntry } from './activity-types.js';
+import type { ActivityChange, ActivityEntry } from './activity-types.js';
+
+const numericFields = new Set([
+  'delta',
+  'remaining',
+  'minimum',
+  'package_amount',
+  'numerator',
+  'denominator',
+  'package_requests',
+  'leadDays',
+  'position',
+  'energy-kj_100g',
+  'energy-kcal_100g',
+  'fat_100g',
+  'saturated-fat_100g',
+  'carbohydrates_100g',
+  'sugars_100g',
+  'fiber_100g',
+  'proteins_100g',
+  'salt_100g',
+  'sodium_100g',
+]);
+export function compactUnit(value: unknown): string {
+  if (typeof value !== 'string') return activityValue(value);
+  return (
+    (
+      {
+        Gramm: 'g',
+        Kilogramm: 'kg',
+        Milliliter: 'ml',
+        Liter: 'l',
+        Stück: 'Stk.',
+      } as Record<string, string>
+    )[value] ?? value
+  );
+}
 
 export const activityFields: Record<string, string> = {
   kind: 'Artikelart',
@@ -72,28 +108,37 @@ export const activityFields: Record<string, string> = {
   nova: 'NOVA',
   ecoscore: 'Umweltbewertung',
 };
-export function activityValue(v: unknown): string {
+export function activityValue(v: unknown, key = ''): string {
   if (v === null || v === undefined) return 'Nicht erfasst';
+  if (key === 'unit') return compactUnit(v);
+  if (
+    ((typeof v === 'string' && numericFields.has(key)) ||
+      typeof v === 'number') &&
+    /^-?\d+(\.\d+)?$/.test(String(v))
+  )
+    return exactQuantity(String(v));
   if (typeof v === 'boolean') return v ? 'Ja' : 'Nein';
   if (typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v))
     return v.split('-').reverse().join('.');
   if (typeof v === 'object' && !Array.isArray(v) && 'state' in v) {
     const datum = v as { state: string; value?: unknown };
     return datum.state === 'value'
-      ? activityValue(datum.value)
+      ? activityValue(datum.value, key)
       : datum.state === 'missing'
         ? 'Nicht erfasst'
         : datum.state === 'not_applicable'
           ? 'Nicht zutreffend'
           : 'Unbekannt';
   }
-  if (Array.isArray(v)) return v.map(activityValue).join(', ') || 'Keine';
+  if (Array.isArray(v))
+    return v.map((x) => activityValue(x, key)).join(', ') || 'Keine';
   if (typeof v === 'object')
     return (
       Object.entries(v)
         .filter(([k]) => !k.endsWith('_id'))
         .map(
-          ([k, x]) => `${activityFields[k] ?? 'Angabe'}: ${activityValue(x)}`,
+          ([k, x]) =>
+            `${activityFields[k] ?? 'Angabe'}: ${activityValue(x, k)}`,
         )
         .join(' · ') || 'Keine Angaben'
     );
@@ -128,6 +173,59 @@ export function exactQuantity(v: unknown): string {
   return typeof v === 'string' && /^-?\d+(\.\d+)?$/.test(v)
     ? v.replace('.', ',').replace(/^-/, '−')
     : activityValue(v);
+}
+
+/** Context remains visible once; only actual recorded differences get an arrow. */
+export function activityDetailRows(change: ActivityChange) {
+  const keys = [
+    ...new Set([
+      ...Object.keys(change.before ?? {}),
+      ...Object.keys(change.after ?? {}),
+    ]),
+  ];
+  const quantities = ['delta', 'remaining', 'minimum', 'package_amount'];
+  const joinedUnit =
+    keys.some((k) => quantities.includes(k)) &&
+    [change.before, change.after]
+      .filter((side) => side !== null)
+      .every(
+        (side) =>
+          typeof side.unit !== 'string' ||
+          quantities.some((k) => side[k] !== undefined && side[k] !== null),
+      );
+  return keys
+    .filter(
+      (k) => !(k === 'unit' && joinedUnit) && !(k === 'name' && !change.before),
+    )
+    .map((key) => {
+      const format = (side: Record<string, unknown> | null) => {
+        const v = side?.[key];
+        if (key === 'done' && typeof v === 'boolean')
+          return v ? 'Gekauft' : 'Noch nicht gekauft';
+        const text = activityValue(v, key);
+        return quantities.includes(key) &&
+          v !== null &&
+          v !== undefined &&
+          typeof side?.unit === 'string'
+          ? `${text}\u00a0${compactUnit(side.unit)}`
+          : text;
+      };
+      const before = format(change.before),
+        after = format(change.after);
+      const changed =
+        !!change.before &&
+        !!change.after &&
+        (JSON.stringify(change.before[key]) !==
+          JSON.stringify(change.after[key]) ||
+          (quantities.includes(key) &&
+            change.before.unit !== change.after.unit));
+      return {
+        key,
+        label: activityFields[key] ?? 'Weitere Angabe',
+        changed,
+        value: changed ? `${before} → ${after}` : change.after ? after : before,
+      };
+    });
 }
 
 export function activityAvatar(entry: ActivityEntry) {
@@ -168,7 +266,7 @@ export function activitySummary(entry: ActivityEntry) {
     typeof delta === 'string' &&
     /^-?\d+(\.\d+)?$/.test(delta) &&
     typeof unit === 'string'
-      ? `${delta.startsWith('-') ? '' : '+'}${exactQuantity(delta)} ${unit}`
+      ? `${delta.startsWith('-') ? '' : '+'}${exactQuantity(delta)} ${compactUnit(unit)}`
       : '';
   const partial =
     !!movement &&
@@ -202,10 +300,10 @@ export function activitySummary(entry: ActivityEntry) {
         ? changed.after!.done
           ? 'Gekauft'
           : 'Noch nicht gekauft'
-        : `${activityFields[key]}: ${activityValue(changed.before![key])} → ${activityValue(changed.after![key])}`;
+        : `${activityFields[key]}: ${activityValue(changed.before![key], key)} → ${activityValue(changed.after![key], key)}`;
   } else if (batch)
     summary =
-      `Chargenbestand: ${exactQuantity(batch.before!.remaining)} → ${exactQuantity(batch.after!.remaining)} ${typeof batch.after!.unit === 'string' ? batch.after!.unit : ''}`.trim();
+      `Chargenbestand: ${exactQuantity(batch.before!.remaining)} → ${exactQuantity(batch.after!.remaining)} ${typeof batch.after!.unit === 'string' ? compactUnit(batch.after!.unit) : ''}`.trim();
   else if (movement?.after?.location)
     summary = `Lagerort: ${activityValue(movement.after.location)}`;
   else if (entry.action === 'shopping.text') summary = 'Noch nicht gekauft';
