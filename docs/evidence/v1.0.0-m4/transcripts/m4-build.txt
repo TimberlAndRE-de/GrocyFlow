@@ -59,7 +59,7 @@ In Zeile:6 Zeichen:1
 + ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
     + CategoryInfo          : NotSpecified: ([PLUGIN_TIMINGS...1s build (93%).:String) [], RemoteException
     + FullyQualifiedErrorId : NativeCommandError
- 
+
 
   total  %build  calls    avg    max  callback
    3.4s     56%   2432  1.4ms  287ms  plugin vite-plugin-svelte:compile · transform

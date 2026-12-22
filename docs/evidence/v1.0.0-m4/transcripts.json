@@ -1,41 +1,41 @@
 {
-  "note": "Development iterations include failed, aborted and superseded attempts; no pass status inferred. Routine request telemetry and any synthetic connection credentials/private-key blocks removed.",
+  "note": "Development iterations include failed, aborted and superseded attempts; no pass status inferred. Routine request telemetry and any synthetic connection credentials/private-key blocks removed. Published whitespace normalized; original source hashes retained.",
   "transcripts": [
     {
       "source": ".cache/m4-all-unit.log",
       "file": "transcripts/m4-all-unit.txt",
       "originalSha256": "8274aaabc481d770295a9c02f057effbef435a8a667ee29770d94b58805c0e44",
-      "publishedSha256": "db88e134a05a4ef7e3258bb43d522aed8827a0f69135d0b8e4e9e3e5c71c712a"
+      "publishedSha256": "fd51a3105e54d364acd837fc5f77b8d586b287047807dc1b724a80230ff1d1c3"
     },
     {
       "source": ".cache/m4-build-2.log",
       "file": "transcripts/m4-build-2.txt",
       "originalSha256": "ab2be8abdbab7da93e250ed640e5e1b65256d69885d2350f203ef6bc3370841b",
-      "publishedSha256": "ddcb070def3698789fc9a3884fd04eb59b79ff02045559ede513d5d6691412af"
+      "publishedSha256": "cc0a9663f574324d4a6efc383b82b21cf84b623dda4e3be95ef2075bbe9cdd1d"
     },
     {
       "source": ".cache/m4-build-final.log",
       "file": "transcripts/m4-build-final.txt",
       "originalSha256": "825333344fcc4ccf15583cf54224d52f70d1c4f35a322758a8dea7146443b310",
-      "publishedSha256": "4a19e0e3465a4491bf459cb6daafe4cf0caba2cb4ea16b09ff1f9f8641c34b63"
+      "publishedSha256": "b3c2ee92b667d109f5cb7fc077ff2179f62f0cbca4e61dce03051a5154d70ca2"
     },
     {
       "source": ".cache/m4-build-optimized.log",
       "file": "transcripts/m4-build-optimized.txt",
       "originalSha256": "b3a5667b174dee86bb60dad10505439d2ee6fff4d3a621403748f076234b421a",
-      "publishedSha256": "141d349e6c0d6d66892a322d0c75f9b249935f629c24752ea418e136159eb7c1"
+      "publishedSha256": "3d3fd280697373ce60f9ac93237aba31334f5e97a7fb6356980773f162c46aa6"
     },
     {
       "source": ".cache/m4-build.log",
       "file": "transcripts/m4-build.txt",
       "originalSha256": "907962af9472424d1db133d4dae4d686fcbfad43cae889a341d8feb75e6433df",
-      "publishedSha256": "5fe1b71edcd9792aa177c973a122297d9c3e74b90bdc0174a2329eefc0f20105"
+      "publishedSha256": "293ca9e50f990b22581ef06f45f991d3bf61140612a3cc29ed578376481e811d"
     },
     {
       "source": ".cache/m4-check-2.log",
       "file": "transcripts/m4-check-2.txt",
       "originalSha256": "b301606b81420839f06144128bc0bc8719c6d4131cbb3ffab0f98162dacdd72e",
-      "publishedSha256": "98782be1fea5cc002ae5ebba2d96c3b0f2c89072fbad923ded26d199b68b66e8"
+      "publishedSha256": "caeb21a97ad7fe3e5b69f60ef1be5b495690a7e072b1c570ebf21c7d1043a9bb"
     },
     {
       "source": ".cache/m4-check-3.log",
@@ -113,7 +113,7 @@
       "source": ".cache/m4-final-check-ops.log",
       "file": "transcripts/m4-final-check-ops.txt",
       "originalSha256": "6c82266589c61a96811e3685325f38f71e81363e28f308bb46d892fd76c72eb0",
-      "publishedSha256": "6c82266589c61a96811e3685325f38f71e81363e28f308bb46d892fd76c72eb0"
+      "publishedSha256": "c7869d93102e0c2984ff4a5206358b4b1883de05bf9ad8ed2d8aef85f6099e96"
     },
     {
       "source": ".cache/m4-final-check.log",
@@ -143,19 +143,19 @@
       "source": ".cache/m4-full-final.log",
       "file": "transcripts/m4-full-final.txt",
       "originalSha256": "faacce184ede2127d694f634b80c8f457bb207bf5e5b01f8391f1537fe86f2a8",
-      "publishedSha256": "ae40ece57b57567598447fb40471dd6db902eb966e718e77c32a869edc853593"
+      "publishedSha256": "d045a424d3c11e07dff278b387bfd63261ea21b0138ba2523347ed28d8d5df12"
     },
     {
       "source": ".cache/m4-full-optimized.log",
       "file": "transcripts/m4-full-optimized.txt",
       "originalSha256": "f78908efbe9678ac86b67adb8825ddf99b5ebdf18d93d5e761e38c4ba956bf34",
-      "publishedSha256": "6052af560dca3ae30b3087b9f17c57968bf1e7cbac40bd47a6a50bc20bb19255"
+      "publishedSha256": "6ffdd85d669064cb127e7c2585ffc69a366f776def366085d7a40cccfc9a6618"
     },
     {
       "source": ".cache/m4-full-pg-browser.log",
       "file": "transcripts/m4-full-pg-browser.txt",
       "originalSha256": "4ce9b9898adf31c754842dafdf2e37330ec55f2f82c17099b400e63ea34f809b",
-      "publishedSha256": "8fd248304343b4291992749ad5200a4fc6e33880419d64338904abb010b1c7e8"
+      "publishedSha256": "5530ab789c683ef1adc72c18ebc8127385beab6ca628c0a5c422e46e039dcff6"
     },
     {
       "source": ".cache/m4-lint-2.log",
@@ -185,43 +185,43 @@
       "source": ".cache/m4-lint.log",
       "file": "transcripts/m4-lint.txt",
       "originalSha256": "760acb4ff79c24600d2e9109bed74b6e8bdbfb79329dca29a6f6082d4bdd1c4a",
-      "publishedSha256": "60f53da26a9ba56b0b37891ef0d21d08c38cee4c129cdd5f411f879e2759bcac"
+      "publishedSha256": "627f7c1122a3fa5231a3355d4d4b6f2804924a97524cadbdbcc9cd708b578a03"
     },
     {
       "source": ".cache/m4-operator-build-2.log",
       "file": "transcripts/m4-operator-build-2.txt",
       "originalSha256": "6c95fdb444f28f3fc5b2bdb1ec494f9446974cf81b039a8fb74eae1684902bc8",
-      "publishedSha256": "e3259ba724a509c31dc123d4ab9c2dd4443069b5ee50e38dd9d4fdda94b9aba2"
+      "publishedSha256": "9dd41a17b0daf4d31876a320b30c5081c5b318d9f8f868066fe94fe4c36da22f"
     },
     {
       "source": ".cache/m4-operator-build.log",
       "file": "transcripts/m4-operator-build.txt",
       "originalSha256": "fceef0e5d1f3a073888a1db75189aa6bc03251fa7047b497e18febec980339e2",
-      "publishedSha256": "9aa3ee1b47d6e9773ccb2f499b71f5b751f575fef709128fbfe18fcd5c1beacb"
+      "publishedSha256": "da016026f3ea3bdbc4758452a87941376cac80170ee035d9e0c68a4842cafc5b"
     },
     {
       "source": ".cache/m4-ops-check-2.log",
       "file": "transcripts/m4-ops-check-2.txt",
       "originalSha256": "091713dbbd04987d7cea9eaf5ec8eba8bf521310cec012d7679b762e05b0189c",
-      "publishedSha256": "6c82266589c61a96811e3685325f38f71e81363e28f308bb46d892fd76c72eb0"
+      "publishedSha256": "c7869d93102e0c2984ff4a5206358b4b1883de05bf9ad8ed2d8aef85f6099e96"
     },
     {
       "source": ".cache/m4-ops-check-3.log",
       "file": "transcripts/m4-ops-check-3.txt",
       "originalSha256": "091713dbbd04987d7cea9eaf5ec8eba8bf521310cec012d7679b762e05b0189c",
-      "publishedSha256": "6c82266589c61a96811e3685325f38f71e81363e28f308bb46d892fd76c72eb0"
+      "publishedSha256": "c7869d93102e0c2984ff4a5206358b4b1883de05bf9ad8ed2d8aef85f6099e96"
     },
     {
       "source": ".cache/m4-ops-check.log",
       "file": "transcripts/m4-ops-check.txt",
       "originalSha256": "091713dbbd04987d7cea9eaf5ec8eba8bf521310cec012d7679b762e05b0189c",
-      "publishedSha256": "6c82266589c61a96811e3685325f38f71e81363e28f308bb46d892fd76c72eb0"
+      "publishedSha256": "c7869d93102e0c2984ff4a5206358b4b1883de05bf9ad8ed2d8aef85f6099e96"
     },
     {
       "source": ".cache/m4-ops-optimized.log",
       "file": "transcripts/m4-ops-optimized.txt",
       "originalSha256": "091713dbbd04987d7cea9eaf5ec8eba8bf521310cec012d7679b762e05b0189c",
-      "publishedSha256": "6c82266589c61a96811e3685325f38f71e81363e28f308bb46d892fd76c72eb0"
+      "publishedSha256": "c7869d93102e0c2984ff4a5206358b4b1883de05bf9ad8ed2d8aef85f6099e96"
     },
     {
       "source": ".cache/m4-optimized-check.log",
@@ -239,7 +239,7 @@
       "source": ".cache/m4-optimized-test.log",
       "file": "transcripts/m4-optimized-test.txt",
       "originalSha256": "25d5257c2b95280b361e14b12509a2728ee6f851383a81ca03ef0a2dee9e63de",
-      "publishedSha256": "25d5257c2b95280b361e14b12509a2728ee6f851383a81ca03ef0a2dee9e63de"
+      "publishedSha256": "b2b918dfeca6f53995b04e8c9028390f9d735fe32202f1f08655eba6e618e0b4"
     },
     {
       "source": ".cache/m4-performance-1.log",
@@ -287,7 +287,7 @@
       "source": ".cache/m4-pg-2.log",
       "file": "transcripts/m4-pg-2.txt",
       "originalSha256": "bb3716c98a12231ae765abf322a79f9b05b878138f2cd9dd1ca8c53208963389",
-      "publishedSha256": "6673d85c6bf5bb37e9c84ffdccf293105489a2ce26234eb3beffd047194d9a5d"
+      "publishedSha256": "d82933e51f3e9109897cb1171e5083a7735f3043d1a8ac3ed3ef0bea4dd6ee75"
     },
     {
       "source": ".cache/m4-pg-3.log",
@@ -299,13 +299,13 @@
       "source": ".cache/m4-pg-4.log",
       "file": "transcripts/m4-pg-4.txt",
       "originalSha256": "11394353a2c2afe863b830142eda8fb5b0fd3b4db5f7bc0d9634f0b8d906df3a",
-      "publishedSha256": "339568c2efba8a6c58690488d3bb24be6fcc0ebb8927f4aa933f9fccde250b0c"
+      "publishedSha256": "0ef3b57f3a352c1d558e1871771bc8b7c5808dc629be77eb3b5e1f3bd6869557"
     },
     {
       "source": ".cache/m4-pg-5.log",
       "file": "transcripts/m4-pg-5.txt",
       "originalSha256": "e58e40e3b860fafc4c1604704eb1bb7d015b5a9e58acb1346fee8b25491be212",
-      "publishedSha256": "8c9a0a15a5844fca50b8d9bed2fab73fee97b61d32460984130289e280cbd550"
+      "publishedSha256": "ac4845bd47014a162286076f76f0e0befbabb34059c2378eb446f6769a12c474"
     },
     {
       "source": ".cache/m4-pg-6.log",
@@ -347,19 +347,19 @@
       "source": ".cache/m4-recovery-build-final.log",
       "file": "transcripts/m4-recovery-build-final.txt",
       "originalSha256": "2f531f990ff24665322a0bec3ace93abb6500012a5c0c762404d91da42de18dc",
-      "publishedSha256": "4b42adccf385fb954c82038d6763440dd59ab3ae178116e8b3377ae55424ee01"
+      "publishedSha256": "85b89be4dc5710a3ad741af1eec8e8f8a516d53158db6f13fc91de639c204ea4"
     },
     {
       "source": ".cache/m4-recovery-build-optimized.log",
       "file": "transcripts/m4-recovery-build-optimized.txt",
       "originalSha256": "70e97a052c7712509868870227ceb6ab82f1bed1d8b6554edc9c52484a73845c",
-      "publishedSha256": "7a482e4a6f75d748a984df3e1f04d1836bcd2282457fe5ccbc601a557e3d3a9f"
+      "publishedSha256": "3017c3efb53b45f24c6ca4efa009e92cd083fae887bbf360506f57cb9b0382c1"
     },
     {
       "source": ".cache/m4-recovery-build.log",
       "file": "transcripts/m4-recovery-build.txt",
       "originalSha256": "286d2ce2e81df777ce4c9be6a5a7cc72ea80b1f2f2e82cddffeaf9782934ba86",
-      "publishedSha256": "df5c96851b4145e87e36edf68f39f7f9f35c8b10f88db6a81caf81d4821e62c6"
+      "publishedSha256": "3f5962547b07aec698064a85547c4a6689ae6b2f308e90c0657be1be2ffdfea9"
     },
     {
       "source": ".cache/m4-recovery-final.log",
@@ -377,7 +377,7 @@
       "source": ".cache/m4-recovery.log",
       "file": "transcripts/m4-recovery.txt",
       "originalSha256": "eff739523da288a660d42015b44e6ed7e31b60b49dfa26754dcf248ad9dfb5fa",
-      "publishedSha256": "82655d39cb6c093c8ae75087c491281531a823f4351a4accabfaac84d8114e8a"
+      "publishedSha256": "b2c73d0fb1bd18d600f07fbaea0045c5678611a89ad809b525206de2df98ce54"
     },
     {
       "source": ".cache/m4-reference-final.log",
@@ -407,37 +407,37 @@
       "source": ".cache/m4-runtime-build-optimized.log",
       "file": "transcripts/m4-runtime-build-optimized.txt",
       "originalSha256": "dd4cc0234fa7d4268ae7998223e4b829349d636016248b65862d2144d4c4a80e",
-      "publishedSha256": "699fa162e7011e2e8c26e7c12edcd6fca8c17830fa6644a2fc60d55ad2d505f0"
+      "publishedSha256": "df970cc98ca3fcb3965c2986f104b3693f8d1fd1ea3e862e0e7553ff8f4c5d53"
     },
     {
       "source": ".cache/m4-runtime-build.log",
       "file": "transcripts/m4-runtime-build.txt",
       "originalSha256": "6f26d8622419ca58f6ce183bf68ce4d5212a868e571655c7e62603b6f24d8776",
-      "publishedSha256": "bf95cbd82567ef4cab63d475b16879c9a6232b6001931e2ef821258eb4d99d74"
+      "publishedSha256": "012a9fed745dba0d78f18d09a5ae3650a5160c7c1a247b72972d0e20fb39f3dd"
     },
     {
       "source": ".cache/m4-unit-2.log",
       "file": "transcripts/m4-unit-2.txt",
       "originalSha256": "ecc1f7f9ff026efaff688ca6d0846f9063782c0c5d2d6cc4214c2927754ca05f",
-      "publishedSha256": "5dfd33b4fa416f34ce57eae7c3d74d657129ed409a8d5c30055fb87db8bf0b61"
+      "publishedSha256": "f4df01ea53117c673a690c5be9636583c4f3561baddc38ffba02fa49f9144367"
     },
     {
       "source": ".cache/m4-unit-3.log",
       "file": "transcripts/m4-unit-3.txt",
       "originalSha256": "8da5d89c84ced70bdb1ea91bc4d9de61592bf5f3cd80928e3b9e2f52d287e556",
-      "publishedSha256": "051914c2fca39028080342aa8c74a5f46017b9efbeb29789ce35698d8a998193"
+      "publishedSha256": "d5d00ded2a592fade787c82451722dc5d7a9ad8e7927591a631ac8ac9d94428b"
     },
     {
       "source": ".cache/m4-unit-4.log",
       "file": "transcripts/m4-unit-4.txt",
       "originalSha256": "159b01c8ce7a92e7008336d16b89745629ddff7c0754493e572bf3bd2d359e6e",
-      "publishedSha256": "bdce64c3527e4757b5d229b76d20ace71b8957cf1718f7b6c624a71ed2928bc8"
+      "publishedSha256": "4362826e276d813ced20503fbb3c4c5c6ee35966351182dbcd92ef907f38747f"
     },
     {
       "source": ".cache/m4-unit.log",
       "file": "transcripts/m4-unit.txt",
       "originalSha256": "b0be6e1d86dd6698bcf5b94bbcd9771b4352497f19c85edb757017cec2e63f50",
-      "publishedSha256": "7103783f5365d086ff4d404cf215128e8f5dfd9226ab47707c8724663a3477c0"
+      "publishedSha256": "8ce2a4ffd59e2037487d89d6d375efd33f8068abc8f10fa7f0470243a36cd284"
     }
   ]
 }

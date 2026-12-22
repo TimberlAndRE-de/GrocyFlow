@@ -257,7 +257,7 @@ Running 98 tests using 1 worker
   ok 98 [mobile] › tests\standalone-browser\v051.spec.ts:390:1 › v051 backup settings explain a rejected start and preserve the last successful time (2.0s)
 
 
-  1) [desktop] › tests\standalone-browser\mail.spec.ts:33:1 › M4 own recipient, explicit consent, SMTP separation and light/dark screenshots 
+  1) [desktop] › tests\standalone-browser\mail.spec.ts:33:1 › M4 own recipient, explicit consent, SMTP separation and light/dark screenshots
 
     Test timeout of 45000ms exceeded.
 
@@ -285,7 +285,7 @@ Running 98 tests using 1 worker
 
     ────────────────────────────────────────────────────────────────────────────────────────────────
 
-  2) [mobile] › tests\standalone-browser\mail.spec.ts:33:1 › M4 own recipient, explicit consent, SMTP separation and light/dark screenshots 
+  2) [mobile] › tests\standalone-browser\mail.spec.ts:33:1 › M4 own recipient, explicit consent, SMTP separation and light/dark screenshots
 
     Test timeout of 45000ms exceeded.
 
@@ -314,8 +314,8 @@ Running 98 tests using 1 worker
     ────────────────────────────────────────────────────────────────────────────────────────────────
 
   2 failed
-    [desktop] › tests\standalone-browser\mail.spec.ts:33:1 › M4 own recipient, explicit consent, SMTP separation and light/dark screenshots 
-    [mobile] › tests\standalone-browser\mail.spec.ts:33:1 › M4 own recipient, explicit consent, SMTP separation and light/dark screenshots 
+    [desktop] › tests\standalone-browser\mail.spec.ts:33:1 › M4 own recipient, explicit consent, SMTP separation and light/dark screenshots
+    [mobile] › tests\standalone-browser\mail.spec.ts:33:1 › M4 own recipient, explicit consent, SMTP separation and light/dark screenshots
   96 passed (7.2m)
 erver","correlation_id":"8e0e4db7-784b-4343-922f-c6fb3c98097e","operation":"stock.refresh","step":"database.shopping.read","duration_ms":15.858099999953993,"outcome":"success","sql_round_trips":8,"durable_commits":0}
 

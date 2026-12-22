@@ -251,7 +251,7 @@ Running 94 tests using 1 worker
   ok 94 [mobile] › tests\standalone-browser\v051.spec.ts:390:1 › v051 backup settings explain a rejected start and preserve the last successful time (3.2s)
 
 
-  1) [mobile] › tests\standalone-browser\experience.spec.ts:31:1 › v050 settings expose actual release/build/schema metadata and licensed local catalog 
+  1) [mobile] › tests\standalone-browser\experience.spec.ts:31:1 › v050 settings expose actual release/build/schema metadata and licensed local catalog
 
     Error: expect(received).toBe(expected) // Object.is equality
 
@@ -278,7 +278,7 @@ Running 94 tests using 1 worker
     ────────────────────────────────────────────────────────────────────────────────────────────────
 
   1 failed
-    [mobile] › tests\standalone-browser\experience.spec.ts:31:1 › v050 settings expose actual release/build/schema metadata and licensed local catalog 
+    [mobile] › tests\standalone-browser\experience.spec.ts:31:1 › v050 settings expose actual release/build/schema metadata and licensed local catalog
   93 passed (5.6m)
 er","correlation_id":"5bc0f93b-0e19-4fd4-a04b-180cff37c892","operation":"stock.refresh","step":"database.shopping.read","duration_ms":23.878100000030827,"outcome":"success","sql_round_trips":8,"durable_commits":0}
 

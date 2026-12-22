@@ -13,4 +13,3 @@
 
     Isolate  38 workers spawned · ~526ms startup each (spawn + environment, per file)
              at least ~1.29s faster with isolate: false — reuses workers across files instead of one per file
-

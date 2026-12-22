@@ -4,18 +4,18 @@ In Zeile:2 Zeichen:1
 + ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
     + CategoryInfo          : NotSpecified: (#0 building wit...g docker driver:String) [], RemoteException
     + FullyQualifiedErrorId : NativeCommandError
- 
+
 
 #1 [internal] load build definition from Dockerfile
 #1 transferring dockerfile: 30B 0.0s
 #1 transferring dockerfile: 4.98kB 0.0s done
 #1 DONE 0.2s
 
-#2 [internal] load metadata for 
+#2 [internal] load metadata for
 docker.io/library/node:24-bookworm-slim@sha256:115c0283a4266dd3efe6c0cd3841738842d8fd66fb8b4fd2eebbaee2ff7d27b8
 #2 DONE 1.8s
 
-#3 [internal] load metadata for 
+#3 [internal] load metadata for
 docker.io/library/debian:13.8-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0
 #3 DONE 1.8s
 
@@ -26,9 +26,9 @@ docker.io/library/debian:13.8-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74
 #5 [internal] load build context
 #5 ...
 
-#6 [pg-tools 1/5] FROM 
+#6 [pg-tools 1/5] FROM
 docker.io/library/debian:13.8-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0
-#6 resolve docker.io/library/debian:13.8-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0 
+#6 resolve docker.io/library/debian:13.8-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0
 0.1s done
 #6 DONE 0.2s
 
@@ -36,10 +36,10 @@ docker.io/library/debian:13.8-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74
 #5 transferring context: 429.61kB 0.1s done
 #5 DONE 0.2s
 
-#7 [dependencies 1/4] FROM 
+#7 [dependencies 1/4] FROM
 docker.io/library/node:24-bookworm-slim@sha256:115c0283a4266dd3efe6c0cd3841738842d8fd66fb8b4fd2eebbaee2ff7d27b8
-#7 resolve 
-docker.io/library/node:24-bookworm-slim@sha256:115c0283a4266dd3efe6c0cd3841738842d8fd66fb8b4fd2eebbaee2ff7d27b8 0.1s 
+#7 resolve
+docker.io/library/node:24-bookworm-slim@sha256:115c0283a4266dd3efe6c0cd3841738842d8fd66fb8b4fd2eebbaee2ff7d27b8 0.1s
 done
 #7 DONE 0.2s
 
@@ -50,7 +50,7 @@ done
 #9 DONE 0.4s
 
 #10 [dependencies 4/4] RUN npm ci --ignore-scripts --no-audit --no-fund
-#10 20.03 
+#10 20.03
 #10 20.03 added 266 packages in 19s
 #10 20.04 npm notice
 #10 20.04 npm notice New major version of npm available! 11.21.3 -> 12.2.3
@@ -62,26 +62,26 @@ done
 #11 [pg-tools 2/5] COPY docker/ACCC4CF8.asc /usr/share/keyrings/postgresql.asc
 #11 CACHED
 
-#12 [pg-tools 3/5] RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates     && echo 'deb 
-[signed-by=/usr/share/keyrings/postgresql.asc] https://apt.postgresql.org/pub/repos/apt trixie-pgdg main' > 
-/etc/apt/sources.list.d/pgdg.list     && apt-get update     && apt-get install -y --no-install-recommends 
-ca-certificates libstdc++6 libatomic1 passwd login.defs libc6="2.41-12+deb13u6" libc-bin="2.41-12+deb13u6" 
-libzstd1="1.5.7+dfsg-1+deb13u1" libpq5="18.7-1.pgdg13+2" postgresql-client-common="297.pgdg13+1" 
-postgresql-client-18="18.7-1.pgdg13+5"     && dpkg --compare-versions "$(dpkg-query -W -f='${Version}' passwd)" ge 
-'1:4.17.5-0+deb13u1'     && dpkg --compare-versions "$(dpkg-query -W -f='${Version}' login.defs)" ge 
-'1:4.17.5-0+deb13u1'     && dpkg-query -W -f='${binary:Package}\t${db:Status-Status}\n' > /tmp/gf-package-state     && 
-awk '$1 ~ /^postgresql-18(:|$)/ && $2 == "installed" {bad=1} END {exit bad}' /tmp/gf-package-state     && rm 
-/tmp/gf-package-state     && find /usr/lib/postgresql/18/bin -maxdepth 1 -type f ! -name pg_dump ! -name pg_restore ! 
--name psql -delete     && find /usr/bin -maxdepth 1 -type l -lname '*postgresql-common/pg_wrapper' ! -name pg_dump ! 
--name pg_restore ! -name psql -delete     && rm -rf /var/lib/apt/lists/*     && rm -f /usr/bin/su /usr/sbin/runuser 
+#12 [pg-tools 3/5] RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates     && echo 'deb
+[signed-by=/usr/share/keyrings/postgresql.asc] https://apt.postgresql.org/pub/repos/apt trixie-pgdg main' >
+/etc/apt/sources.list.d/pgdg.list     && apt-get update     && apt-get install -y --no-install-recommends
+ca-certificates libstdc++6 libatomic1 passwd login.defs libc6="2.41-12+deb13u6" libc-bin="2.41-12+deb13u6"
+libzstd1="1.5.7+dfsg-1+deb13u1" libpq5="18.7-1.pgdg13+2" postgresql-client-common="297.pgdg13+1"
+postgresql-client-18="18.7-1.pgdg13+5"     && dpkg --compare-versions "$(dpkg-query -W -f='${Version}' passwd)" ge
+'1:4.17.5-0+deb13u1'     && dpkg --compare-versions "$(dpkg-query -W -f='${Version}' login.defs)" ge
+'1:4.17.5-0+deb13u1'     && dpkg-query -W -f='${binary:Package}\t${db:Status-Status}\n' > /tmp/gf-package-state     &&
+awk '$1 ~ /^postgresql-18(:|$)/ && $2 == "installed" {bad=1} END {exit bad}' /tmp/gf-package-state     && rm
+/tmp/gf-package-state     && find /usr/lib/postgresql/18/bin -maxdepth 1 -type f ! -name pg_dump ! -name pg_restore !
+-name psql -delete     && find /usr/bin -maxdepth 1 -type l -lname '*postgresql-common/pg_wrapper' ! -name pg_dump !
+-name pg_restore ! -name psql -delete     && rm -rf /var/lib/apt/lists/*     && rm -f /usr/bin/su /usr/sbin/runuser
 /usr/bin/setpriv
 #12 CACHED
 
 #13 [pg-tools 4/5] COPY --from=operator-node /usr/local/bin/node /usr/local/bin/node
 #13 CACHED
 
-#14 [pg-tools 5/5] RUN groupadd -g 1000 node && useradd -u 1000 -g node node     && mkdir -p /data/images && chown 
-node:node /data/images && chmod 700 /data/images     && rm -f /usr/bin/newgrp /usr/bin/sg /usr/bin/chfn /usr/bin/chsh  
+#14 [pg-tools 5/5] RUN groupadd -g 1000 node && useradd -u 1000 -g node node     && mkdir -p /data/images && chown
+node:node /data/images && chmod 700 /data/images     && rm -f /usr/bin/newgrp /usr/bin/sg /usr/bin/chfn /usr/bin/chsh
    && find /usr/bin /usr/sbin -type f -perm /6000 -delete
 #14 CACHED
 

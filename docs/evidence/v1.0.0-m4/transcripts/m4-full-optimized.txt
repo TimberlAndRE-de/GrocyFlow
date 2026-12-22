@@ -257,7 +257,7 @@ Running 98 tests using 1 worker
   ok 98 [mobile] › tests\standalone-browser\v051.spec.ts:390:1 › v051 backup settings explain a rejected start and preserve the last successful time (3.0s)
 
 
-  1) [desktop] › tests\standalone-browser\experience.spec.ts:31:1 › v050 settings expose actual release/build/schema metadata and licensed local catalog 
+  1) [desktop] › tests\standalone-browser\experience.spec.ts:31:1 › v050 settings expose actual release/build/schema metadata and licensed local catalog
 
     Error: expect(received).toBe(expected) // Object.is equality
 
@@ -283,7 +283,7 @@ Running 98 tests using 1 worker
 
     ────────────────────────────────────────────────────────────────────────────────────────────────
 
-  2) [mobile] › tests\standalone-browser\experience.spec.ts:31:1 › v050 settings expose actual release/build/schema metadata and licensed local catalog 
+  2) [mobile] › tests\standalone-browser\experience.spec.ts:31:1 › v050 settings expose actual release/build/schema metadata and licensed local catalog
 
     Error: expect(received).toBe(expected) // Object.is equality
 
@@ -310,8 +310,8 @@ Running 98 tests using 1 worker
     ────────────────────────────────────────────────────────────────────────────────────────────────
 
   2 failed
-    [desktop] › tests\standalone-browser\experience.spec.ts:31:1 › v050 settings expose actual release/build/schema metadata and licensed local catalog 
-    [mobile] › tests\standalone-browser\experience.spec.ts:31:1 › v050 settings expose actual release/build/schema metadata and licensed local catalog 
+    [desktop] › tests\standalone-browser\experience.spec.ts:31:1 › v050 settings expose actual release/build/schema metadata and licensed local catalog
+    [mobile] › tests\standalone-browser\experience.spec.ts:31:1 › v050 settings expose actual release/build/schema metadata and licensed local catalog
   96 passed (6.6m)
 ment":"server","correlation_id":"ebae102f-5a96-4f3f-9066-6bc6897237ba","operation":"stock.refresh","step":"database.shopping.read","duration_ms":40.28269999998156,"outcome":"success","sql_round_trips":8,"durable_commits":0}
 

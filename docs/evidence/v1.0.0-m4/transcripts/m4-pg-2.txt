@@ -18,7 +18,7 @@ In Zeile:2 Zeichen:51
 +                  ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
     + CategoryInfo          : NotSpecified: (node:internal/modules/run_main:107:String) [], RemoteException
     + FullyQualifiedErrorId : NativeCommandError
- 
+
     triggerUncaughtException(
     ^
 

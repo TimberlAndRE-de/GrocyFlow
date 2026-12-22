@@ -20,7 +20,7 @@ In Zeile:4 Zeichen:1
 + ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
     + CategoryInfo          : NotSpecified: (node:internal/modules/run_main:107:String) [], RemoteException
     + FullyQualifiedErrorId : NativeCommandError
- 
+
     triggerUncaughtException(
     ^
 
