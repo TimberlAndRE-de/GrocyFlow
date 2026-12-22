@@ -1,0 +1,48 @@
+{
+  "date": "2026-12-22",
+  "acceptedFunctionalCommit": "129b39f",
+  "acceptedDocumentationCommit": "3a0be51",
+  "branch": "feat/v1.0.0-m3-history",
+  "workingTreeCleanBeforeCloseout": true,
+  "commits": [
+    "f4c4b56 feat(history): add atomic grouped household activity and protected security journal",
+    "f1f38e3 fix(history): restrict household projection and scope browser assertions",
+    "0e0d1c7 test(browser): await persisted theme before the next preference update",
+    "e23da76 docs(history): record M3 acceptance evidence and recovery contract",
+    "355180d feat(history): present a compact accessible household journal",
+    "edc092b fix(history): refine accessible filters and localized recorded values",
+    "c9ac460 fix(history): keep applied filters stable while editing drafts",
+    "b182ebd test(history): wait for applied-filter refresh completion",
+    "f0ce692 docs(history): record M3 UX review and representative browser evidence",
+    "129b39f fix(history): polish exact quantity details and compact mobile filters",
+    "3a0be51 docs(history): record final presentation polish and browser evidence"
+  ],
+  "documents": [
+    "docs/v1.0.0-m3-review.md",
+    "docs/v1.0.0-m3-ux-review.md",
+    "docs/v1.0.0-m3-event-matrix.md",
+    "docs/v1.0.0-m3-operations.md"
+  ],
+  "localLinksChecked": 33,
+  "missingLinks": [],
+  "evidence": [
+    {
+      "directory": "docs/evidence/v1.0.0-m3",
+      "files": 23,
+      "png": 12
+    },
+    {
+      "directory": "docs/evidence/v1.0.0-m3-ux",
+      "files": 26,
+      "png": 16
+    },
+    {
+      "directory": "docs/evidence/v1.0.0-m3-polish",
+      "files": 19,
+      "png": 16
+    }
+  ],
+  "totalPng": 44,
+  "schema": 8,
+  "rerunTests": false
+}

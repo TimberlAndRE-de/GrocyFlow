@@ -1,6 +1,9 @@
 # ADR: Personal users in one independent household installation
 
-Status: architecture accepted by the Owner on 2026-12-21; only M1 implementation authorized.
+Status (2026-12-22): architecture accepted; M1/M2 locally accepted, M3 finally
+accepted technically and optically by the Owner. M4 is planning only; its
+implementation requires separate approval. Historical stage contracts below
+describe their respective implementation scope, not current authorization.
 Parent: [#68](https://github.com/TimberlAndRE-de/GrocyFlow/issues/68).
 M1 [#73](https://github.com/TimberlAndRE-de/GrocyFlow/issues/73), M2 #74, M3 #75, M4 #76, M5 #77, M6 #78.
 
@@ -168,3 +171,18 @@ See the complete [event matrix and contracts](v1.0.0-m3-event-matrix.md).
 Schema 8 is functional, not a step manufactured to reach 9. Two permanent services,
 manual start, explicit operator migrations, authenticated image revalidation and
 backup format 1 remain. No SMTP/outbox/new M4 notification source, undo or #69.
+
+## M3 acceptance and proposed M4 follow-up (2026-12-22)
+
+The Owner accepted the complete local M3 result, including compact standalone
+history and final quantity/detail/filter polish. See the authoritative
+[M3 acceptance record](v1.0.0-m3-acceptance.md). This closes the M3 technical and
+optical acceptance; global release/security/physical-device gates remain open.
+
+[M4 technical plan](v1.0.0-m4-plan.md) is a proposal for approval, not an accepted
+implementation decision. It proposes functional schema 9, bounded transactional
+notification facts, asynchronous personal fan-out/outbox in the app process,
+optional admin SMTP with separately backed-up private key, daily digests and
+explicit restore mail fencing. No M4 migration, source, dependency or secret
+configuration is implemented by this documentation change. The accepted exclusive
+admin/operator password-reset policy remains; no public email-reset flow.

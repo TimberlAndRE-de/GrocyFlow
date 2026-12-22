@@ -1,5 +1,17 @@
 # Agent instructions
 
+## M3 accepted; M4 planning only (2026-12-22)
+
+Owner has given final local technical and optical acceptance for M3 #75,
+including final presentation commit 129b39f and evidence/report commit 3a0be51.
+No further M3 UX changes. Authorizes formal closeout, evidence/completeness audit,
+documentation/local commits and updates to #75/#68. M4 #76 is planning only:
+submit concrete architecture, work packages and acceptance criteria for approval.
+No M4 source/schema/dependency/config implementation, push/PR/merge/release/tag,
+image publication/deployment/TIMBERHOME access. Global remote CI/CodeQL/Trivy,
+physical smartphone/NAS and final release gates remain open.
+This supersedes historical statements that M3 is still pending Owner acceptance.
+
 ## v1.0.0 M3 UX authorization (2026-12-22)
 
 Owner requests a dedicated compact history view, collapsed filters/details,
