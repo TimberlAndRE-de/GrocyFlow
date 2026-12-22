@@ -39,6 +39,7 @@ export type ActivityEntry = {
   source: 'event' | 'legacy';
   action: string;
   actorName: string;
+  actorId?: string | null;
   actorKind: string;
   occurredAt: string;
   changes: ActivityChange[];

@@ -1,5 +1,16 @@
 # Agent instructions
 
+## v1.0.0 M3 UX authorization (2026-12-22)
+
+Owner requests a dedicated compact history view, collapsed filters/details,
+accessible whole-row disclosures, deterministic identity avatars and German
+presentation, with real synthetic browser evidence. Local implementation,
+tests/containers/screenshots, commits and progress in existing #75 authorized.
+Schema 8, persistence, transactions, commands, auth, pagination and recovery stay
+unchanged; a small documented additive read projection is permitted if necessary.
+No push/PR/merge/release/tag/image publication/deployment/TIMBERHOME or M4.
+M3 remains pending explicit Owner acceptance after UX correction.
+
 ## v1.0.0 M3 authorization (2026-12-21)
 
 Owner accepted local M2 f4a593f/5419d00 and authorizes full local M3 history,

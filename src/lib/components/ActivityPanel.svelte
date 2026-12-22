@@ -1,5 +1,24 @@
 <script lang="ts">
   import { onMount } from 'svelte';
+  import { Dialog } from 'bits-ui';
+  import {
+    ArrowLeft,
+    Filter,
+    RefreshCw,
+    ChevronDown,
+    PackagePlus,
+    PackageMinus,
+    Pencil,
+    ShoppingCart,
+    ShieldCheck,
+    Settings2,
+  } from '@lucide/svelte';
+  import {
+    activityFields,
+    activityValue,
+    activityAvatar,
+    activitySummary,
+  } from '#lib/activity-presentation.js';
   import { SvelteURLSearchParams } from 'svelte/reactivity';
   import { householdDay } from '#lib/household-day.js';
   import { api } from '#lib/pending-command.js';
@@ -11,7 +30,8 @@
   let {
     role = 'user',
     timezone = 'Europe/Berlin',
-  }: { role?: string; timezone?: string } = $props();
+    onback,
+  }: { role?: string; timezone?: string; onback: () => void } = $props();
   let items = $state<ActivityEntry[]>([]),
     actors = $state<ActivityPage['actors']>([]),
     cursor = $state<string | null>(null);
@@ -24,117 +44,11 @@
   let busy = $state(false),
     error = $state(''),
     loaded = $state(false);
+  let filtersOpen = $state(false),
+    activeFilters = $state<string[]>([]);
   let alive = true,
     sequence = 0,
     applied = '';
-  const fields: Record<string, string> = {
-    name: 'Name',
-    display_name: 'Anzeigename',
-    state: 'Status',
-    remaining: 'Chargenbestand',
-    delta: 'Mengenänderung',
-    unit: 'Einheit',
-    location: 'Lagerort',
-    productType: 'Produktart',
-    category: 'Kategorie',
-    minimum: 'Mindestbestand',
-    package_amount: 'Packungsmenge',
-    numerator: 'Bedarf (Zähler)',
-    denominator: 'Bedarf (Nenner)',
-    package_requests: 'Packungswünsche',
-    text: 'Artikel',
-    done: 'Gekauft',
-    due_date: 'Haltbarkeitsdatum',
-    date_kind: 'Datumsart',
-    role: 'Rolle',
-    active: 'Aktiv',
-    must_change_password: 'Passwortwechsel erforderlich',
-    archived_at: 'Archiviert',
-    conditions: 'Regelbedingungen',
-    term: 'Suchbegriff',
-    exclude: 'Ausnahmen',
-    confirmed: 'Bestätigt',
-    enabled: 'Aktiviert',
-    overrides: 'Eigene Produktangaben',
-    metadata: 'Produktangaben',
-    brands: 'Marke',
-    generic: 'Beschreibung',
-    ingredients: 'Zutaten',
-    allergens: 'Allergene',
-    position: 'Reihenfolge',
-    icon: 'Symbol',
-    aliases: 'Synonyme',
-    off_tags: 'Zuordnung',
-    excludes: 'Ausnahmen',
-    excluded: 'Ausgeschlossen',
-    value: 'Einstellungen',
-    due: 'Haltbarkeit',
-    leadDays: 'Vorlauf (Tage)',
-    off: 'Daten- und Bildhinweise',
-    backupSuccess: 'Erfolgreiche Backups',
-    backupFailure: 'Backupfehler',
-    minimumStock: 'Mindestbestand',
-    toasts: 'Kurze Hinweise',
-    shoppingView: 'Einkaufsansicht',
-    app_group: 'Haushaltskategorie',
-    origin: 'Quelle',
-    quantity: 'Füllmenge',
-    nutriscore: 'Nutri-Score',
-    packaging: 'Verpackung',
-    nutrition: 'Nährwerte',
-    nutritionBasis: 'Bezugsmenge',
-    nutritionPreparedBasis: 'Bezugsmenge zubereitet',
-    'energy-kj_100g': 'Energie (kJ/100g)',
-    'energy-kcal_100g': 'Energie (kcal/100g)',
-    fat_100g: 'Fett (g/100g)',
-    'saturated-fat_100g': 'Gesättigte Fettsäuren (g/100g)',
-    carbohydrates_100g: 'Kohlenhydrate (g/100g)',
-    sugars_100g: 'Zucker (g/100g)',
-    fiber_100g: 'Ballaststoffe (g/100g)',
-    proteins_100g: 'Eiweiß (g/100g)',
-    salt_100g: 'Salz (g/100g)',
-    sodium_100g: 'Natrium (g/100g)',
-    nova: 'NOVA',
-    ecoscore: 'Umweltbewertung',
-  };
-  function value(v: unknown): string {
-    if (v === null || v === undefined) return 'Nicht erfasst';
-    if (typeof v === 'boolean') return v ? 'Ja' : 'Nein';
-    if (typeof v === 'object' && !Array.isArray(v) && 'state' in v) {
-      const datum = v as { state: string; value?: unknown };
-      return datum.state === 'value'
-        ? value(datum.value)
-        : datum.state === 'missing'
-          ? 'Nicht erfasst'
-          : datum.state === 'not_applicable'
-            ? 'Nicht zutreffend'
-            : 'Unbekannt';
-    }
-    if (Array.isArray(v)) return v.map(value).join(', ') || 'Keine';
-    if (typeof v === 'object')
-      return (
-        Object.entries(v)
-          .filter(([k]) => !k.endsWith('_id'))
-          .map(([k, x]) => `${fields[k] ?? 'Angabe'}: ${value(x)}`)
-          .join(' · ') || 'Keine Angaben'
-      );
-    const names: Record<string, string> = {
-      active: 'Aktiv',
-      draft: 'Entwurf',
-      archived: 'Archiviert',
-      admin: 'Administrator',
-      user: 'Benutzer',
-      best_before: 'MHD',
-      use_by: 'Verbrauchsdatum',
-      unknown: 'Unbekannt',
-      all: 'Alle',
-      relevant: 'Wichtige',
-      bell: 'Nur Glocke',
-      tiles: 'Kacheln',
-      list: 'Liste',
-    };
-    return names[String(v)] ?? String(v);
-  }
   const time = (v: string) =>
     new Intl.DateTimeFormat('de-DE', {
       timeZone: timezone,
@@ -178,6 +92,20 @@
       loaded = true;
       params.delete('cursor');
       applied = params.toString();
+      if (!more) {
+        filtersOpen = false;
+        activeFilters = [
+          scope === 'admin' ? 'Verwaltung' : '',
+          actor
+            ? (actors.find((u) => u.id === actor)?.name ??
+              (actor === 'legacy' ? 'Altbestand' : 'System / Operator'))
+            : '',
+          action ? activityActions[action] : '',
+          search ? `Name beginnt mit: ${search}` : '',
+          from ? `Ab ${from.split('-').reverse().join('.')}` : '',
+          until ? `Bis ${until.split('-').reverse().join('.')}` : '',
+        ].filter(Boolean);
+      }
     } catch (e) {
       if (alive && ticket === sequence)
         error =
@@ -232,134 +160,520 @@
   });
 </script>
 
-<h3 class="font-bold">Aktivitätshistorie</h3>
-<p class="muted my-2 text-sm">
-  Gemeinsames Haushaltsjournal · nur lesbar · Zeiten in {timezone}
-</p>
-<form
-  class="my-3 grid gap-3 sm:grid-cols-2"
-  onsubmit={(e) => {
-    e.preventDefault();
-    void load();
+<Dialog.Root
+  open={true}
+  onOpenChange={(open) => {
+    if (!open) onback();
   }}
 >
-  {#if role === 'admin'}<label
-      >Bereich<select bind:value={scope}
-        ><option value="business">Haushaltsaktivitäten</option><option
-          value="admin">Administrative Ereignisse (30 Tage)</option
-        ></select
-      ></label
-    >{/if}
-  <label
-    >Benutzer<select bind:value={actor}
-      ><option value="">Alle Benutzer</option><option value="legacy"
-        >Nicht erfasst (Altbestand)</option
-      ><option value="system">System / Operator</option
-      >{#each actors as user (user.id)}<option value={user.id}
-          >{user.name}</option
-        >{/each}</select
-    ></label
-  >
-  <label
-    >Aktion<select bind:value={action}
-      ><option value="">Alle Aktionen</option
-      >{#each Object.entries(activityActions).filter( ([key]) => (scope === 'admin' ? /^(admin|security)\./.test(key) : !/^(admin|security)\./.test(key)) ) as [key, title] (key)}<option
-          value={key}>{title}</option
-        >{/each}</select
-    ></label
-  >
-  <label
-    >Produkt / Objekt<input
-      type="search"
-      maxlength="100"
-      placeholder="Name beginnt mit …"
-      bind:value={search}
-    /></label
-  >
-  <label>Von<input type="date" bind:value={from} /></label><label
-    >Bis einschließlich<input type="date" bind:value={until} /></label
-  >
-  <div class="flex flex-wrap gap-3 sm:col-span-2">
-    <button class="min-h-12 rounded-lg border px-3" disabled={busy}
-      >Filter anwenden / Neu laden</button
-    ><button
-      type="button"
-      class="min-h-12 underline"
-      disabled={busy}
-      onclick={() => {
-        actor = '';
-        action = '';
-        search = '';
-        from = '';
-        until = '';
-        scope = 'business';
-        void load();
-      }}>Filter zurücksetzen</button
+  <Dialog.Portal>
+    <Dialog.Overlay class="activity-overlay" />
+    <Dialog.Content
+      class="activity-view"
+      lang="de-DE"
+      onCloseAutoFocus={(event) => {
+        event.preventDefault();
+        document
+          .querySelector<HTMLButtonElement>(
+            'button[aria-label="Einstellungen"]',
+          )
+          ?.focus();
+      }}
     >
-  </div>
-</form>
-{#if error}<p role="alert" class="notice my-3">{error}</p>{/if}
-{#if loaded && !items.length}<p class="my-5 muted">
-    Keine Aktivitäten für diese Auswahl.
-  </p>{/if}
-{#each items as entry, index (`${entry.source}:${entry.id}`)}
-  {#if index === 0 || day(entry.occurredAt) !== day(items[index - 1].occurredAt)}<h4
-      class="my-4 font-bold"
-    >
-      {day(entry.occurredAt)}
-    </h4>{/if}
-  <article class="my-3 rounded-xl border p-3">
-    <p class="muted text-sm">
-      {entry.actorName} ·
-      <time datetime={entry.occurredAt}>{time(entry.occurredAt)}</time>
-    </p>
-    <h5 class="font-semibold">
-      {activityActions[entry.action] ?? 'Fachliche Änderung'}
-    </h5>
-    {#if entry.source === 'legacy'}<p class="muted text-sm">
-        Altbestand: ursprüngliche Vorher-Werte wurden nicht erfasst.
-        Produktbezeichnung zum Zeitpunkt der Historienübernahme.
-      </p>{/if}
-    {#each entry.changes as change (change.id)}
-      <details class="my-2 rounded-lg border p-2">
-        <summary class="min-h-11 cursor-pointer font-medium"
-          >{change.objectName}{#if change.after?.delta}
-            · {String(change.after.delta).startsWith('-')
-              ? 'Verbrauch'
-              : 'Zugang'}
-            {String(change.after.delta)}
-            {String(change.after.unit ?? '')}{/if}</summary
+      <header class="activity-header">
+        <button
+          class="icon-button"
+          aria-label="Zurück zur vorherigen Ansicht"
+          onclick={onback}><ArrowLeft size={21} /></button
         >
-        {#if !change.before}<p class="muted">
-            {entry.source === 'legacy'
-              ? 'Vorher: nicht erfasst'
-              : 'Neu angelegt'}
+        <Dialog.Title class="activity-title">Aktivitätshistorie</Dialog.Title>
+        <button
+          class="icon-button filter-toggle"
+          aria-label="Filter"
+          aria-expanded={filtersOpen}
+          aria-controls="activity-filters"
+          onclick={() => (filtersOpen = !filtersOpen)}
+        >
+          <Filter size={20} />{#if activeFilters.length}<span
+              class="filter-dot"
+              aria-label="Filter aktiv"
+            ></span>{/if}
+        </button>
+        <button
+          class="icon-button"
+          aria-label="Historie aktualisieren"
+          disabled={busy}
+          onclick={() => load()}><RefreshCw size={19} /></button
+        >
+      </header>
+      <Dialog.Description class="sr-only"
+        >Gemeinsames Haushaltsjournal. Nur lesbar. Zeiten in {timezone}.</Dialog.Description
+      >
+      <div class="activity-content">
+        {#if activeFilters.length}<p
+            class="filter-summary"
+            aria-label="Aktive Filter"
+          >
+            {activeFilters.join(' · ')}
           </p>{/if}
-        {#if !change.after}<p>Entfernt</p>{/if}
-        <dl class="space-y-2 break-words">
-          {#each [...new Set( [...Object.keys(change.before ?? {}), ...Object.keys(change.after ?? {})] )] as key (key)}<div
+        {#if filtersOpen}
+          <form
+            id="activity-filters"
+            class="activity-filters"
+            onsubmit={(e) => {
+              e.preventDefault();
+              void load();
+            }}
+          >
+            {#if role === 'admin'}<label
+                >Bereich<select bind:value={scope}
+                  ><option value="business">Haushaltsaktivitäten</option><option
+                    value="admin">Administrative Ereignisse (30 Tage)</option
+                  ></select
+                ></label
+              >{/if}
+            <label
+              >Benutzer<select bind:value={actor}
+                ><option value="">Alle Benutzer</option><option value="legacy"
+                  >Nicht erfasst (Altbestand)</option
+                ><option value="system">System / Operator</option
+                >{#each actors as user (user.id)}<option value={user.id}
+                    >{user.name}</option
+                  >{/each}</select
+              ></label
             >
-              <dt class="font-semibold">{fields[key] ?? 'Fachwert'}</dt>
-              <dd>
-                {value(change.before?.[key])} → {value(change.after?.[key])}
-              </dd>
-            </div>{/each}
-        </dl>
-      </details>
-    {/each}
-    {#if entry.changeCount > entry.changes.length}<p class="muted text-sm">
-        {entry.changes.length} von {entry.changeCount} Änderungen
-      </p>
-      <button
-        class="min-h-12 underline"
-        disabled={busy}
-        onclick={() => details(entry)}>Weitere Änderungen anzeigen</button
-      >{/if}
-  </article>
-{/each}
-{#if busy}<p role="status">Historie wird geladen …</p>{/if}
-{#if cursor}<button
-    class="min-h-12 rounded-lg border px-4"
-    disabled={busy}
-    onclick={() => load(true)}>Weitere Aktivitäten laden</button
-  >{/if}
+            <label
+              >Aktion<select bind:value={action}
+                ><option value="">Alle Aktionen</option
+                >{#each Object.entries(activityActions).filter( ([key]) => (scope === 'admin' ? /^(admin|security)\./.test(key) : !/^(admin|security)\./.test(key)) ) as [key, title] (key)}<option
+                    value={key}>{title}</option
+                  >{/each}</select
+              ></label
+            >
+            <label
+              >Produkt / Objekt<input
+                type="search"
+                maxlength="100"
+                placeholder="Name beginnt mit …"
+                bind:value={search}
+              /><span class="muted text-xs"
+                >Suche nach dem Anfang des Namens</span
+              ></label
+            >
+            <label
+              >Von<input type="date" lang="de-DE" bind:value={from} /></label
+            >
+            <label
+              >Bis einschließlich<input
+                type="date"
+                lang="de-DE"
+                bind:value={until}
+              /></label
+            >
+            <div class="filter-actions">
+              <button class="min-h-11 rounded-lg border px-3" disabled={busy}
+                >Filter anwenden / Neu laden</button
+              ><button
+                type="button"
+                class="min-h-11 underline"
+                disabled={busy}
+                onclick={() => {
+                  actor = '';
+                  action = '';
+                  search = '';
+                  from = '';
+                  until = '';
+                  scope = 'business';
+                  void load();
+                }}>Filter zurücksetzen</button
+              >
+            </div>
+          </form>
+        {/if}
+        {#if error}<p role="alert" class="notice my-3">{error}</p>{/if}
+        {#if loaded && !items.length}<p class="muted py-8">
+            Keine Aktivitäten für diese Auswahl.
+          </p>{/if}
+        {#each items as entry, index (`${entry.source}:${entry.id}`)}
+          {@const summary = activitySummary(entry)}
+          {@const avatar = activityAvatar(entry)}
+          {@const Icon =
+            entry.action === 'inventory.consume'
+              ? PackageMinus
+              : /^(inventory\.)/.test(entry.action)
+                ? PackagePlus
+                : /^(shopping\.|system\.)/.test(entry.action)
+                  ? ShoppingCart
+                  : /^(admin\.|security\.)/.test(entry.action)
+                    ? ShieldCheck
+                    : entry.action === 'preferences.set'
+                      ? Settings2
+                      : Pencil}
+          {#if index === 0 || day(entry.occurredAt) !== day(items[index - 1].occurredAt)}<h3
+              class="activity-day"
+            >
+              {day(entry.occurredAt)}
+            </h3>{/if}
+          <article
+            class="activity-row"
+            data-activity-key={`${entry.source}:${entry.id}`}
+          >
+            <details>
+              <summary class="activity-summary">
+                <span
+                  class={`activity-avatar avatar-${avatar.color}`}
+                  aria-hidden="true">{avatar.initials}</span
+                >
+                <span class="activity-copy">
+                  <span class="activity-meta"
+                    >{entry.actorName} ·
+                    <time datetime={entry.occurredAt}
+                      >{time(entry.occurredAt)} Uhr</time
+                    ></span
+                  >
+                  <span class="activity-object">{summary.title}</span>
+                  <span class="activity-action"
+                    ><Icon size={15} aria-hidden="true" />{activityActions[
+                      entry.action
+                    ] ?? 'Änderung im Haushalt'}</span
+                  >
+                  {#if summary.summary}<span class="activity-description"
+                      >{summary.summary}</span
+                    >{/if}
+                </span>
+                <span class="activity-edge">
+                  {#if summary.quantity}<span
+                      class:negative={summary.negative}
+                      class="activity-quantity">{summary.quantity}</span
+                    >{/if}
+                  <ChevronDown
+                    size={18}
+                    class="activity-chevron"
+                    aria-hidden="true"
+                  />
+                  <span class="sr-only">Details öffnen oder schließen</span>
+                </span>
+              </summary>
+              <div class="activity-details">
+                {#if entry.source === 'legacy'}<p class="muted mb-4">
+                    Altbestand: ursprüngliche Vorher-Werte wurden nicht erfasst.
+                    Produktbezeichnung zum Zeitpunkt der Historienübernahme.
+                  </p>{/if}
+                {#each entry.changes as change (change.id)}
+                  <section class="activity-change">
+                    <h4 class="font-semibold">
+                      {change.objectType === 'stock_batches'
+                        ? 'Charge'
+                        : change.objectType === 'inventory_movements'
+                          ? 'Bestandsbewegung'
+                          : change.objectName}
+                    </h4>
+                    {#if !change.before && entry.source !== 'legacy'}<p
+                        class="muted"
+                      >
+                        Neu angelegt
+                      </p>{/if}
+                    {#if !change.after}<p>Entfernt</p>{/if}
+                    <dl class="activity-values">
+                      {#each [...new Set( [...Object.keys(change.before ?? {}), ...Object.keys(change.after ?? {})] )].filter((key) => key !== 'name' || !!change.before) as key (key)}
+                        <div>
+                          <dt>{activityFields[key] ?? 'Weitere Angabe'}</dt>
+                          <dd>
+                            {#if key === 'done' && !change.before}{change.after
+                                ?.done
+                                ? 'Gekauft'
+                                : 'Noch nicht gekauft'}
+                            {:else if !change.before}{activityValue(
+                                change.after?.[key],
+                              )}
+                            {:else if !change.after}{activityValue(
+                                change.before[key],
+                              )}
+                            {:else}{activityValue(change.before[key])} → {activityValue(
+                                change.after[key],
+                              )}{/if}
+                          </dd>
+                        </div>
+                      {/each}
+                    </dl>
+                  </section>
+                {/each}
+                {#if entry.changeCount > entry.changes.length}<p
+                    class="muted text-sm"
+                  >
+                    {entry.changes.length} von {entry.changeCount} Änderungen
+                  </p>
+                  <button
+                    class="min-h-11 underline"
+                    disabled={busy}
+                    onclick={() => details(entry)}
+                    >Weitere Änderungen anzeigen</button
+                  >{/if}
+              </div>
+            </details>
+          </article>
+        {/each}
+        {#if busy}<p role="status" class="muted py-4">
+            Historie wird geladen …
+          </p>{/if}
+        {#if cursor}<button
+            class="activity-more"
+            disabled={busy}
+            onclick={() => load(true)}>Weitere Aktivitäten laden</button
+          >{/if}
+      </div>
+    </Dialog.Content>
+  </Dialog.Portal>
+</Dialog.Root>
+
+<style>
+  :global(.activity-view) {
+    --surface: #fff;
+    --text: #172c25;
+    --muted: #526b5e;
+    --border: #dce5df;
+    --accent: #239965;
+  }
+  :global(.dark .activity-view) {
+    --surface: #1b2b23;
+    --text: #e6f0eb;
+    --muted: #afc8b9;
+    --border: #3a5044;
+  }
+  :global(.activity-overlay) {
+    position: fixed;
+    inset: 0;
+    z-index: 40;
+    background: rgb(0 0 0 / 0.5);
+    backdrop-filter: blur(3px);
+  }
+  :global(.activity-view) {
+    position: fixed;
+    z-index: 41;
+    inset: 1.5rem 1rem;
+    margin-inline: auto;
+    width: min(52rem, calc(100% - 2rem));
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    border-radius: 1rem;
+    background: var(--surface);
+    color: var(--text);
+    box-shadow: 0 12px 40px rgb(0 0 0 / 0.22);
+  }
+  .activity-header {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+    padding: 0.8rem 1rem;
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+  }
+  :global(.activity-title) {
+    flex: 1;
+    min-width: 0;
+    font-size: 1.125rem;
+    font-weight: 700;
+  }
+  .activity-content {
+    padding: 0.1rem 1.5rem 1.5rem;
+  }
+  .activity-filters {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.9rem;
+    padding-block: 1rem;
+    border-bottom: 1px solid var(--border);
+  }
+  .activity-filters label {
+    min-width: 0;
+  }
+  .activity-filters input,
+  .activity-filters select {
+    width: 100%;
+    min-width: 0;
+  }
+  .filter-actions {
+    grid-column: 1 / -1;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.8rem;
+  }
+  .filter-summary {
+    margin-block: 0.8rem;
+    font-size: 0.8rem;
+    overflow-wrap: anywhere;
+  }
+  .filter-toggle {
+    position: relative;
+  }
+  .filter-dot {
+    position: absolute;
+    width: 0.5rem;
+    height: 0.5rem;
+    border-radius: 50%;
+    top: 0.45rem;
+    right: 0.45rem;
+    background: var(--accent);
+  }
+  .activity-day {
+    font-size: 0.85rem;
+    color: var(--muted);
+    margin-block: 1rem 0.1rem;
+  }
+  .activity-row {
+    border-bottom: 1px solid var(--border);
+  }
+  .activity-summary {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.75rem;
+    cursor: pointer;
+    list-style: none;
+    padding-block: 1rem;
+    border-radius: 0.3rem;
+  }
+  .activity-summary::-webkit-details-marker {
+    display: none;
+  }
+  .activity-summary:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 3px;
+  }
+  .activity-avatar {
+    flex: 0 0 2.25rem;
+    height: 2.25rem;
+    display: grid;
+    place-items: center;
+    border-radius: 50%;
+    font-size: 0.8rem;
+    color: white;
+    margin-top: 0.15rem;
+  }
+  .avatar-0 {
+    background: #18764f;
+  }
+  .avatar-1 {
+    background: #3269ad;
+  }
+  .avatar-2 {
+    background: #7951ab;
+  }
+  .avatar-3 {
+    background: #9c4b26;
+  }
+  .avatar-4 {
+    background: #956719;
+  }
+  .avatar-5 {
+    background: #556373;
+  }
+  .activity-copy {
+    display: grid;
+    gap: 0.2rem;
+    flex: 1;
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+  .activity-meta {
+    color: var(--muted);
+    font-size: 0.8rem;
+  }
+  .activity-object {
+    font-weight: 650;
+    line-height: 1.45;
+  }
+  .activity-action {
+    display: flex;
+    align-items: center;
+    gap: 0.35rem;
+    font-size: 0.85rem;
+  }
+  .activity-description {
+    color: var(--muted);
+    font-size: 0.8rem;
+  }
+  .activity-edge {
+    display: grid;
+    justify-items: end;
+    gap: 0.8rem;
+    max-width: 35%;
+    text-align: right;
+    overflow-wrap: anywhere;
+  }
+  .activity-quantity {
+    color: #167347;
+    font-weight: 650;
+    font-size: 0.95rem;
+  }
+  .activity-quantity.negative {
+    color: #b52e39;
+  }
+  :global(.dark) .activity-quantity {
+    color: #61dfa0;
+  }
+  :global(.dark) .activity-quantity.negative {
+    color: #ff8a91;
+  }
+  :global(.activity-chevron) {
+    color: var(--muted);
+    transition: transform 0.12s;
+  }
+  details[open] :global(.activity-chevron) {
+    transform: rotate(180deg);
+  }
+  .activity-details {
+    margin-left: 3rem;
+    padding-bottom: 1rem;
+    font-size: 0.875rem;
+    overflow-wrap: anywhere;
+  }
+  .activity-change {
+    padding-block: 0.65rem;
+    border-top: 1px solid var(--border);
+  }
+  .activity-values > div {
+    margin-block: 0.4rem;
+  }
+  .activity-values dt {
+    color: var(--muted);
+    font-size: 0.8rem;
+  }
+  .activity-more {
+    min-height: 3rem;
+    width: 100%;
+    margin-top: 0.5rem;
+    font-size: 0.85rem;
+  }
+  @media (max-width: 600px) {
+    :global(.activity-view) {
+      inset: 0;
+      width: 100%;
+      border-radius: 0;
+      padding-top: env(safe-area-inset-top);
+      padding-bottom: env(safe-area-inset-bottom);
+    }
+    .activity-header {
+      padding: 0.55rem 0.5rem;
+      gap: 0.1rem;
+    }
+    .activity-content {
+      padding-inline: 1rem;
+    }
+    .activity-summary {
+      gap: 0.65rem;
+      padding-block: 0.85rem;
+    }
+    .activity-filters {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .activity-edge {
+      max-width: 30%;
+    }
+    .activity-details {
+      margin-left: 0;
+    }
+  }
+</style>

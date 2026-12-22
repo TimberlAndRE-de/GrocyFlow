@@ -189,6 +189,11 @@ await check(
     );
     assert.equal(rows.length, 1);
     assert.equal(rows[0].actor_user_id, admin.userId);
+    const journal = await page(admin, { action: 'inventory.purchase' });
+    assert.ok(
+      'items' in journal &&
+        journal.items.some((entry) => entry.actorId === admin.userId),
+    );
     const d = await db.read(
       "SELECT object_name,after_value FROM gf.activity_changes WHERE group_id=$1 AND object_type='inventory_movements'",
       [rows[0].id],

@@ -1,6 +1,9 @@
 import { test, expect, type Page } from '@playwright/test';
 import { resetFixtureLoginBudget, identityHeaders } from './auth';
 import { screenshotPair } from './screenshots';
+import { seedActivityUx } from '../standalone/activity-ux-fixture.mts';
+import { Database } from '../../src/lib/server/database/database';
+import { tmpdir } from 'node:os';
 test.beforeEach(async () => resetFixtureLoginBudget());
 async function login(
   page: Page,
@@ -44,6 +47,145 @@ async function add(page: Page, text: string) {
   expect(r.status()).toBe(200);
   return commandId;
 }
+test('M3 UX compact journal, keyboard, back navigation and representative screenshots', async ({
+  page,
+}, info) => {
+  let requests = 0;
+  page.on('request', (r) => {
+    if (r.url().includes('/api/standalone/history')) requests++;
+  });
+  await login(page);
+  const db = new Database(process.env.GF_TEST_RUNTIME_URL!, 4, {
+    schemaVersion: 8,
+  });
+  try {
+    await seedActivityUx(db, tmpdir());
+  } finally {
+    await db.close();
+  }
+  await page.getByLabel('Suche', { exact: true }).fill('Browser');
+  await open(page);
+  const view = page.getByRole('dialog'),
+    rows = view.getByRole('article');
+  await expect(rows.first()).toBeVisible();
+  await expect(view.locator('details[open]')).toHaveCount(0);
+  await expect(
+    page.getByRole('button', { name: 'Filter', exact: true }),
+  ).toHaveAttribute('aria-expanded', 'false');
+  await expect(
+    page.getByLabel('Produkt / Objekt', { exact: true }),
+  ).toHaveCount(0);
+  expect(requests).toBe(1);
+  await expect(view).toContainText('Haferflocken');
+  await expect(view).toContainText('Verbraucht');
+  await expect(view).toContainText('Produkt bearbeitet');
+  await expect(view).toContainText('Vollmilch');
+  await expect(rows.first()).toContainText('+500');
+  const consume = rows
+    .filter({ hasText: 'Reis' })
+    .filter({ hasText: 'Verbraucht' })
+    .first();
+  await expect(consume).toContainText('−125,25');
+  const visible = await rows.evaluateAll(
+    (nodes) =>
+      nodes.filter((n) => {
+        const r = n.getBoundingClientRect();
+        return r.top >= 0 && r.bottom <= innerHeight;
+      }).length,
+  );
+  expect(visible).toBeGreaterThanOrEqual(4);
+  await view.evaluate((el) => {
+    el.scrollTop = 0;
+  });
+  await screenshotPair(page, 'compact', 'v100-m3-ux');
+  const expanded = info.project.name === 'desktop' ? rows.first() : consume;
+  await expanded.locator('summary').focus();
+  await page.keyboard.press('Enter');
+  await expect(expanded.locator('details')).toHaveAttribute('open', '');
+  expect(requests).toBe(1);
+  await expect(expanded).not.toContainText('Fachwert');
+  await expect(expanded).not.toContainText('Nicht erfasst →');
+  await view.evaluate((el) => {
+    el.scrollTop = 0;
+  });
+  await screenshotPair(page, 'expanded', 'v100-m3-ux');
+  await expanded.locator('summary').focus();
+  await page.keyboard.press('Space');
+  await expect(expanded.locator('details')).not.toHaveAttribute('open');
+  await page.getByRole('button', { name: 'Filter', exact: true }).click();
+  await expect(page.getByLabel('Von', { exact: true })).toHaveAttribute(
+    'lang',
+    'de-DE',
+  );
+  expect(await page.evaluate(() => navigator.language)).toBe('de-DE');
+  await view.evaluate((el) => {
+    el.scrollTop = 0;
+  });
+  await screenshotPair(page, 'filters', 'v100-m3-ux');
+  await page.getByRole('button', { name: 'Filter', exact: true }).click();
+  const finish = rows.filter({ hasText: 'Einkauf abgeschlossen' }).first();
+  await finish.locator('summary').click();
+  await expect(finish).toContainText('3 von 55');
+  await finish
+    .getByRole('button', { name: 'Weitere Änderungen anzeigen' })
+    .click();
+  await expect(finish).toContainText('50 von 55');
+  await finish
+    .getByRole('button', { name: 'Weitere Änderungen anzeigen' })
+    .click();
+  await expect(finish.locator('.activity-change')).toHaveCount(55);
+  await expect(finish).toContainText('Vorratsposten 55');
+  expect(await finish.locator('.activity-change h4').allTextContents()).toEqual(
+    expect.arrayContaining(['Vorratsposten 01', 'Vorratsposten 55']),
+  );
+  await page
+    .getByRole('button', { name: 'Zurück zur vorherigen Ansicht' })
+    .click();
+  await expect(view).toHaveCount(0);
+  await expect(page.getByLabel('Suche', { exact: true })).toHaveValue(
+    'Browser',
+  );
+  await expect(
+    page.getByRole('button', { name: 'Einstellungen', exact: true }),
+  ).toBeFocused();
+});
+
+test('M3 UX narrow viewport and long names keep the header and disclosures accessible', async ({
+  page,
+}) => {
+  await login(page);
+  await add(page, 'Langer synthetischer Einkaufsartikel '.repeat(5));
+  await page.setViewportSize({ width: 320, height: 640 });
+  await open(page);
+  const view = page.getByRole('dialog');
+  await expect(view.getByRole('article').first()).toBeVisible();
+  expect(await view.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(
+    true,
+  );
+  await page.getByRole('button', { name: 'Filter', exact: true }).click();
+  await page
+    .getByLabel('Produkt / Objekt', { exact: true })
+    .fill('Langnamen-Test');
+  await page
+    .getByRole('button', { name: 'Filter anwenden / Neu laden', exact: true })
+    .click();
+  await expect(view).toContainText('Synthetischer Langnamen-Test');
+  expect(await view.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(
+    true,
+  );
+  await view.evaluate((el) => {
+    el.scrollTop = el.scrollHeight;
+  });
+  await expect(
+    page.getByRole('button', { name: 'Zurück zur vorherigen Ansicht' }),
+  ).toBeInViewport();
+  await expect(
+    page.getByRole('button', { name: 'Filter', exact: true }),
+  ).toBeInViewport();
+  await page.keyboard.press('Escape');
+  await expect(view).toHaveCount(0);
+});
+
 test('M3 history is lazy, readable, filtered, paginated and supports both themes', async ({
   page,
 }, info) => {
@@ -64,12 +206,16 @@ test('M3 history is lazy, readable, filtered, paginated and supports both themes
   await expect(article).toContainText('Einkaufsartikel hinzugefügt');
   await expect(article).not.toContainText(command);
   await article.locator('summary').first().click();
+  await expect(article).toContainText('Freier Einkaufsartikel');
+  await expect(article).toContainText('Noch nicht gekauft');
+  await expect(article).not.toContainText('→ free');
   await screenshotPair(page, 'journal', 'v100-m3');
   const own = await (
     await page.request.get('/api/standalone/account', {
       headers: await identityHeaders(page),
     })
   ).json();
+  await page.getByRole('button', { name: 'Filter', exact: true }).click();
   await page.getByRole('combobox', { name: /^Benutzer/ }).selectOption(own.id);
   await page
     .getByRole('combobox', { name: /^Aktion/ })
@@ -85,6 +231,7 @@ test('M3 history is lazy, readable, filtered, paginated and supports both themes
     .click();
   await expect(page.getByRole('dialog').getByRole('article')).toHaveCount(1);
   await screenshotPair(page, 'filtered', 'v100-m3');
+  await page.getByRole('button', { name: 'Filter', exact: true }).click();
   await page
     .getByLabel('Produkt / Objekt', { exact: true })
     .fill('Synthetic impossible journal prefix');
@@ -94,6 +241,7 @@ test('M3 history is lazy, readable, filtered, paginated and supports both themes
   await expect(
     page.getByText('Keine Aktivitäten für diese Auswahl.', { exact: true }),
   ).toBeVisible();
+  await page.getByRole('button', { name: 'Filter', exact: true }).click();
   await page
     .getByRole('button', { name: 'Filter zurücksetzen', exact: true })
     .click();
@@ -109,11 +257,18 @@ test('M3 history is lazy, readable, filtered, paginated and supports both themes
   await expect
     .poll(() => page.getByRole('dialog').getByRole('article').count())
     .toBeGreaterThan(before);
+  const keys = await page
+    .getByRole('dialog')
+    .getByRole('article')
+    .evaluateAll((nodes) =>
+      nodes.map((n) => n.getAttribute('data-activity-key')),
+    );
+  expect(new Set(keys).size).toBe(keys.length);
   await expect(
     page.getByRole('dialog').getByRole('article').filter({ hasText: fresh }),
   ).toHaveCount(0);
   await page
-    .getByRole('button', { name: 'Filter anwenden / Neu laden', exact: true })
+    .getByRole('button', { name: 'Historie aktualisieren', exact: true })
     .click();
   await expect(
     page.getByRole('dialog').getByRole('article').filter({ hasText: fresh }),
@@ -124,6 +279,7 @@ test('M3 normal users see household activity but no administrative events or pri
 }) => {
   await login(page, 'synthetic-user', 'Synthetic user password');
   await open(page);
+  await page.getByRole('button', { name: 'Filter', exact: true }).click();
   await expect(
     page.getByRole('dialog').getByRole('article').first(),
   ).toBeVisible();
@@ -158,6 +314,7 @@ test('M3 administrative history is a separate protected view', async ({
 }) => {
   await login(page);
   await open(page);
+  await page.getByRole('button', { name: 'Filter', exact: true }).click();
   await page.getByRole('combobox', { name: /^Bereich/ }).selectOption('admin');
   await page
     .getByRole('button', { name: 'Filter anwenden / Neu laden', exact: true })
@@ -165,7 +322,10 @@ test('M3 administrative history is a separate protected view', async ({
   await expect(
     page.getByRole('dialog').getByRole('article').first(),
   ).toBeVisible();
-  await screenshotPair(page, 'administrative', 'v100-m3');
+  await page.getByRole('dialog').evaluate((el) => {
+    el.scrollTop = 0;
+  });
+  await screenshotPair(page, 'administrative', 'v100-m3-ux');
   const response = await page.request.get(
     '/api/standalone/history?scope=admin',
     { headers: await identityHeaders(page) },
@@ -260,6 +420,7 @@ test('M3 revoked administrator discards an outstanding private history response'
   await login(admin, username, permanent);
   await open(admin);
   await expect(admin.getByRole('article').first()).toBeVisible();
+  await admin.getByRole('button', { name: 'Filter', exact: true }).click();
   await admin.getByRole('combobox', { name: /^Bereich/ }).selectOption('admin');
   let captured!: () => void, release!: () => void;
   const held = new Promise<void>((r) => (captured = r)),

@@ -45,7 +45,7 @@
     csrf?: string;
     timezone?: string;
   } = $props();
-  let panel = $state<'settings' | 'notifications' | null>(null),
+  let panel = $state<'settings' | 'notifications' | 'history' | null>(null),
     section = $state('types');
   let search = $state(''),
     used = $state(true),
@@ -253,7 +253,7 @@
   </div>{/if}
 <Modal
   bind:open={
-    () => !!panel,
+    () => !!panel && panel !== 'history',
     (v) => {
       if (!v) panel = null;
     }
@@ -315,6 +315,10 @@
           class="min-h-11 rounded-lg border px-3"
           aria-pressed={section === key}
           onclick={() => {
+            if (key === 'activity') {
+              panel = 'history';
+              return;
+            }
             section = key;
             editingType = false;
             editingCategory = false;
@@ -322,8 +326,7 @@
           }}>{title}</button
         >{/each}
     </nav>
-    {#if section === 'activity'}<ActivityPanel {role} {timezone} />
-    {:else if ['profile', 'sessions', 'users'].includes(section)}
+    {#if ['profile', 'sessions', 'users'].includes(section)}
       {#key section}<AccountPanel
           mode={section}
           {blocked}
@@ -775,3 +778,8 @@
     </form>
   {/if}
 </Modal>
+{#if panel === 'history'}<ActivityPanel
+    {role}
+    {timezone}
+    onback={() => (panel = null)}
+  />{/if}

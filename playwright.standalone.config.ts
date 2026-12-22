@@ -5,7 +5,11 @@ export default defineConfig({
   workers: 1,
   fullyParallel: false,
   timeout: 45000,
-  use: { baseURL: 'http://localhost:4273', trace: 'retain-on-failure' },
+  use: {
+    baseURL: 'http://localhost:4273',
+    trace: 'retain-on-failure',
+    locale: 'de-DE',
+  },
   projects: [
     { name: 'desktop', use: { ...devices['Desktop Chrome'] } },
     {
