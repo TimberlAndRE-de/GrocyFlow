@@ -238,6 +238,12 @@ test('M3 history is lazy, readable, filtered, paginated and supports both themes
   await page
     .getByRole('button', { name: 'Historie aktualisieren', exact: true })
     .click();
+  await expect(
+    page.getByRole('button', { name: 'Historie aktualisieren', exact: true }),
+  ).toBeEnabled();
+  await expect(
+    page.getByRole('button', { name: 'Filter', exact: true }),
+  ).toHaveAttribute('aria-expanded', 'false');
   await expect(page.getByRole('dialog').getByRole('article')).toHaveCount(1);
   await expect(page.getByLabel('Aktive Filter', { exact: true })).toContainText(
     text,
