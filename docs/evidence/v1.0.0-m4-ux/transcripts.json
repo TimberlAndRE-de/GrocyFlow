@@ -1,0 +1,152 @@
+{
+  "finalRuntimeSource": "fa57981333f85698b333f9bf9bedac54c79c6dcf",
+  "files": [
+    {
+      "path": "transcripts/m4-ux-browser-focus.txt",
+      "bytes": 32049,
+      "sha256": "16ae6d70fde8723f8627d3315bb25d559052a0ab55afb1f22ec87c6e154dfabe",
+      "finalFullRun": false,
+      "note": "Development run: 8/10; lead input corrected before final run."
+    },
+    {
+      "path": "transcripts/m4-ux-build-current.txt",
+      "bytes": 10331,
+      "sha256": "df32103eb28a8971f44aeb7d088e4a2c778d5878b9ff47a6385c2abce7308116",
+      "finalFullRun": false,
+      "note": "See transcript; intermediate checks may describe earlier source states."
+    },
+    {
+      "path": "transcripts/m4-ux-build-dev.txt",
+      "bytes": 10232,
+      "sha256": "7060a27dce941387d10a121f1cc95acd111e441f991c961c145cb8337a75039f",
+      "finalFullRun": false,
+      "note": "See transcript; intermediate checks may describe earlier source states."
+    },
+    {
+      "path": "transcripts/m4-ux-build-fixed.txt",
+      "bytes": 10416,
+      "sha256": "61b2f0cc774381963f2f18555170a0ab1b857a06c12203c17ef7cd79acbc3843",
+      "finalFullRun": false,
+      "note": "See transcript; intermediate checks may describe earlier source states."
+    },
+    {
+      "path": "transcripts/m4-ux-build-recipient-fixture.txt",
+      "bytes": 10260,
+      "sha256": "26e01aad471a7859dbd85051a4e7779d7f80b216fb807edbacd0520301ce2fba",
+      "finalFullRun": false,
+      "note": "See transcript; intermediate checks may describe earlier source states."
+    },
+    {
+      "path": "transcripts/m4-ux-check-2.txt",
+      "bytes": 237,
+      "sha256": "2496d9b61f3d928529991931b5044515cc2f95f8e619e698fcaf9201d85358fe",
+      "finalFullRun": false,
+      "note": "See transcript; intermediate checks may describe earlier source states."
+    },
+    {
+      "path": "transcripts/m4-ux-check-3.txt",
+      "bytes": 237,
+      "sha256": "2496d9b61f3d928529991931b5044515cc2f95f8e619e698fcaf9201d85358fe",
+      "finalFullRun": false,
+      "note": "See transcript; intermediate checks may describe earlier source states."
+    },
+    {
+      "path": "transcripts/m4-ux-check.txt",
+      "bytes": 1365,
+      "sha256": "51990b85489a776d91a1bb596f7ffc9fff153d76212f1f4ead12fcf10bd5fc08",
+      "finalFullRun": false,
+      "note": "See transcript; intermediate checks may describe earlier source states."
+    },
+    {
+      "path": "transcripts/m4-ux-completion-lint.txt",
+      "bytes": 141,
+      "sha256": "15de5d1f344adfc0586ec3414cd7dc865dabddec3dab278266a9d846fccfd810",
+      "finalFullRun": false,
+      "note": "Final full ESLint and Prettier passed on completed source and report."
+    },
+    {
+      "path": "transcripts/m4-ux-final-check.txt",
+      "bytes": 237,
+      "sha256": "2496d9b61f3d928529991931b5044515cc2f95f8e619e698fcaf9201d85358fe",
+      "finalFullRun": false,
+      "note": "See transcript; intermediate checks may describe earlier source states."
+    },
+    {
+      "path": "transcripts/m4-ux-final-lint.txt",
+      "bytes": 300,
+      "sha256": "e490655f5d7ab3a9f3e759ae8b05d578912024cb412454dc49fcd0fb0c34f9ae",
+      "finalFullRun": false,
+      "note": "See transcript; intermediate checks may describe earlier source states."
+    },
+    {
+      "path": "transcripts/m4-ux-final-test.txt",
+      "bytes": 444,
+      "sha256": "f335749a07371680c4b40c7e90b7439e549bfd2860d0e316343fce4c9b83a906",
+      "finalFullRun": false,
+      "note": "See transcript; intermediate checks may describe earlier source states."
+    },
+    {
+      "path": "transcripts/m4-ux-fixed-check.txt",
+      "bytes": 237,
+      "sha256": "2496d9b61f3d928529991931b5044515cc2f95f8e619e698fcaf9201d85358fe",
+      "finalFullRun": false,
+      "note": "See transcript; intermediate checks may describe earlier source states."
+    },
+    {
+      "path": "transcripts/m4-ux-fixed-focus.txt",
+      "bytes": 16857,
+      "sha256": "e48f7ea00d1fa28865351de3cd2dc029efc791ba5c2eb2298da6dd45fba4f938",
+      "finalFullRun": false,
+      "note": "See transcript; intermediate checks may describe earlier source states."
+    },
+    {
+      "path": "transcripts/m4-ux-fixed-lint.txt",
+      "bytes": 533,
+      "sha256": "53d54f00a020a19e344c89a78853f580d83b55d866d99338c123b63230ea3d8e",
+      "finalFullRun": false,
+      "note": "See transcript; intermediate checks may describe earlier source states."
+    },
+    {
+      "path": "transcripts/m4-ux-full-before-recipient-fixture.txt",
+      "bytes": 60335,
+      "sha256": "d5c3d0abb1d660371eb087db40ef6752e978505add0d3060f50f88b1f264de44",
+      "finalFullRun": false,
+      "note": "See transcript; intermediate checks may describe earlier source states."
+    },
+    {
+      "path": "transcripts/m4-ux-full-final.txt",
+      "bytes": 33483,
+      "sha256": "0a17008a9acbc1b9d3bc8c04b504472a0e0e424905d81000761e616fbd2290cb",
+      "finalFullRun": true,
+      "note": "See transcript; intermediate checks may describe earlier source states."
+    },
+    {
+      "path": "transcripts/m4-ux-full.txt",
+      "bytes": 62256,
+      "sha256": "316a5876adb2b822f1c61324aee5d9eed29615f90e1bae2966814ead0d564b6f",
+      "finalFullRun": false,
+      "note": "Development run: 104/112; corrections and final run preserved separately."
+    },
+    {
+      "path": "transcripts/m4-ux-lint.txt",
+      "bytes": 124,
+      "sha256": "9376b663a931f52eeec05a64647be72c78a63e3248aaefd4bde0eeb1fc1716c3",
+      "finalFullRun": false,
+      "note": "See transcript; intermediate checks may describe earlier source states."
+    },
+    {
+      "path": "transcripts/m4-ux-source-check.txt",
+      "bytes": 237,
+      "sha256": "2496d9b61f3d928529991931b5044515cc2f95f8e619e698fcaf9201d85358fe",
+      "finalFullRun": false,
+      "note": "See transcript; intermediate checks may describe earlier source states."
+    },
+    {
+      "path": "transcripts/m4-ux-source-lint.txt",
+      "bytes": 124,
+      "sha256": "9376b663a931f52eeec05a64647be72c78a63e3248aaefd4bde0eeb1fc1716c3",
+      "finalFullRun": false,
+      "note": "See transcript; intermediate checks may describe earlier source states."
+    }
+  ]
+}

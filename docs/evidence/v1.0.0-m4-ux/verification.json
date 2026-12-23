@@ -1,0 +1,47 @@
+{
+  "date": "2026-12-23",
+  "branch": "feat/v1.0.0-m4-ux",
+  "runtimeSource": "fa57981333f85698b333f9bf9bedac54c79c6dcf",
+  "implementationCommits": ["502ad59", "ac8f6a4", "fa57981"],
+  "baseline": "60ee50d",
+  "backendRuntimeBaseline": "11afe3e",
+  "schema": 9,
+  "results": {
+    "unit": 554,
+    "unitFiles": 38,
+    "postgres": 131,
+    "http": 7,
+    "browser": 112,
+    "focusedCorrectionCases": 8,
+    "screenshots": 68,
+    "svelteErrors": 0,
+    "svelteWarnings": 0
+  },
+  "protectedFiles": 87,
+  "protectedGitDiffEmpty": true,
+  "frontendOnly": true,
+  "productiveApiChanges": false,
+  "browserFilterUnsetForFinalRun": true,
+  "testLimitsAndAssertionsPreserved": true,
+  "performance": {
+    "newPairedMeasurement": false,
+    "retainedBaseline": "docs/v1.0.0-m4-review.md section 12",
+    "cumulativeBudget": "max(10%, 20ms) vs actual v0.6.0",
+    "extraScanRequests": false
+  },
+  "ownerAcceptance": "pending",
+  "issue76State": "open",
+  "roadmap68State": "open",
+  "openGates": [
+    "physical smartphone/keyboard/calendar/camera",
+    "target NAS/storage/performance",
+    "separately approved real SMTP provider delivery",
+    "remote CI",
+    "CodeQL",
+    "Trivy",
+    "M5/M6",
+    "final release/publication/deployment approval"
+  ],
+  "noPushPrMergeTagReleaseImageUploadDeployment": true,
+  "timberhome": "unchanged v0.6.0"
+}

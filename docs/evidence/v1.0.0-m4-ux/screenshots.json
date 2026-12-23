@@ -1,0 +1,483 @@
+{
+  "source": "fa57981333f85698b333f9bf9bedac54c79c6dcf",
+  "syntheticOnly": true,
+  "count": 68,
+  "files": [
+    {
+      "path": "screenshots/v100-m4-ux-about-user-desktop-dark.png",
+      "width": 1280,
+      "height": 720,
+      "bytes": 67111,
+      "sha256": "9beb49b05bba0337ca5545b9c8cf96dac7227608364a5acd4856e88c9c8d4e81"
+    },
+    {
+      "path": "screenshots/v100-m4-ux-about-user-desktop-light.png",
+      "width": 1280,
+      "height": 720,
+      "bytes": 76268,
+      "sha256": "a06109ad259e608edcb7c3ce42bb0bb148386ece699a872caa62aefd5ba9cac5"
+    },
+    {
+      "path": "screenshots/v100-m4-ux-about-user-mobile-dark.png",
+      "width": 1170,
+      "height": 1992,
+      "bytes": 203867,
+      "sha256": "ff6c38f9fb89c799e6a16276100236667321b0edb3626f185a216a30c96b8039"
+    },
+    {
+      "path": "screenshots/v100-m4-ux-about-user-mobile-light.png",
+      "width": 1170,
+      "height": 1992,
+      "bytes": 199862,
+      "sha256": "fdc56034e51f24df3fea3f7e5d8c410b2392010643ac2b5ef3c14c260781037d"
+    },
+    {
+      "path": "screenshots/v100-m4-ux-existing-backup-desktop-dark.png",
+      "width": 1280,
+      "height": 720,
+      "bytes": 48666,
+      "sha256": "c90b7206cdb9fedd2d8222a067d88f35d46852d38fef0cd8a7060eeb4d40b32f"
+    },
+    {
+      "path": "screenshots/v100-m4-ux-existing-backup-desktop-light.png",
+      "width": 1280,
+      "height": 720,
+      "bytes": 56946,
+      "sha256": "2ea69346ceedfa1581caa0f940b7adf02404850b944bca24ba0c1cefe5c2122f"
+    },
+    {
+      "path": "screenshots/v100-m4-ux-existing-backup-mobile-dark.png",
+      "width": 1170,
+      "height": 1992,
+      "bytes": 89534,
+      "sha256": "81cf3e89b66e7bbd3d0403f7f4047c0c8101947c8d39202cd941623ea99e8dc7"
+    },
+    {
+      "path": "screenshots/v100-m4-ux-existing-backup-mobile-light.png",
+      "width": 1170,
+      "height": 1992,
+      "bytes": 88115,
+      "sha256": "8e8af4ac1c86c809b4a0cbe0c8a0eb1d5f727261db654e38cf0a65975798e96a"
+    },
+    {
+      "path": "screenshots/v100-m4-ux-existing-sessions-desktop-dark.png",
+      "width": 1280,
+      "height": 720,
+      "bytes": 71590,
+      "sha256": "a7bd476d3cbf620d5afdd6a5480d12890424de3e561f2d5f8cc91fdbfa304ad4"
+    },
+    {
+      "path": "screenshots/v100-m4-ux-existing-sessions-desktop-light.png",
+      "width": 1280,
+      "height": 720,
+      "bytes": 81030,
+      "sha256": "be1d53281fe91563b8f2c9e9ea5febdb3ff57e11f3e83c80e200ed3c07b6180b"
+    },
+    {
+      "path": "screenshots/v100-m4-ux-existing-sessions-mobile-dark.png",
+      "width": 1170,
+      "height": 1992,
+      "bytes": 190772,
+      "sha256": "516b95e4b889cede7bbc1be6a93b2594981ab57ca648d695cd9e9524c2524960"
+    },
+    {
+      "path": "screenshots/v100-m4-ux-existing-sessions-mobile-light.png",
+      "width": 1170,
+      "height": 1992,
+      "bytes": 188582,
+      "sha256": "4b5385191ab96b2e51d894981f9c8d95d4d23069ccc012605b9531bf1d5eefc8"
+    },
+    {
+      "path": "screenshots/v100-m4-ux-existing-types-desktop-dark.png",
+      "width": 1280,
+      "height": 720,
+      "bytes": 74096,
+      "sha256": "485e4fc1ede2d1752c9160d3c92e90a09c5b7b951b87f40455554ec699d83048"
+    },
+    {
+      "path": "screenshots/v100-m4-ux-existing-types-desktop-light.png",
+      "width": 1280,
+      "height": 720,
+      "bytes": 83374,
+      "sha256": "21f8fd7d9c1f75321587a55a708dbc8b8145abbe6e5f9893aac749ae96af8086"
+    },
+    {
+      "path": "screenshots/v100-m4-ux-existing-types-mobile-dark.png",
+      "width": 1170,
+      "height": 1992,
+      "bytes": 156124,
+      "sha256": "439fdc7bb7d97e0e51a56ed1eea1a360f3ec62b0e7a359f8703d13815ab4ed4a"
+    },
+    {
+      "path": "screenshots/v100-m4-ux-existing-types-mobile-light.png",
+      "width": 1170,
+      "height": 1992,
+      "bytes": 154051,
+      "sha256": "5f83a32c32d812eb96ba2be324504149fba4284473183a168216787afc100051"
+    },
+    {
+      "path": "screenshots/v100-m4-ux-existing-users-desktop-dark.png",
+      "width": 1280,
+      "height": 720,
+      "bytes": 78540,
+      "sha256": "727dbc1b0ef6379e991ddd6476fc3551211a5df2673dbfc87dc56f501247d41d"
+    },
+    {
+      "path": "screenshots/v100-m4-ux-existing-users-desktop-light.png",
+      "width": 1280,
+      "height": 720,
+      "bytes": 87079,
+      "sha256": "164759e3b1d4872ea6c29986533993c57d298e95f5ec98e1fce3f7f2cd31fc81"
+    },
+    {
+      "path": "screenshots/v100-m4-ux-existing-users-mobile-dark.png",
+      "width": 1170,
+      "height": 1992,
+      "bytes": 238671,
+      "sha256": "86c09dadde48e315ab104c0f9a3770aae65aa671f952500123f7c3cb62781296"
+    },
+    {
+      "path": "screenshots/v100-m4-ux-existing-users-mobile-light.png",
+      "width": 1170,
+      "height": 1992,
+      "bytes": 234531,
+      "sha256": "3f7473f979bede6f6d66f1483f307b162595e2017dd94f4e616acc9b4abd2e68"
+    },
+    {
+      "path": "screenshots/v100-m4-ux-narrow-profile-desktop-dark.png",
+      "width": 320,
+      "height": 420,
+      "bytes": 17416,
+      "sha256": "c96ff373bdf7875f4df553c5853073223a6b1355e6d6077882783513a7d1eb13"
+    },
+    {
+      "path": "screenshots/v100-m4-ux-narrow-profile-desktop-light.png",
+      "width": 320,
+      "height": 420,
+      "bytes": 18108,
+      "sha256": "94783f814443e659bd58f17cd7032d179ec7a5e981d714a706fe26643dfcf19f"
+    },
+    {
+      "path": "screenshots/v100-m4-ux-narrow-profile-mobile-dark.png",
+      "width": 960,
+      "height": 1260,
+      "bytes": 76245,
+      "sha256": "21d4078e356207b981ec68ff860a23fd2a5b7b1d9ffe238275f03935d0b01ca2"
+    },
+    {
+      "path": "screenshots/v100-m4-ux-narrow-profile-mobile-light.png",
+      "width": 960,
+      "height": 1260,
+      "bytes": 74615,
+      "sha256": "4dbd51c2b05ee5bfd217a6f9800df3dadc9d2aa994cd0efc390a34151cf206b0"
+    },
+    {
+      "path": "screenshots/v100-m4-ux-notifications-confirmed-desktop-dark.png",
+      "width": 1280,
+      "height": 720,
+      "bytes": 74371,
+      "sha256": "efc52d640848784c6dd7c18606fb31f96b30c61efd93d07461489cd2fb8d73a1"
+    },
+    {
+      "path": "screenshots/v100-m4-ux-notifications-confirmed-desktop-light.png",
+      "width": 1280,
+      "height": 720,
+      "bytes": 82459,
+      "sha256": "f63636623557ea6b59573eb89f7a6d1ba17067f0bd83e2c9d2341ff9066322f2"
+    },
+    {
+      "path": "screenshots/v100-m4-ux-notifications-confirmed-mobile-dark.png",
+      "width": 1170,
+      "height": 1992,
+      "bytes": 169254,
+      "sha256": "bdebc6f85c16d0143293beb80f52290451a23f69ae4cabe0e89888e28c714272"
+    },
+    {
+      "path": "screenshots/v100-m4-ux-notifications-confirmed-mobile-light.png",
+      "width": 1170,
+      "height": 1992,
+      "bytes": 167554,
+      "sha256": "51770db18790bbc52292378691649935541bdd9df298246c60386459fa0766a3"
+    },
+    {
+      "path": "screenshots/v100-m4-ux-notifications-pending-desktop-dark.png",
+      "width": 1280,
+      "height": 720,
+      "bytes": 76355,
+      "sha256": "cddcbb9d5fbd878e8b30512771f50725648b95ec1b345e12bb2654bef1b66d9c"
+    },
+    {
+      "path": "screenshots/v100-m4-ux-notifications-pending-desktop-light.png",
+      "width": 1280,
+      "height": 720,
+      "bytes": 84658,
+      "sha256": "97d4b2ded837e2c1e845f34203b972ad0ef4c12652ca05d72e743eb20b614729"
+    },
+    {
+      "path": "screenshots/v100-m4-ux-notifications-pending-mobile-dark.png",
+      "width": 1170,
+      "height": 1992,
+      "bytes": 172488,
+      "sha256": "28c1bb753845c5a3dc63ff2070023b2b585bf6110f3e9926ba135ebaf644f2e7"
+    },
+    {
+      "path": "screenshots/v100-m4-ux-notifications-pending-mobile-light.png",
+      "width": 1170,
+      "height": 1992,
+      "bytes": 170418,
+      "sha256": "d644e91a4e92f30473023c3957675f42d5a3faf8f97c71c28244674a5b123bf5"
+    },
+    {
+      "path": "screenshots/v100-m4-ux-overview-admin-desktop-dark.png",
+      "width": 1280,
+      "height": 720,
+      "bytes": 49541,
+      "sha256": "1292a24bc343bb49b25762a1e87a7d796874885e05ce0c614335463b72aa64d5"
+    },
+    {
+      "path": "screenshots/v100-m4-ux-overview-admin-desktop-light.png",
+      "width": 1280,
+      "height": 720,
+      "bytes": 57391,
+      "sha256": "9f09fd4c06ba3a7ad5f43a447ca9809159209723df4216cbf983d2212521c6b4"
+    },
+    {
+      "path": "screenshots/v100-m4-ux-overview-admin-mobile-dark.png",
+      "width": 1170,
+      "height": 1992,
+      "bytes": 107157,
+      "sha256": "0fdab44725e5f19e098cb0b796df978133a3388d82f7aca8d03a2ae4157f3dab"
+    },
+    {
+      "path": "screenshots/v100-m4-ux-overview-admin-mobile-light.png",
+      "width": 1170,
+      "height": 1992,
+      "bytes": 105762,
+      "sha256": "da441f815d9d5f5a04c07ab408e10b3046503619e55133a4a90993b5ee123149"
+    },
+    {
+      "path": "screenshots/v100-m4-ux-overview-user-desktop-dark.png",
+      "width": 1280,
+      "height": 720,
+      "bytes": 46895,
+      "sha256": "681947efbbf1ef43b524cb1f375389431e55972ce895ef8cb18bd808d1a79c2e"
+    },
+    {
+      "path": "screenshots/v100-m4-ux-overview-user-desktop-light.png",
+      "width": 1280,
+      "height": 720,
+      "bytes": 55020,
+      "sha256": "881546bffa602893a46b6ec0145253d032bac2c80f635b17c2326d4b634f1b97"
+    },
+    {
+      "path": "screenshots/v100-m4-ux-overview-user-mobile-dark.png",
+      "width": 1170,
+      "height": 1992,
+      "bytes": 114283,
+      "sha256": "19c8e1052fe8bf6e40a9c06b6794e1e901acc401f5d83734da115554578dc990"
+    },
+    {
+      "path": "screenshots/v100-m4-ux-overview-user-mobile-light.png",
+      "width": 1170,
+      "height": 1992,
+      "bytes": 112883,
+      "sha256": "6fb363f8cfcadaf29f6c0eb6e51add298b17b6b28c6a1f01c4e8b3c9076fff5c"
+    },
+    {
+      "path": "screenshots/v100-m4-ux-personal-desktop-dark.png",
+      "width": 1280,
+      "height": 720,
+      "bytes": 59216,
+      "sha256": "79307da425cde3f8e9e4d60dfad0d55724578a93b0981f7f342c7bd298ec5330"
+    },
+    {
+      "path": "screenshots/v100-m4-ux-personal-desktop-light.png",
+      "width": 1280,
+      "height": 720,
+      "bytes": 67784,
+      "sha256": "3e6e7cc489310e68d2292257a5b7b918fa4d148ce6bd52203d2d89105f0efb91"
+    },
+    {
+      "path": "screenshots/v100-m4-ux-personal-mobile-dark.png",
+      "width": 1170,
+      "height": 1992,
+      "bytes": 99262,
+      "sha256": "f849bef460c2c9cf065a720aed4a59ea13434c41b677d14137a98e7274e661a9"
+    },
+    {
+      "path": "screenshots/v100-m4-ux-personal-mobile-light.png",
+      "width": 1170,
+      "height": 1992,
+      "bytes": 97789,
+      "sha256": "bb6cb0091a58b2f4f81ccd40081130da394b9b8d6da1d8195ec19be15973e3b7"
+    },
+    {
+      "path": "screenshots/v100-m4-ux-smtp-advanced-desktop-dark.png",
+      "width": 1280,
+      "height": 720,
+      "bytes": 75718,
+      "sha256": "1e3f6240c78b96a58301871d34812253d652e6d74b688be6a43f342872756915"
+    },
+    {
+      "path": "screenshots/v100-m4-ux-smtp-advanced-desktop-light.png",
+      "width": 1280,
+      "height": 720,
+      "bytes": 84591,
+      "sha256": "881d7af76ad5a98c3ea05fea397cc4734978cbd898435489393ce174d60c2d7e"
+    },
+    {
+      "path": "screenshots/v100-m4-ux-smtp-advanced-mobile-dark.png",
+      "width": 1170,
+      "height": 1992,
+      "bytes": 161364,
+      "sha256": "7ce447e820d6817c5db1f6c19d55800830e724421ed6c08b3c1fb0cb480f2150"
+    },
+    {
+      "path": "screenshots/v100-m4-ux-smtp-advanced-mobile-light.png",
+      "width": 1170,
+      "height": 1992,
+      "bytes": 159021,
+      "sha256": "d0244c0f6b14da28680fa77ffa39abf393489803c7d45ecf9ad0fe8edc976d9c"
+    },
+    {
+      "path": "screenshots/v100-m4-ux-smtp-enabled-desktop-dark.png",
+      "width": 1280,
+      "height": 720,
+      "bytes": 68666,
+      "sha256": "d72153b30a9e0c40119280ccf0fcfd5489a40bd535081acf9e7bb97af3f59ffb"
+    },
+    {
+      "path": "screenshots/v100-m4-ux-smtp-enabled-desktop-light.png",
+      "width": 1280,
+      "height": 720,
+      "bytes": 77617,
+      "sha256": "3d1dc9e28eae7c0bcb7d33c6f4b820bb4dc066d49d9c20fdd69052598810d037"
+    },
+    {
+      "path": "screenshots/v100-m4-ux-smtp-enabled-mobile-dark.png",
+      "width": 1170,
+      "height": 1992,
+      "bytes": 121385,
+      "sha256": "1a12e7ebbeeb1ce13eba76bd776921e13c29a8a49ec78c6a87ac6d328105ef28"
+    },
+    {
+      "path": "screenshots/v100-m4-ux-smtp-enabled-mobile-light.png",
+      "width": 1170,
+      "height": 1992,
+      "bytes": 119945,
+      "sha256": "dc24b1cf916a1123041c2e66304ebea64fda24bf793ae6bcb67f4f28590411e8"
+    },
+    {
+      "path": "screenshots/v100-m4-ux-smtp-initial-desktop-dark.png",
+      "width": 1280,
+      "height": 720,
+      "bytes": 68018,
+      "sha256": "8c3c6c9ff4210b1acd1096916706443bf3f9b02c9eaeb5ba08baf6c873a10a21"
+    },
+    {
+      "path": "screenshots/v100-m4-ux-smtp-initial-desktop-light.png",
+      "width": 1280,
+      "height": 720,
+      "bytes": 76520,
+      "sha256": "d87cb59b836b1b7650cbd43dcd894ad5418b845b95dbcbcebf40292343a3b4d1"
+    },
+    {
+      "path": "screenshots/v100-m4-ux-smtp-initial-mobile-dark.png",
+      "width": 1170,
+      "height": 1992,
+      "bytes": 106359,
+      "sha256": "2359011c46948852379ad4a13c7167d5edb6a52ccd29e71e4077043ce093b048"
+    },
+    {
+      "path": "screenshots/v100-m4-ux-smtp-initial-mobile-light.png",
+      "width": 1170,
+      "height": 1992,
+      "bytes": 103986,
+      "sha256": "bb3fe84f256871954b11be413aaf58dab28def9114a8a5ccad191173bae6c30a"
+    },
+    {
+      "path": "screenshots/v100-m4-ux-smtp-queue-desktop-dark.png",
+      "width": 1280,
+      "height": 720,
+      "bytes": 70948,
+      "sha256": "15d10dd06efa4b607661ad47c6b53e572bb75b2aaa635317630a43dd9260dfe5"
+    },
+    {
+      "path": "screenshots/v100-m4-ux-smtp-queue-desktop-light.png",
+      "width": 1280,
+      "height": 720,
+      "bytes": 80322,
+      "sha256": "d2eef8d4e128399feede08a203519fb609729449c76945814634da431d4bec50"
+    },
+    {
+      "path": "screenshots/v100-m4-ux-smtp-queue-mobile-dark.png",
+      "width": 1170,
+      "height": 1992,
+      "bytes": 153554,
+      "sha256": "0abaaca59743c7ff167085688f1939f86de21b8dd9480913c3d362b7c943236c"
+    },
+    {
+      "path": "screenshots/v100-m4-ux-smtp-queue-mobile-light.png",
+      "width": 1170,
+      "height": 1992,
+      "bytes": 150941,
+      "sha256": "64748d27e3a34edf5f8036f006fc5fbd9b3523a965bd966bee9c4e7dbcb046a4"
+    },
+    {
+      "path": "screenshots/v100-m4-ux-smtp-saved-desktop-dark.png",
+      "width": 1280,
+      "height": 720,
+      "bytes": 67345,
+      "sha256": "57f22af0b804963bfe8a9ec1d0eab3cde8afb2d372059e26df5fe224205b9f41"
+    },
+    {
+      "path": "screenshots/v100-m4-ux-smtp-saved-desktop-light.png",
+      "width": 1280,
+      "height": 720,
+      "bytes": 76185,
+      "sha256": "74086f85aeaba279fca44bd4057a0e8c7640b08da1715faede272efab07de1a6"
+    },
+    {
+      "path": "screenshots/v100-m4-ux-smtp-saved-mobile-dark.png",
+      "width": 1170,
+      "height": 1992,
+      "bytes": 114153,
+      "sha256": "81ecc684d20c0c92c2454bc2465e3c56eca31044d8055dd3fcae852b266e6293"
+    },
+    {
+      "path": "screenshots/v100-m4-ux-smtp-saved-mobile-light.png",
+      "width": 1170,
+      "height": 1992,
+      "bytes": 112164,
+      "sha256": "fc14ee9657dfff446f4fab3c1479e857c0f4257f80a7b33d8bbb5ab15f9d31ed"
+    },
+    {
+      "path": "screenshots/v100-m4-ux-smtp-verified-desktop-dark.png",
+      "width": 1280,
+      "height": 720,
+      "bytes": 68024,
+      "sha256": "280f4fea8017dc34b601419da571b6b2ee58757c0170c4e91e88703f4791be9d"
+    },
+    {
+      "path": "screenshots/v100-m4-ux-smtp-verified-desktop-light.png",
+      "width": 1280,
+      "height": 720,
+      "bytes": 76873,
+      "sha256": "6d9170b28906847b6ef56dc66b1d9c686d97720fdee616fe5166aebd23cb1ffa"
+    },
+    {
+      "path": "screenshots/v100-m4-ux-smtp-verified-mobile-dark.png",
+      "width": 1170,
+      "height": 1992,
+      "bytes": 119135,
+      "sha256": "5308addcad665c34a0669681302886f2ef2ed15ea7745e7292e44758a18c77c7"
+    },
+    {
+      "path": "screenshots/v100-m4-ux-smtp-verified-mobile-light.png",
+      "width": 1170,
+      "height": 1992,
+      "bytes": 117410,
+      "sha256": "680732e2e2807665593f953d85d35a7cfc9df5e12cea82d9a54afba984398c59"
+    }
+  ]
+}

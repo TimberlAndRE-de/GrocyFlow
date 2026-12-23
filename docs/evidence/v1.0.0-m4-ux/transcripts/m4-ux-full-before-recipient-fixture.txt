@@ -1,0 +1,427 @@
+PostgreSQL 18.7 (Debian 18.7-1.pgdg13+5) on x86_64-pc-linux-gnu, compiled by gcc (Debian 14.2.0-19) 14.2.0, 64-bit
+ok 1 - fresh schema not ready
+ok 2 - explicit migration and repeat are safe
+ok 3 - only system data seeded
+ok 4 - runtime refuses privileged credentials; backup cannot mutate or migrate
+ok 5 - all foreign keys have nonpartial leading indexes
+ok 6 - readiness and reads never modify application tuples
+ok 7 - runtime cannot administer, bypass roles or erase audit
+ok 8 - duplicate product/type names; barcode identity preserves zeros
+ok 9 - parameterized SQL and transaction rollback
+ok 10 - numeric/bigint/date and exact JSON round trips
+ok 11 - domain bounds reject rounding/nonfinite/overflow
+ok 12 - nullable dates, sentinel refusal, negative stock and product-unit FK
+ok 13 - rational demand canonical constraints and free-text separation
+ok 14 - schema version/checksum/new migration refusal
+ok 15 - category DAG, explicit conversion pair and referenced type unit constraints
+ok 16 - server-confirmed deferred COMMIT rejection rolls back without ambiguous status
+ok 17 - epoch rotation preserves receipts and requires an active epoch
+ok 18 - lost COMMIT response reports ambiguity and never retries
+ok 19 - durability configuration refusal
+ok 20 - bounded pool, concurrent clients and graceful close
+20 real PostgreSQL integration checks passed
+ok M2 1 - forward migration from reviewed M1 and strict schema boundary
+ok M2 2 - transient abandoned drafts do not persist and invalid dates reject
+ok M2 3 - atomic first purchase, duplicate names and durable same-key receipt
+ok M2 4 - one package per repeat purchase and no known package override
+ok M2 5 - unknown first purchase failure matrix rolls back catalog, stock, history and receipt
+ok M2 6 - consumption fault matrix leaves balances and revisions unchanged
+ok M2 7 - same command concurrently returns exactly one effect
+ok M2 8 - delayed original transaction fences reconciliation and duplicate requests
+ok M2 9 - distinct purchases of the same barcode serialize without lost stock
+ok M2 10 - concurrent creation of one barcode permits one confirmed first purchase
+ok M2 11 - FEFO allocation, NULL dates last, use-by distinction and multiple locations
+ok M2 12 - concurrent last-stock consumption never produces a negative balance
+ok M2 13 - barcode consumption, exact decimal normalization and stale package rejection
+ok M2 14 - malformed, recurring physical and incompatible mappings fail atomically
+ok M2 15 - initial_balance is explicit, guarded, once-only and not fake purchase history
+ok M2 16 - lost COMMIT acknowledgement reconciles the durable receipt before any replay
+ok M2 17 - ambiguous commit plus unavailable reconciliation stays unknown until recovered
+ok M2 18 - COMMIT transport loss before server delivery cannot create a partial booking
+ok M2 19 - lock timeout rolls back safely without disabling later inventory commands
+ok M2 20 - confirmed COMMIT with lost response survives a new application process
+ok M2 21 - process exit before COMMIT rolls back and same-key re-entry executes once
+ok M2 22 - database constraints forbid unmatched balances, signs and orphan receipts
+{"storage":"disposable Docker named volume in host VM; not TIMBERHOME HDD/Btrfs","postgres":"PostgreSQL 18.7 (Debian 18.7-1.pgdg13+5) on x86_64-pc-linux-gnu, compiled by gcc (Debian 14.2.0-19) 14.2.0, 64-bit","durability":{"fsync":"on","synchronous_commit":"on","full_page_writes":"on"},"purchase":{"samples":30,"p50_ms":29.631600000000617,"p95_ms":43.336199999999735,"maximum_ms":71.58279999999922,"sql_round_trips":[21,21,21,21,21,21,21,21,21,21,21,21,21,21,21,21,21,21,21,21,21,21,21,21,21,21,21,21,21,21],"durable_commits":30},"consume":{"samples":30,"p50_ms":25.986899999999878,"p95_ms":63.40430000000015,"maximum_ms":74.98610000000008,"sql_round_trips":[17,17,17,17,17,17,17,17,17,17,17,17,17,17,17,17,17,17,17,17,17,17,17,17,17,17,17,17,17,17],"durable_commits":30}}
+ok M2 23 - sanitized real PG18 purchase/consume benchmark with durability enabled
+ok M2 24 - bounded admission refuses excess waiters and drains accepted reads
+ok M2 25 - all persisted batches equal immutable movement sums
+25 real PostgreSQL M2 integration cases passed
+ok M3 1 - explicit v3 migration preserves v2 stock, receipts and schema boundaries
+ok M3 2 - independent nonunique types, zero minimum and exact compatible aggregation
+ok M3 3 - missing/incompatible conversions refuse assignment without changing physical stock
+ok M3 4 - manual demand remains independent of automatic shortage and minimum edits
+ok M3 5 - concurrent sibling purchases allocate shortage before additional manual demand exactly once
+ok M3 6 - quantityless packages decrement only when both prior A and M are zero
+ok M3 7 - partial and complete shortage purchases preserve additional manual demand
+ok M3 8 - typed consumption recalculates shortage without fulfilling manual or quantityless demand
+ok M3 9 - product-specific count conversion and rational demand retain exact thirds
+ok M3 10 - type reassignment preserves stock, manual demand and aggregate correctness
+ok M3 11 - observable missing mapping yields review, never a misleading aggregate or purchase
+ok M3 12 - checking and selected finish preserve stock and unresolved demand
+ok M3 13 - stale finish and stale aggregate-driven checkbox revisions fail atomically
+ok M3 14 - concurrent manual edits and rapid checkbox intent never silently overwrite newer state
+ok M3 15 - type, assignment, demand and cart mutation fault boundaries roll back all effects
+ok M3 16 - typed purchase failures roll back shopping, stock, history and receipt together
+ok M3 17 - lost COMMIT receipts replay typed stock and demand reductions only once
+ok M3 18 - cart COMMIT loss and explicit receipt reconciliation never write inventory
+ok M3 19 - read-only list and type queries leave all persistent data unchanged
+ok M3 20 - real PostgreSQL container restart reconstructs durable shopping and idempotency state
+ok M3 21 - observable missing active list refuses readiness and reads without startup repair
+{"storage":"disposable Docker named volume in host VM; not TIMBERHOME HDD/Btrfs","postgres":"PostgreSQL 18.7 (Debian 18.7-1.pgdg13+5) on x86_64-pc-linux-gnu, compiled by gcc (Debian 14.2.0-19) 14.2.0, 64-bit","durability":{"fsync":"on","synchronous_commit":"on","full_page_writes":"on"},"operations":{"list":{"samples":30,"p50_ms":9.457899999999427,"p95_ms":12.12460000000101,"maximum_ms":12.752300000000105,"sql_round_trips":[8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8],"durable_commits":0},"check":{"samples":30,"p50_ms":13.388699999999517,"p95_ms":82.22760000000017,"maximum_ms":93.27249999999913,"sql_round_trips":[11,11,11,11,11,11,11,11,11,11,11,11,11,11,11,11,11,11,11,11,11,11,11,11,11,11,11,11,11,11],"durable_commits":30},"manual":{"samples":30,"p50_ms":18.706899999999223,"p95_ms":63.53490000000056,"maximum_ms":77.11229999999887,"sql_round_trips":[16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16],"durable_commits":30},"purchase":{"samples":30,"p50_ms":35.4487999999983,"p95_ms":46.768200000000434,"maximum_ms":62.869699999999284,"sql_round_trips":[31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31],"durable_commits":30},"aggregate":{"samples":30,"p50_ms":7.211900000000242,"p95_ms":10.642899999998917,"maximum_ms":12.284100000000763,"sql_round_trips":[7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,7],"durable_commits":0}}}
+ok M3 22 - real PG18 fixed-query performance evidence for M3 service paths
+ok M3 23 - final exact batch ledger remains consistent after all shopping and typed operations
+23 real PostgreSQL M3 integration cases passed
+ok M4 1 - schema 4 accepts immutable prior receipts and preserves previous stock
+ok M4 2 - only confirmed narrow compatible rules permit automatic creation
+ok M4 3 - first purchase, type, OFF provenance, demand and receipt commit atomically
+ok M4 4 - replay after server staging state loss returns existing receipt without allocation
+ok M4 5 - ten consecutive known purchases always produce one undated package each
+ok M4 6 - concurrent household requests sharing one command produce one booking
+ok M4 7 - scan refuses alternate location and date before any write
+ok M4 8 - set due date advances revisions but never changes quantities or movement history
+ok M4 9 - stale batch date edit conflicts rather than overwriting
+ok M4 10 - barcode consumption automatically consumes earliest due batch
+ok M4 11 - undated consumption falls back to FIFO
+ok M4 12 - insufficient stock rejects without negatives or receipt
+ok M4 13 - new type is created in the first purchase transaction with zero minimum
+ok M4 14 - failure before receipt rolls back product, type, stock and enrichment
+ok M4 15 - owner name/category and package definitions survive fresh OFF refresh
+ok M4 16 - durable cancellation prevents a delayed command after process restart
+ok M4 17 - exact batch ledger remains consistent after all M4 paths
+ok M4 18 - v041 empty category and new type use exact automatic physical conversions
+ok M4 19 - v041 full selected batch consumes exactly once, preserves other batches and demand
+ok M4 20 - v041 parallel distinct batch requests never substitute another batch
+ok M4 21 - v041 stale full-batch command fails after a valid partial consumption
+ok M4 22 - v041 incompatible physical type rejects without partial product/type creation
+ok M4 23 - v042 long OFF evidence creates ketchup with atomic initial minimum; old invalid category list leaves no rows
+ok M4 24 - v042 two ketchup products aggregate 1250 ml and consume exactly to 500 ml shortage
+ok M4 25 - v042 invalid initial minimum or manual category never persists partial catalog rows
+ok M4 26 - catalog replay retains the shared active-epoch fence after rotation
+26 real PostgreSQL M4 integration cases passed
+ok M5 experience 1 - catalog homonyms preserve both owners and expose an explicit conflict
+ok M5 experience 2 - upgrade preserves quantities, history, receipts and existing shopping rows
+ok M5 experience 3 - upgrade preserves every old type id, unit, minimum, version and assignment
+ok M5 experience 4 - explicit seed produces real types and all catalog decisions
+ok M5 experience 5 - repeat migration is idempotent and does not duplicate catalog or history
+ok M5 experience 6 - schema mismatch fails readiness instead of applying an implicit migration
+ok M5 experience 7 - preference changes use version CAS and durable receipts
+ok M5 experience 8 - concurrent household preference updates have one winner
+ok M5 experience 9 - arbitrary or oversized settings and icon IDs are rejected
+ok M5 experience 10 - concurrent identical notices create one shared history entry
+ok M5 experience 11 - condition resolution and recurrence produce a new event without deleting history
+ok M5 experience 12 - read acknowledgements survive a fresh server object and preserve inventory
+ok M5 experience 13 - disabled event types do not create history entries
+ok M5 experience 14 - server-side Berlin due dates work without a browser
+ok M5 experience 15 - daily checks coalesce unchanged conditions
+ok M5 experience 16 - reaching due date creates distinct event and changing date resolves old condition
+ok M5 experience 17 - missing dates and far-future sentinel never produce due notices
+ok M5 experience 18 - in-use types reject archival and unsafe unit changes
+ok M5 experience 19 - custom category names and ordering are versioned and editable
+ok M5 experience 20 - retention bounds shared history
+ok M5 experience 21 - enabled rules protect units and archived types cannot be reattached through old APIs
+ok M5 experience 22 - catalog suggestions never invent mass-volume conversions
+ok M5 experience 23 - periodic shortage snapshot cannot overwrite a concurrent confirmed purchase
+23 experience PostgreSQL checks passed
+ok v051 1 - mixed products aggregate physical 500, available 250, expired 250 and shortage 250
+ok v051 2 - expired exact-batch consumption preserves availability, then valid repurchase clears shortage without deleting catalog
+ok v051 3 - date changes refresh shortage while retaining manual grams, packages and cart state
+ok v051 4 - canonical kg-to-g conversion remains exact across expired batches
+ok v051 5 - best_before: today valid, local midnight creates exactly one shared automatic row without stock effects
+ok v051 6 - use_by: today valid, local midnight creates exactly one shared automatic row without stock effects
+ok v051 7 - unknown date with old date text and undated stock remain available
+ok v051 8 - expired purchases never reduce additional manual demand or pack requests
+ok v051 9 - minimum notifications share availability and never duplicate on repeated day checks
+ok v051 10 - two concurrent check clients still use CAS and create no inventory movement
+ok v051 11 - planning mismatch never guesses volume-to-weight conversion
+ok v051 12 - product-specific thirds remain exact when an expired counted batch is consumed
+ok v051 13 - configured local calendar boundary near DST 2026-03-28 changes only planning
+ok v051 14 - configured local calendar boundary near DST 2026-10-24 changes only planning
+14 v0.5.1 PostgreSQL checks passed
+ok M4 HTTP 1 - all data and image endpoints require authentication
+ok M4 HTTP 2 - login keeps secure HttpOnly host-only cookie and origin validation
+ok M4 HTTP 3 - personal role, CSRF, context, receipt and cancellation isolation
+ok M4 HTTP 4 - CSRF, media type and streamed body limits remain enforced
+ok M4 HTTP 5 - known zero-stock products remain discoverable; no raw metadata or SQL in stock DTO
+ok M4 HTTP 6 - unknown complete OFF evidence auto proposal uses an exact approved rule
+ok M4 HTTP 7 - safe cancellation fences a late original HTTP mutation
+{"environment":"win32 host / disposable PG18 Docker VM; synthetic OFF fixture. Not TIMBERHOME.","operations":{"unknown_purchase":{"samples":5,"p50_ms":235.28499999999985,"p95_ms":477.91560000000027,"maximum_ms":477.91560000000027,"off_ms":[1.0752999999999702,0.768100000000004,0.6820000000000164,0.4454999999998108,0.5465999999996711],"source":"Injected synthetic OFF; not real network latency. Rate limit remains active."},"image":{"unavailable":"Directory fsync fails closed on Windows; successful durable storage and delivery measured in Linux CI."},"lookup":{"samples":30,"p50_ms":11.98239999999987,"p95_ms":14.208600000000843,"maximum_ms":16.11279999999988},"purchase":{"samples":30,"p50_ms":44.91280000000006,"p95_ms":54.02549999999974,"maximum_ms":75.36369999999988},"consume":{"samples":30,"p50_ms":43.13930000000073,"p95_ms":93.61509999999907,"maximum_ms":97.06869999999981},"stock":{"samples":30,"p50_ms":51.270300000000134,"p95_ms":66.04569999999876,"maximum_ms":78.18450000000121},"shopping":{"samples":30,"p50_ms":24.95509999999922,"p95_ms":30.64010000000053,"maximum_ms":30.679700000000594},"checkbox":{"samples":30,"p50_ms":28.207399999999325,"p95_ms":61.1268,"maximum_ms":302.46439999999893}}}
+
+Running 112 tests using 1 worker
+
+(node:48868) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ok   1 [desktop] › tests\standalone-browser\activity.spec.ts:50:1 › M3 UX compact journal, keyboard, back navigation and representative screenshots (8.6s)
+  ok   2 [desktop] › tests\standalone-browser\activity.spec.ts:205:1 › M3 UX narrow viewport and long names keep the header and disclosures accessible (2.7s)
+  ok   3 [desktop] › tests\standalone-browser\activity.spec.ts:241:1 › M3 history is lazy, readable, filtered, paginated and supports both themes (5.0s)
+  ok   4 [desktop] › tests\standalone-browser\activity.spec.ts:349:1 › M3 normal users see household activity but no administrative events or private credentials (2.4s)
+  ok   5 [desktop] › tests\standalone-browser\activity.spec.ts:384:1 › M3 administrative history is a separate protected view (2.4s)
+  ok   6 [desktop] › tests\standalone-browser\activity.spec.ts:416:1 › M3 delayed journal response is discarded after an account switch (3.2s)
+  ok   7 [desktop] › tests\standalone-browser\activity.spec.ts:448:1 › M3 revoked administrator discards an outstanding private history response (4.9s)
+  ok   8 [desktop] › tests\standalone-browser\checkout.spec.ts:112:1 › v042 modal scanner opens at scroll position, traps focus, releases camera and restores opener (3.2s)
+  ok   9 [desktop] › tests\standalone-browser\checkout.spec.ts:171:1 › v042 long OFF ketchup clarification, initial minimum and direct minimum editing (4.8s)
+  ok  10 [desktop] › tests\standalone-browser\checkout.spec.ts:242:1 › v042 shopping view uses clear quantities and separates management (2.0s)
+  ok  11 [desktop] › tests\standalone-browser\checkout.spec.ts:270:1 › v050 settings create and safely edit a type without stock (4.1s)
+  ok  12 [desktop] › tests\standalone-browser\checkout.spec.ts:310:1 › v041 floating scan actions, product menu and separate OFF popup are accessible (1.9s)
+  ok  13 [desktop] › tests\standalone-browser\checkout.spec.ts:378:1 › v041 whole batch action has no dialog, guards double clicks and refreshes only its product (2.2s)
+  ok  14 [desktop] › tests\standalone-browser\checkout.spec.ts:424:1 › v041 optional category and new 500 ml type require no explicit conversion (2.4s)
+  ok  15 [desktop] › tests\standalone-browser\checkout.spec.ts:470:1 › v041 visual confirmation survives missing audio and throwing vibration; error never confirms (2.8s)
+  ok  16 [desktop] › tests\standalone-browser\checkout.spec.ts:518:1 › pre-restore browser reference requires explicit discard and a fresh page, never a replay (3.3s)
+  ok  17 [desktop] › tests\standalone-browser\checkout.spec.ts:566:1 › rapid checkbox intent is optimistic and coalesces while a write is pending (3.8s)
+  ok  18 [desktop] › tests\standalone-browser\checkout.spec.ts:606:1 › browser restart retains reference only and safely cancels an unsubmitted lost request (3.6s)
+  ok  19 [desktop] › tests\standalone-browser\checkout.spec.ts:651:1 › ten known checkout purchases, five identical rearmed scans, continuous frames once, live camera (22.9s)
+  ok  20 [desktop] › tests\standalone-browser\checkout.spec.ts:728:1 › confirmed rejection preserves clarification and requires another explicit submission (4.6s)
+  ok  21 [desktop] › tests\standalone-browser\checkout.spec.ts:780:1 › continuous consumption has no picker or date/quantity confirmation (5.0s)
+  ok  22 [desktop] › tests\standalone-browser\checkout.spec.ts:796:1 › complete unknown OFF product auto purchases without optional nutrition and resumes (3.9s)
+  ok  23 [desktop] › tests\standalone-browser\checkout.spec.ts:814:1 › incomplete unknown product focused clarification, explicit unassigned, automatic resume (3.4s)
+  ok  24 [desktop] › tests\standalone-browser\checkout.spec.ts:841:1 › lost committed response reconciles receipt once, without a repeated business POST (2.3s)
+  ok  25 [desktop] › tests\standalone-browser\checkout.spec.ts:863:1 › batch date editing, themes, sort persistence, shopping feedback and keyboard tabs (4.8s)
+  ok  26 [desktop] › tests\standalone-browser\experience.spec.ts:32:1 › v050 settings expose actual release/build/schema metadata and licensed local catalog (4.4s)
+  ok  27 [desktop] › tests\standalone-browser\experience.spec.ts:96:1 › v050 shopping tiles and list share state and preference survives reload (3.3s)
+  ok  28 [desktop] › tests\standalone-browser\experience.spec.ts:158:1 › v050 one product menu, Escape and safe outside click preserve scanner and stock (1.5s)
+  ok  29 [desktop] › tests\standalone-browser\experience.spec.ts:177:1 › v050 shared notification history can be read without changing inventory (2.8s)
+  ok  30 [desktop] › tests\standalone-browser\experience.spec.ts:224:1 › v050 clarification presents synthetic local suggestion, manual selection and inline type without booking (3.8s)
+  ok  31 [desktop] › tests\standalone-browser\identity.spec.ts:4:1 › M1 account switch fences old tabs, payloads and private pending state (3.2s)
+  ok  32 [desktop] › tests\standalone-browser\identity.spec.ts:75:1 › M1 CSRF failure never books and same-session reload keeps authentication (1.5s)
+  ok  33 [desktop] › tests\standalone-browser\mail.spec.ts:34:1 › M4 own recipient, explicit consent, SMTP separation and light/dark screenshots (7.1s)
+  ok  34 [desktop] › tests\standalone-browser\mail.spec.ts:127:1 › M4 APIs preserve Origin, CSRF, strict DTO and normal-user isolation (2.6s)
+  ok  35 [desktop] › tests\standalone-browser\mail.spec.ts:204:3 › M4 delayed smtp response is discarded on account switch (3.1s)
+  ok  36 [desktop] › tests\standalone-browser\mail.spec.ts:204:3 › M4 delayed mail-profile response is discarded on account switch (3.0s)
+  ok  37 [desktop] › tests\standalone-browser\settings.spec.ts:68:1 › M4-UX grouped navigation, actual version, responsive pages, browser back and caller state (2.8s)
+  ok  38 [desktop] › tests\standalone-browser\settings.spec.ts:123:1 › M4-UX normal-user groups retain catalog and About access; long names and narrow screens (3.9s)
+  ok  39 [desktop] › tests\standalone-browser\settings.spec.ts:182:1 › M4-UX unsaved draft protects browser back, explicit discard, Escape and focus (3.5s)
+  ok  40 [desktop] › tests\standalone-browser\settings.spec.ts:213:1 › M4-UX every existing settings page remains reachable and the rule editor returns to the application (7.1s)
+  ok  41 [desktop] › tests\standalone-browser\settings.spec.ts:271:1 › M4-UX notification matrix persists both channels without consent, lead change revokes and opt-out remains explicit (4.7s)
+  ok  42 [desktop] › tests\standalone-browser\settings.spec.ts:335:1 › M4-UX concurrent mail edits are rejected and partial channel saves never grant consent (3.1s)
+  x   43 [desktop] › tests\standalone-browser\settings.spec.ts:398:1 › M4-UX SMTP save, verified local TLS, own testmail, explicit enable and visible advanced options (1.8m)
+(node:27600) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ok  44 [desktop] › tests\standalone-browser\users.spec.ts:27:1 › M2 admin creates account, forced password change, profile and device-independent preferences (10.1s)
+  ok  45 [desktop] › tests\standalone-browser\users.spec.ts:164:1 › M2 profile APIs require Origin/CSRF, reject foreign identifiers and hide credentials (885ms)
+  ok  46 [desktop] › tests\standalone-browser\users.spec.ts:222:1 › M2 role downgrade fences existing administrator tabs (5.1s)
+  ok  47 [desktop] › tests\standalone-browser\users.spec.ts:299:1 › M2 delayed personal profile response is discarded on account switch (4.6s)
+  ok  48 [desktop] › tests\standalone-browser\users.spec.ts:339:1 › M2 unconfirmed account changes never show success or retry automatically (2.3s)
+  ok  49 [desktop] › tests\standalone-browser\v051.spec.ts:163:1 › v051 physical zero disappears, known metadata survives and manual repurchase restores the card (3.3s)
+  ok  50 [desktop] › tests\standalone-browser\v051.spec.ts:189:1 › v051 expired physical stock stays visible, planning quantities and batch actions align in both themes (2.6s)
+  ok  51 [desktop] › tests\standalone-browser\v051.spec.ts:216:3 › v051 portrait cover camera and global cooldown protect Einlagern (5.0s)
+  ok  52 [desktop] › tests\standalone-browser\v051.spec.ts:216:3 › v051 portrait cover camera and global cooldown protect Verbrauchen (6.1s)
+  ok  53 [desktop] › tests\standalone-browser\v051.spec.ts:258:1 › v051 cancelling product clarification starts a fresh two-second camera pause (6.6s)
+  ok  54 [desktop] › tests\standalone-browser\v051.spec.ts:313:1 › v051 resumed view reloads server planning amounts without a stock mutation (2.6s)
+  ok  55 [desktop] › tests\standalone-browser\v051.spec.ts:349:1 › v051 local midnight timer refreshes a synthetic server projection without booking stock (3.7s)
+  ok  56 [desktop] › tests\standalone-browser\v051.spec.ts:391:1 › v051 backup settings explain a rejected start and preserve the last successful time (2.3s)
+(node:34436) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ok  57 [mobile] › tests\standalone-browser\activity.spec.ts:50:1 › M3 UX compact journal, keyboard, back navigation and representative screenshots (10.8s)
+  ok  58 [mobile] › tests\standalone-browser\activity.spec.ts:205:1 › M3 UX narrow viewport and long names keep the header and disclosures accessible (2.5s)
+  ok  59 [mobile] › tests\standalone-browser\activity.spec.ts:241:1 › M3 history is lazy, readable, filtered, paginated and supports both themes (6.8s)
+  ok  60 [mobile] › tests\standalone-browser\activity.spec.ts:349:1 › M3 normal users see household activity but no administrative events or private credentials (1.8s)
+  ok  61 [mobile] › tests\standalone-browser\activity.spec.ts:384:1 › M3 administrative history is a separate protected view (3.2s)
+  ok  62 [mobile] › tests\standalone-browser\activity.spec.ts:416:1 › M3 delayed journal response is discarded after an account switch (4.3s)
+  ok  63 [mobile] › tests\standalone-browser\activity.spec.ts:448:1 › M3 revoked administrator discards an outstanding private history response (5.7s)
+  ok  64 [mobile] › tests\standalone-browser\checkout.spec.ts:112:1 › v042 modal scanner opens at scroll position, traps focus, releases camera and restores opener (9.9s)
+  ok  65 [mobile] › tests\standalone-browser\checkout.spec.ts:171:1 › v042 long OFF ketchup clarification, initial minimum and direct minimum editing (5.2s)
+  ok  66 [mobile] › tests\standalone-browser\checkout.spec.ts:242:1 › v042 shopping view uses clear quantities and separates management (3.2s)
+  ok  67 [mobile] › tests\standalone-browser\checkout.spec.ts:270:1 › v050 settings create and safely edit a type without stock (5.7s)
+  ok  68 [mobile] › tests\standalone-browser\checkout.spec.ts:310:1 › v041 floating scan actions, product menu and separate OFF popup are accessible (2.7s)
+  ok  69 [mobile] › tests\standalone-browser\checkout.spec.ts:378:1 › v041 whole batch action has no dialog, guards double clicks and refreshes only its product (2.2s)
+  ok  70 [mobile] › tests\standalone-browser\checkout.spec.ts:424:1 › v041 optional category and new 500 ml type require no explicit conversion (3.7s)
+  ok  71 [mobile] › tests\standalone-browser\checkout.spec.ts:470:1 › v041 visual confirmation survives missing audio and throwing vibration; error never confirms (2.5s)
+  ok  72 [mobile] › tests\standalone-browser\checkout.spec.ts:518:1 › pre-restore browser reference requires explicit discard and a fresh page, never a replay (2.5s)
+  ok  73 [mobile] › tests\standalone-browser\checkout.spec.ts:566:1 › rapid checkbox intent is optimistic and coalesces while a write is pending (3.7s)
+  ok  74 [mobile] › tests\standalone-browser\checkout.spec.ts:606:1 › browser restart retains reference only and safely cancels an unsubmitted lost request (4.9s)
+  ok  75 [mobile] › tests\standalone-browser\checkout.spec.ts:651:1 › ten known checkout purchases, five identical rearmed scans, continuous frames once, live camera (25.4s)
+  ok  76 [mobile] › tests\standalone-browser\checkout.spec.ts:728:1 › confirmed rejection preserves clarification and requires another explicit submission (2.4s)
+  ok  77 [mobile] › tests\standalone-browser\checkout.spec.ts:780:1 › continuous consumption has no picker or date/quantity confirmation (3.1s)
+  ok  78 [mobile] › tests\standalone-browser\checkout.spec.ts:796:1 › complete unknown OFF product auto purchases without optional nutrition and resumes (2.9s)
+  ok  79 [mobile] › tests\standalone-browser\checkout.spec.ts:814:1 › incomplete unknown product focused clarification, explicit unassigned, automatic resume (2.8s)
+  ok  80 [mobile] › tests\standalone-browser\checkout.spec.ts:841:1 › lost committed response reconciles receipt once, without a repeated business POST (2.3s)
+  ok  81 [mobile] › tests\standalone-browser\checkout.spec.ts:863:1 › batch date editing, themes, sort persistence, shopping feedback and keyboard tabs (4.3s)
+  ok  82 [mobile] › tests\standalone-browser\experience.spec.ts:32:1 › v050 settings expose actual release/build/schema metadata and licensed local catalog (4.3s)
+  ok  83 [mobile] › tests\standalone-browser\experience.spec.ts:96:1 › v050 shopping tiles and list share state and preference survives reload (3.7s)
+  ok  84 [mobile] › tests\standalone-browser\experience.spec.ts:158:1 › v050 one product menu, Escape and safe outside click preserve scanner and stock (1.4s)
+  ok  85 [mobile] › tests\standalone-browser\experience.spec.ts:177:1 › v050 shared notification history can be read without changing inventory (4.6s)
+  ok  86 [mobile] › tests\standalone-browser\experience.spec.ts:224:1 › v050 clarification presents synthetic local suggestion, manual selection and inline type without booking (4.0s)
+  ok  87 [mobile] › tests\standalone-browser\identity.spec.ts:4:1 › M1 account switch fences old tabs, payloads and private pending state (2.2s)
+  ok  88 [mobile] › tests\standalone-browser\identity.spec.ts:75:1 › M1 CSRF failure never books and same-session reload keeps authentication (1.5s)
+  ok  89 [mobile] › tests\standalone-browser\mail.spec.ts:34:1 › M4 own recipient, explicit consent, SMTP separation and light/dark screenshots (5.9s)
+  ok  90 [mobile] › tests\standalone-browser\mail.spec.ts:127:1 › M4 APIs preserve Origin, CSRF, strict DTO and normal-user isolation (2.4s)
+  ok  91 [mobile] › tests\standalone-browser\mail.spec.ts:204:3 › M4 delayed smtp response is discarded on account switch (3.3s)
+  ok  92 [mobile] › tests\standalone-browser\mail.spec.ts:204:3 › M4 delayed mail-profile response is discarded on account switch (3.0s)
+  ok  93 [mobile] › tests\standalone-browser\settings.spec.ts:68:1 › M4-UX grouped navigation, actual version, responsive pages, browser back and caller state (2.3s)
+  ok  94 [mobile] › tests\standalone-browser\settings.spec.ts:123:1 › M4-UX normal-user groups retain catalog and About access; long names and narrow screens (5.0s)
+  ok  95 [mobile] › tests\standalone-browser\settings.spec.ts:182:1 › M4-UX unsaved draft protects browser back, explicit discard, Escape and focus (2.5s)
+  ok  96 [mobile] › tests\standalone-browser\settings.spec.ts:213:1 › M4-UX every existing settings page remains reachable and the rule editor returns to the application (9.0s)
+  ok  97 [mobile] › tests\standalone-browser\settings.spec.ts:271:1 › M4-UX notification matrix persists both channels without consent, lead change revokes and opt-out remains explicit (6.0s)
+  ok  98 [mobile] › tests\standalone-browser\settings.spec.ts:335:1 › M4-UX concurrent mail edits are rejected and partial channel saves never grant consent (3.2s)
+  ok  99 [mobile] › tests\standalone-browser\settings.spec.ts:398:1 › M4-UX SMTP save, verified local TLS, own testmail, explicit enable and visible advanced options (34.1s)
+  ok 100 [mobile] › tests\standalone-browser\users.spec.ts:27:1 › M2 admin creates account, forced password change, profile and device-independent preferences (9.9s)
+  ok 101 [mobile] › tests\standalone-browser\users.spec.ts:164:1 › M2 profile APIs require Origin/CSRF, reject foreign identifiers and hide credentials (1.0s)
+  ok 102 [mobile] › tests\standalone-browser\users.spec.ts:222:1 › M2 role downgrade fences existing administrator tabs (4.3s)
+  ok 103 [mobile] › tests\standalone-browser\users.spec.ts:299:1 › M2 delayed personal profile response is discarded on account switch (3.0s)
+  ok 104 [mobile] › tests\standalone-browser\users.spec.ts:339:1 › M2 unconfirmed account changes never show success or retry automatically (1.5s)
+  ok 105 [mobile] › tests\standalone-browser\v051.spec.ts:163:1 › v051 physical zero disappears, known metadata survives and manual repurchase restores the card (3.3s)
+  ok 106 [mobile] › tests\standalone-browser\v051.spec.ts:189:1 › v051 expired physical stock stays visible, planning quantities and batch actions align in both themes (2.3s)
+  ok 107 [mobile] › tests\standalone-browser\v051.spec.ts:216:3 › v051 portrait cover camera and global cooldown protect Einlagern (4.6s)
+  ok 108 [mobile] › tests\standalone-browser\v051.spec.ts:216:3 › v051 portrait cover camera and global cooldown protect Verbrauchen (5.3s)
+  ok 109 [mobile] › tests\standalone-browser\v051.spec.ts:258:1 › v051 cancelling product clarification starts a fresh two-second camera pause (6.3s)
+  ok 110 [mobile] › tests\standalone-browser\v051.spec.ts:313:1 › v051 resumed view reloads server planning amounts without a stock mutation (2.5s)
+  ok 111 [mobile] › tests\standalone-browser\v051.spec.ts:349:1 › v051 local midnight timer refreshes a synthetic server projection without booking stock (2.8s)
+  ok 112 [mobile] › tests\standalone-browser\v051.spec.ts:391:1 › v051 backup settings explain a rejected start and preserve the last successful time (2.0s)
+
+
+  1) [desktop] › tests\standalone-browser\settings.spec.ts:398:1 › M4-UX SMTP save, verified local TLS, own testmail, explicit enable and visible advanced options
+
+    Test timeout of 110000ms exceeded.
+
+    Error: locator.click: Test timeout of 110000ms exceeded.
+    Browser logs:
+
+    <launching> C:\Users\andre\AppData\Local\ms-playwright\chromium_headless_shell-1259\chrome-headless-shell-win64\chrome-headless-shell.exe --disable-field-trial-config --disable-background-networking --disable-background-timer-throttling --disable-backgrounding-occluded-windows --disable-back-forward-cache --disable-breakpad --disable-component-extensions-with-background-pages --disable-component-update --no-default-browser-check --disable-default-apps --disable-dev-shm-usage --disable-edgeupdater --disable-extensions --disable-features=AvoidUnnecessaryBeforeUnloadCheckSync,DestroyProfileOnBrowserClose,HttpsUpgrades,HttpsFirstBalancedModeAutoEnable,LensOverlay,MediaRouter,PaintHolding,SuppressFullscreenFromUnfocusedView,ThirdPartyStoragePartitioning,AvoidCorsURLLoaderRestartOnRedirect,TcpPortRandomizationWin,OptimizationHints,NetworkTimeServiceQuerying,AimEnabled,PreconnectToSearch,msForceBrowserSignIn,msEdgeUpdateLaunchServicesPreferredVersion --enable-features=CDPScreenshotNewSurface,SkipListAccountsWithoutGaiaCookies --allow-pre-commit-input --disable-hang-monitor --disable-ipc-flooding-protection --disable-popup-blocking --disable-prompt-on-repost --disable-renderer-backgrounding --disable-updater-scheduler --force-color-profile=srgb --metrics-recording-only --optimization-guide-performance-class=8 --no-first-run --password-store=basic --use-mock-keychain --no-service-autorun --disable-search-engine-choice-screen --unsafely-disable-devtools-self-xss-warnings --enable-unsafe-swiftshader --edge-skip-compat-layer-relaunch --disable-stack-profiler --disable-infobars --disable-sync --do-not-de-elevate --headless --hide-scrollbars --mute-audio --blink-settings=primaryHoverType=2,availableHoverTypes=2,primaryPointerType=4,availablePointerTypes=4 --no-sandbox --lang=de-DE --user-data-dir=C:\Users\andre\AppData\Local\Temp\playwright_chromiumdev_profile-E8eO93 --remote-debugging-pipe --no-startup-window
+    <launched> pid=46896
+    [pid=46896][err] [1223/085319.431:INFO:CONSOLE:6] "RSS Expanded reader IS NOT ready for production yet! use at your own risk.", source: http://localhost:4273/_app/immutable/chunks/BVESY6Ze.js (6)
+    [pid=46896][err] [1223/085319.637:INFO:CONSOLE:1] "Canvas2D: Multiple readback operations using getImageData are faster with the willReadFrequently attribute set to true. See: https://html.spec.whatwg.org/multipage/canvas.html#concept-canvas-will-read-frequently", source: http://localhost:4273/_app/immutable/chunks/fT8n-WBd.js (1)
+    [pid=46896][err] [1223/085320.242:INFO:CONSOLE:6] "RSS Expanded reader IS NOT ready for production yet! use at your own risk.", source: http://localhost:4273/_app/immutable/chunks/BVESY6Ze.js (6)
+    [pid=46896][err] [1223/085320.455:INFO:CONSOLE:1] "Canvas2D: Multiple readback operations using getImageData are faster with the willReadFrequently attribute set to true. See: https://html.spec.whatwg.org/multipage/canvas.html#concept-canvas-will-read-frequently", source: http://localhost:4273/_app/immutable/chunks/fT8n-WBd.js (1)
+    [pid=46896][err] [1223/085321.034:INFO:CONSOLE:6] "RSS Expanded reader IS NOT ready for production yet! use at your own risk.", source: http://localhost:4273/_app/immutable/chunks/BVESY6Ze.js (6)
+    [pid=46896][err] [1223/085322.471:INFO:CONSOLE:6] "RSS Expanded reader IS NOT ready for production yet! use at your own risk.", source: http://localhost:4273/_app/immutable/chunks/BVESY6Ze.js (6)
+    [pid=46896][err] [1223/085322.691:INFO:CONSOLE:1] "Canvas2D: Multiple readback operations using getImageData are faster with the willReadFrequently attribute set to true. See: https://html.spec.whatwg.org/multipage/canvas.html#concept-canvas-will-read-frequently", source: http://localhost:4273/_app/immutable/chunks/fT8n-WBd.js (1)
+    [pid=46896][err] [1223/085326.133:ERROR:gpu\command_buffer\service\shared_image\shared_image_manager.cc:446] SharedImageManager::ProduceMemory: Trying to Produce a Memory representation from a non-existent mailbox.
+    [pid=46896][err] [1223/085326.135:ERROR:gpu\command_buffer\service\shared_image\shared_image_manager.cc:446] SharedImageManager::ProduceMemory: Trying to Produce a Memory representation from a non-existent mailbox.
+    [pid=46896][err] [1223/085337.393:INFO:CONSOLE:6] "RSS Expanded reader IS NOT ready for production yet! use at your own risk.", source: http://localhost:4273/_app/immutable/chunks/BVESY6Ze.js (6)
+    [pid=46896][err] [1223/085337.615:INFO:CONSOLE:1] "Canvas2D: Multiple readback operations using getImageData are faster with the willReadFrequently attribute set to true. See: https://html.spec.whatwg.org/multipage/canvas.html#concept-canvas-will-read-frequently", source: http://localhost:4273/_app/immutable/chunks/fT8n-WBd.js (1)
+    [pid=46896][err] [1223/085340.286:INFO:CONSOLE:6] "RSS Expanded reader IS NOT ready for production yet! use at your own risk.", source: http://localhost:4273/_app/immutable/chunks/BVESY6Ze.js (6)
+    [pid=46896][err] [1223/085340.510:INFO:CONSOLE:1] "Canvas2D: Multiple readback operations using getImageData are faster with the willReadFrequently attribute set to true. See: https://html.spec.whatwg.org/multipage/canvas.html#concept-canvas-will-read-frequently", source: http://localhost:4273/_app/immutable/chunks/fT8n-WBd.js (1)
+    [pid=46896][err] [1223/085349.696:INFO:CONSOLE:6] "RSS Expanded reader IS NOT ready for production yet! use at your own risk.", source: http://localhost:4273/_app/immutable/chunks/BVESY6Ze.js (6)
+    [pid=46896][err] [1223/085349.900:INFO:CONSOLE:1] "Canvas2D: Multiple readback operations using getImageData are faster with the willReadFrequently attribute set to true. See: https://html.spec.whatwg.org/multipage/canvas.html#concept-canvas-will-read-frequently", source: http://localhost:4273/_app/immutable/chunks/fT8n-WBd.js (1)
+    [pid=46896][err] [1223/085351.778:INFO:CONSOLE:6] "RSS Expanded reader IS NOT ready for production yet! use at your own risk.", source: http://localhost:4273/_app/immutable/chunks/BVESY6Ze.js (6)
+    [pid=46896][err] [1223/085351.987:INFO:CONSOLE:1] "Canvas2D: Multiple readback operations using getImageData are faster with the willReadFrequently attribute set to true. See: https://html.spec.whatwg.org/multipage/canvas.html#concept-canvas-will-read-frequently", source: http://localhost:4273/_app/immutable/chunks/fT8n-WBd.js (1)
+    [pid=46896][err] [1223/085353.096:INFO:CONSOLE:6] "RSS Expanded reader IS NOT ready for production yet! use at your own risk.", source: http://localhost:4273/_app/immutable/chunks/BVESY6Ze.js (6)
+    [pid=46896][err] [1223/085353.300:INFO:CONSOLE:1] "Canvas2D: Multiple readback operations using getImageData are faster with the willReadFrequently attribute set to true. See: https://html.spec.whatwg.org/multipage/canvas.html#concept-canvas-will-read-frequently", source: http://localhost:4273/_app/immutable/chunks/fT8n-WBd.js (1)
+    [pid=46896][err] [1223/085416.791:INFO:CONSOLE:6] "RSS Expanded reader IS NOT ready for production yet! use at your own risk.", source: http://localhost:4273/_app/immutable/chunks/BVESY6Ze.js (6)
+    [pid=46896][err] [1223/085417.007:INFO:CONSOLE:1] "Canvas2D: Multiple readback operations using getImageData are faster with the willReadFrequently attribute set to true. See: https://html.spec.whatwg.org/multipage/canvas.html#concept-canvas-will-read-frequently", source: http://localhost:4273/_app/immutable/chunks/fT8n-WBd.js (1)
+    [pid=46896][err] [1223/085421.198:INFO:CONSOLE:6] "RSS Expanded reader IS NOT ready for production yet! use at your own risk.", source: http://localhost:4273/_app/immutable/chunks/BVESY6Ze.js (6)
+    [pid=46896][err] [1223/085421.401:INFO:CONSOLE:1] "Canvas2D: Multiple readback operations using getImageData are faster with the willReadFrequently attribute set to true. See: https://html.spec.whatwg.org/multipage/canvas.html#concept-canvas-will-read-frequently", source: http://localhost:4273/_app/immutable/chunks/fT8n-WBd.js (1)
+    [pid=46896][err] [1223/085426.426:INFO:CONSOLE:6] "RSS Expanded reader IS NOT ready for production yet! use at your own risk.", source: http://localhost:4273/_app/immutable/chunks/BVESY6Ze.js (6)
+    [pid=46896][err] [1223/085426.631:INFO:CONSOLE:1] "Canvas2D: Multiple readback operations using getImageData are faster with the willReadFrequently attribute set to true. See: https://html.spec.whatwg.org/multipage/canvas.html#concept-canvas-will-read-frequently", source: http://localhost:4273/_app/immutable/chunks/fT8n-WBd.js (1)
+    [pid=46896][err] [1223/085429.894:INFO:CONSOLE:6] "RSS Expanded reader IS NOT ready for production yet! use at your own risk.", source: http://localhost:4273/_app/immutable/chunks/BVESY6Ze.js (6)
+    [pid=46896][err] [1223/085430.100:INFO:CONSOLE:1] "Canvas2D: Multiple readback operations using getImageData are faster with the willReadFrequently attribute set to true. See: https://html.spec.whatwg.org/multipage/canvas.html#concept-canvas-will-read-frequently", source: http://localhost:4273/_app/immutable/chunks/fT8n-WBd.js (1)
+    [pid=46896][err] [1223/085433.414:INFO:CONSOLE:6] "RSS Expanded reader IS NOT ready for production yet! use at your own risk.", source: http://localhost:4273/_app/immutable/chunks/BVESY6Ze.js (6)
+    [pid=46896][err] [1223/085433.621:INFO:CONSOLE:1] "Canvas2D: Multiple readback operations using getImageData are faster with the willReadFrequently attribute set to true. See: https://html.spec.whatwg.org/multipage/canvas.html#concept-canvas-will-read-frequently", source: http://localhost:4273/_app/immutable/chunks/fT8n-WBd.js (1)
+    [pid=46896][err] [1223/085443.314:ERROR:gpu\command_buffer\service\shared_image\shared_image_manager.cc:446] SharedImageManager::ProduceMemory: Trying to Produce a Memory representation from a non-existent mailbox.
+    [pid=46896][err] [1223/085443.314:ERROR:gpu\command_buffer\service\shared_image\shared_image_manager.cc:446] SharedImageManager::ProduceMemory: Trying to Produce a Memory representation from a non-existent mailbox.
+    [pid=46896][err] [1223/085443.314:ERROR:gpu\command_buffer\service\shared_image\shared_image_manager.cc:446] SharedImageManager::ProduceMemory: Trying to Produce a Memory representation from a non-existent mailbox.
+    [pid=46896][err] [1223/085443.314:ERROR:gpu\command_buffer\service\shared_image\shared_image_manager.cc:446] SharedImageManager::ProduceMemory: Trying to Produce a Memory representation from a non-existent mailbox.
+    [pid=46896][err] [1223/085450.939:ERROR:gpu\command_buffer\service\shared_image\shared_image_manager.cc:446] SharedImageManager::ProduceMemory: Trying to Produce a Memory representation from a non-existent mailbox.
+    [pid=46896][err] [1223/085450.940:ERROR:gpu\command_buffer\service\shared_image\shared_image_manager.cc:446] SharedImageManager::ProduceMemory: Trying to Produce a Memory representation from a non-existent mailbox.
+    [pid=46896][err] [1223/085450.940:ERROR:gpu\command_buffer\service\shared_image\shared_image_manager.cc:446] SharedImageManager::ProduceMemory: Trying to Produce a Memory representation from a non-existent mailbox.
+    [pid=46896][err] [1223/085450.940:ERROR:gpu\command_buffer\service\shared_image\shared_image_manager.cc:446] SharedImageManager::ProduceMemory: Trying to Produce a Memory representation from a non-existent mailbox.
+    [pid=46896][err] [1223/085450.940:ERROR:gpu\command_buffer\service\shared_image\shared_image_manager.cc:446] SharedImageManager::ProduceMemory: Trying to Produce a Memory representation from a non-existent mailbox.
+    [pid=46896][err] [1223/085450.940:ERROR:gpu\command_buffer\service\shared_image\shared_image_manager.cc:446] SharedImageManager::ProduceMemory: Trying to Produce a Memory representation from a non-existent mailbox.
+    [pid=46896][err] [1223/085450.940:ERROR:gpu\command_buffer\service\shared_image\shared_image_manager.cc:446] SharedImageManager::ProduceMemory: Trying to Produce a Memory representation from a non-existent mailbox.
+    [pid=46896][err] [1223/085450.940:ERROR:gpu\command_buffer\service\shared_image\shared_image_manager.cc:446] SharedImageManager::ProduceMemory: Trying to Produce a Memory representation from a non-existent mailbox.
+    [pid=46896][err] [1223/085450.940:ERROR:gpu\command_buffer\service\shared_image\shared_image_manager.cc:446] SharedImageManager::ProduceMemory: Trying to Produce a Memory representation from a non-existent mailbox.
+    [pid=46896][err] [1223/085450.940:ERROR:gpu\command_buffer\service\shared_image\shared_image_manager.cc:446] SharedImageManager::ProduceMemory: Trying to Produce a Memory representation from a non-existent mailbox.
+    [pid=46896][err] [1223/085450.940:ERROR:gpu\command_buffer\service\shared_image\shared_image_manager.cc:446] SharedImageManager::ProduceMemory: Trying to Produce a Memory representation from a non-existent mailbox.
+    [pid=46896][err] [1223/085450.940:ERROR:gpu\command_buffer\service\shared_image\shared_image_manager.cc:446] SharedImageManager::ProduceMemory: Trying to Produce a Memory representation from a non-existent mailbox.
+    [pid=46896][err] [1223/085450.940:ERROR:gpu\command_buffer\service\shared_image\shared_image_manager.cc:446] SharedImageManager::ProduceMemory: Trying to Produce a Memory representation from a non-existent mailbox.
+    [pid=46896][err] [1223/085450.940:ERROR:gpu\command_buffer\service\shared_image\shared_image_manager.cc:446] SharedImageManager::ProduceMemory: Trying to Produce a Memory representation from a non-existent mailbox.
+    [pid=46896][err] [1223/085450.940:ERROR:gpu\command_buffer\service\shared_image\shared_image_manager.cc:446] SharedImageManager::ProduceMemory: Trying to Produce a Memory representation from a non-existent mailbox.
+    [pid=46896][err] [1223/085450.940:ERROR:gpu\command_buffer\service\shared_image\shared_image_manager.cc:446] SharedImageManager::ProduceMemory: Trying to Produce a Memory representation from a non-existent mailbox.
+    [pid=46896][err] [1223/085450.940:ERROR:gpu\command_buffer\service\shared_image\shared_image_manager.cc:446] SharedImageManager::ProduceMemory: Trying to Produce a Memory representation from a non-existent mailbox.
+    [pid=46896][err] [1223/085450.940:ERROR:gpu\command_buffer\service\shared_image\shared_image_manager.cc:446] SharedImageManager::ProduceMemory: Trying to Produce a Memory representation from a non-existent mailbox.
+    [pid=46896][err] [1223/085450.940:ERROR:gpu\command_buffer\service\shared_image\shared_image_manager.cc:446] SharedImageManager::ProduceMemory: Trying to Produce a Memory representation from a non-existent mailbox.
+    [pid=46896][err] [1223/085450.940:ERROR:gpu\command_buffer\service\shared_image\shared_image_manager.cc:446] SharedImageManager::ProduceMemory: Trying to Produce a Memory representation from a non-existent mailbox.
+    [pid=46896][err] [1223/085450.940:ERROR:gpu\command_buffer\service\shared_image\shared_image_manager.cc:446] SharedImageManager::ProduceMemory: Trying to Produce a Memory representation from a non-existent mailbox.
+    [pid=46896][err] [1223/085450.940:ERROR:gpu\command_buffer\service\shared_image\shared_image_manager.cc:446] SharedImageManager::ProduceMemory: Trying to Produce a Memory representation from a non-existent mailbox.
+    [pid=46896][err] [1223/085450.940:ERROR:gpu\command_buffer\service\shared_image\shared_image_manager.cc:446] SharedImageManager::ProduceMemory: Trying to Produce a Memory representation from a non-existent mailbox.
+    [pid=46896][err] [1223/085450.940:ERROR:gpu\command_buffer\service\shared_image\shared_image_manager.cc:446] SharedImageManager::ProduceMemory: Trying to Produce a Memory representation from a non-existent mailbox.
+    [pid=46896] <gracefully close start>
+    Call log:
+      - waiting for getByRole('button', { name: 'Testmail senden', exact: true })
+        - locator resolved to <button disabled class="settings-secondary svelte-3grhv3">Testmail senden</button>
+      - attempting click action
+        2 × waiting for element to be visible, enabled and stable
+          - element is not enabled
+        - retrying click action
+        - waiting 20ms
+        2 × waiting for element to be visible, enabled and stable
+          - element is not enabled
+        - retrying click action
+          - waiting 100ms
+        202 × waiting for element to be visible, enabled and stable
+            - element is not enabled
+          - retrying click action
+            - waiting 500ms
+        - waiting for element to be visible, enabled and stable
+
+
+      498 |     await page
+      499 |       .getByRole('button', { name: 'Testmail senden', exact: true })
+    > 500 |       .click();
+          |        ^
+      501 |     await expect(page.getByRole('status')).toContainText(
+      502 |       'Testmail angefordert',
+      503 |     );
+        at R:\git\Timberserver\GrocyFlow-standalone\tests\standalone-browser\settings.spec.ts:500:8
+
+    Error Context: test-results\m4-browser\settings-M4-UX-SMTP-save-v-34344-nd-visible-advanced-options-desktop\error-context.md
+
+    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results\m4-browser\settings-M4-UX-SMTP-save-v-34344-nd-visible-advanced-options-desktop\trace.zip
+    Usage:
+
+        npx playwright show-trace test-results\m4-browser\settings-M4-UX-SMTP-save-v-34344-nd-visible-advanced-options-desktop\trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  1 failed
+    [desktop] › tests\standalone-browser\settings.spec.ts:398:1 › M4-UX SMTP save, verified local TLS, own testmail, explicit enable and visible advanced options
+  111 passed (10.3m)
+erver","correlation_id":"3d0a1f48-8aab-4e43-8064-9514161035c1","operation":"stock.refresh","step":"database.shopping.read","duration_ms":30.43100000009872,"outcome":"success","sql_round_trips":8,"durable_commits":0}
+{"timestamp":"2026-12-23T08:02:59.680Z","level":"info","event":"operation.complete","measurement":"server","correlation_id":"3d0a1f48-8aab-4e43-8064-9514161035c1","operation":"stock.refresh","route":"/","method":"GET","status":200,"outcome":"success","duration_ms":109.99,"api_calls":0}
+{"timestamp":"2026-12-23T08:03:00.222Z","level":"debug","event":"database.timing","measurement":"server","correlation_id":"d37fcb88-ba57-478f-8fd0-539a45237349","operation":"shopping.sync","step":"database.pool","duration_ms":0.03249999997206032,"outcome":"success"}
+{"timestamp":"2026-12-23T08:03:00.224Z","level":"debug","event":"database.timing","measurement":"server","correlation_id":"0e2d51f4-72a9-470c-aba7-5f2d61c1624e","operation":"type.change","step":"database.pool","duration_ms":0.030600000056438148,"outcome":"success"}
+{"timestamp":"2026-12-23T08:03:00.251Z","level":"debug","event":"database.timing","measurement":"server","correlation_id":"0e2d51f4-72a9-470c-aba7-5f2d61c1624e","operation":"type.change","step":"database.commit","duration_ms":2.2566999999107793,"outcome":"success"}
+{"timestamp":"2026-12-23T08:03:00.251Z","level":"debug","event":"database.timing","measurement":"server","correlation_id":"0e2d51f4-72a9-470c-aba7-5f2d61c1624e","operation":"type.change","step":"database.transaction","duration_ms":27.14519999991171,"outcome":"success"}
+{"timestamp":"2026-12-23T08:03:00.251Z","level":"debug","event":"database.timing","measurement":"server","correlation_id":"0e2d51f4-72a9-470c-aba7-5f2d61c1624e","operation":"type.change","step":"database.types.read","duration_ms":27.346300000092015,"outcome":"success","sql_round_trips":7,"durable_commits":0}
+{"timestamp":"2026-12-23T08:03:00.254Z","level":"info","event":"operation.complete","measurement":"server","correlation_id":"0e2d51f4-72a9-470c-aba7-5f2d61c1624e","operation":"type.change","route":"/api/standalone/types","method":"GET","status":200,"outcome":"success","duration_ms":38.489,"api_calls":0}
+{"timestamp":"2026-12-23T08:03:00.256Z","level":"info","event":"operation.complete","measurement":"server","correlation_id":"d7f1221f-307f-4c35-9911-497b96bff3bf","operation":"stock.refresh","route":"/api/standalone/stock","method":"GET","status":200,"outcome":"success","duration_ms":40.868,"api_calls":0}
+{"timestamp":"2026-12-23T08:03:00.257Z","level":"debug","event":"database.timing","measurement":"server","correlation_id":"d37fcb88-ba57-478f-8fd0-539a45237349","operation":"shopping.sync","step":"database.commit","duration_ms":5.636700000031851,"outcome":"success"}
+{"timestamp":"2026-12-23T08:03:00.257Z","level":"debug","event":"database.timing","measurement":"server","correlation_id":"d37fcb88-ba57-478f-8fd0-539a45237349","operation":"shopping.sync","step":"database.transaction","duration_ms":34.24820000003092,"outcome":"success"}
+{"timestamp":"2026-12-23T08:03:00.257Z","level":"debug","event":"database.timing","measurement":"server","correlation_id":"d37fcb88-ba57-478f-8fd0-539a45237349","operation":"shopping.sync","step":"database.shopping.read","duration_ms":34.40749999997206,"outcome":"success","sql_round_trips":8,"durable_commits":0}
+{"timestamp":"2026-12-23T08:03:00.257Z","level":"info","event":"operation.complete","measurement":"server","correlation_id":"d37fcb88-ba57-478f-8fd0-539a45237349","operation":"shopping.sync","route":"/api/standalone/shopping","method":"GET","status":200,"outcome":"success","duration_ms":41.405,"api_calls":0}
+{"timestamp":"2026-12-23T08:03:00.512Z","level":"info","event":"operation.complete","measurement":"server","correlation_id":"755c42cd-6218-4e94-98e5-8db5111ada2e","operation":"auth.login","route":"/login","method":"GET","status":200,"outcome":"success","duration_ms":0.732,"api_calls":0}
+{"timestamp":"2026-12-23T08:03:00.774Z","level":"info","event":"operation.complete","measurement":"server","correlation_id":"17b47aaa-ca10-4e61-8d64-db64a96fdcc9","operation":"auth.login","route":"/login","method":"POST","status":303,"outcome":"success","duration_ms":52.941,"api_calls":0}
+{"timestamp":"2026-12-23T08:03:00.782Z","level":"debug","event":"database.timing","measurement":"server","correlation_id":"6928e5aa-2a81-46c6-b633-ab6e9c5e9876","operation":"stock.refresh","step":"database.pool","duration_ms":0.11450000002514571,"outcome":"success"}
+{"timestamp":"2026-12-23T08:03:00.782Z","level":"debug","event":"database.timing","measurement":"server","correlation_id":"6928e5aa-2a81-46c6-b633-ab6e9c5e9876","operation":"stock.refresh","step":"database.pool","duration_ms":0.23889999999664724,"outcome":"success"}
+{"timestamp":"2026-12-23T08:03:00.807Z","level":"debug","event":"database.timing","measurement":"server","correlation_id":"6928e5aa-2a81-46c6-b633-ab6e9c5e9876","operation":"stock.refresh","step":"database.commit","duration_ms":2.912000000011176,"outcome":"success"}
+{"timestamp":"2026-12-23T08:03:00.807Z","level":"debug","event":"database.timing","measurement":"server","correlation_id":"6928e5aa-2a81-46c6-b633-ab6e9c5e9876","operation":"stock.refresh","step":"database.transaction","duration_ms":25.4081999999471,"outcome":"success"}
+{"timestamp":"2026-12-23T08:03:00.808Z","level":"debug","event":"database.timing","measurement":"server","correlation_id":"6928e5aa-2a81-46c6-b633-ab6e9c5e9876","operation":"stock.refresh","step":"database.types.read","duration_ms":25.738600000040606,"outcome":"success","sql_round_trips":7,"durable_commits":0}
+{"timestamp":"2026-12-23T08:03:00.811Z","level":"debug","event":"database.timing","measurement":"server","correlation_id":"6928e5aa-2a81-46c6-b633-ab6e9c5e9876","operation":"stock.refresh","step":"database.commit","duration_ms":1.1230000000214204,"outcome":"success"}
+{"timestamp":"2026-12-23T08:03:00.811Z","level":"debug","event":"database.timing","measurement":"server","correlation_id":"6928e5aa-2a81-46c6-b633-ab6e9c5e9876","operation":"stock.refresh","step":"database.transaction","duration_ms":28.857699999934994,"outcome":"success"}
+{"timestamp":"2026-12-23T08:03:00.811Z","level":"debug","event":"database.timing","measurement":"server","correlation_id":"6928e5aa-2a81-46c6-b633-ab6e9c5e9876","operation":"stock.refresh","step":"database.shopping.read","duration_ms":29.069200000027195,"outcome":"success","sql_round_trips":8,"durable_commits":0}
+{"timestamp":"2026-12-23T08:03:00.881Z","level":"info","event":"operation.complete","measurement":"server","correlation_id":"6928e5aa-2a81-46c6-b633-ab6e9c5e9876","operation":"stock.refresh","route":"/","method":"GET","status":200,"outcome":"success","duration_ms":104.928,"api_calls":0}
+{"timestamp":"2026-12-23T08:03:01.491Z","level":"info","event":"operation.complete","measurement":"server","correlation_id":"76c981fc-5e3c-4537-81a5-f50a020c6f9c","operation":"http.request","route":"/api/standalone/units","method":"GET","status":200,"outcome":"success","duration_ms":12.44,"api_calls":0}
+{"timestamp":"2026-12-23T08:03:01.501Z","level":"info","event":"operation.complete","measurement":"server","correlation_id":"129c8679-5a39-4fc6-a37e-3e5d2a92bad3","operation":"http.request","route":"/api/standalone/preferences","method":"GET","status":200,"outcome":"success","duration_ms":23.688,"api_calls":0}
+{"timestamp":"2026-12-23T08:03:01.508Z","level":"info","event":"operation.complete","measurement":"server","correlation_id":"b023416e-de03-4ce0-8ca5-1349aa703912","operation":"http.request","route":"/api/standalone/master","method":"GET","status":200,"outcome":"success","duration_ms":30.282,"api_calls":0}
+{"timestamp":"2026-12-23T08:03:01.511Z","level":"info","event":"operation.complete","measurement":"server","correlation_id":"964e2514-02b4-4a50-becb-05d79eff5d87","operation":"http.request","route":"/api/standalone/notifications","method":"GET","status":200,"outcome":"success","duration_ms":33.54,"api_calls":0}
+
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+AssertionError [ERR_ASSERTION]: Standalone browser regression
+
+1 !== 0
+
+    at file:///R:/git/Timberserver/GrocyFlow-standalone/tests/standalone/http.mts:681:10
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5) {
+  generatedMessage: false,
+  code: 'ERR_ASSERTION',
+  actual: 1,
+  expected: 0,
+  operator: 'strictEqual',
+  diff: 'simple'
+}
+
+Node.js v24.14.0

@@ -1,0 +1,24 @@
+{
+  "date": "2026-12-23",
+  "runtimeSource": "fa57981333f85698b333f9bf9bedac54c79c6dcf",
+  "updates": [
+    {
+      "issue": 76,
+      "url": "https://github.com/TimberlAndRE-de/GrocyFlow/issues/76",
+      "state": "open",
+      "updatedAt": "2026-12-23T08:13:53Z",
+      "bodyMatchesRequested": true,
+      "existingBodyAndCheckboxesPreserved": true,
+      "ownerAcceptance": "pending"
+    },
+    {
+      "issue": 68,
+      "url": "https://github.com/TimberlAndRE-de/GrocyFlow/issues/68",
+      "state": "open",
+      "updatedAt": "2026-12-23T08:13:58Z",
+      "bodyMatchesRequested": true,
+      "existingBodyAndCheckboxesPreserved": true,
+      "ownerAcceptance": "pending"
+    }
+  ]
+}
