@@ -19,7 +19,7 @@ import {
   type Receipt,
 } from '../inventory/contract.ts';
 import { label } from '../shopping/contract.ts';
-import { OffClient, type OffEvidence } from './off.ts';
+import { type OffReport, OffClient, type OffEvidence } from './off.ts';
 import { suggestedCategories } from '../../catalog-categories.ts';
 import { ImageStore, type StoredImage } from './images.ts';
 type Prepared = {
@@ -45,13 +45,13 @@ export class Catalog {
     this.off = off;
     this.observe = observe;
   }
-  async stage(code: string) {
+  async stage(code: string, report?: OffReport) {
     barcode(code);
     const start = performance.now();
     let evidence: OffEvidence | null = null,
       warning = '';
     try {
-      evidence = await this.off.lookup(code);
+      evidence = await this.off.lookup(code, report);
     } catch {
       warning = 'OFF ist nicht verfügbar. Angaben bitte manuell ergänzen.';
     }
@@ -296,7 +296,7 @@ export class Catalog {
       }))
       .filter((r, i, a) => a.findIndex((v) => v.typeId === r.typeId) === i);
   }
-  async execute(raw: unknown) {
+  async execute(raw: unknown, imageReport?: OffReport) {
     object(raw, ['protocol', 'commandId', 'epoch', 'action', 'payload']);
     if (
       raw.protocol !== 1 ||
@@ -438,7 +438,8 @@ export class Catalog {
         [payload.productId],
       );
       const source = rows[0]?.metadata?.imageSource;
-      if (typeof source === 'string') image = await this.images.prepare(source);
+      if (typeof source === 'string')
+        image = await this.images.prepare(source, imageReport);
       else throw new InventoryError('not_found');
     }
     return new CommandExecutor(this.database, {

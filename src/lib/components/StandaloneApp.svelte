@@ -524,7 +524,10 @@
         action === 'preferences.set' ? 'profile.preferences' : action,
         payload,
       ),
-    );
+    ).catch((error) => {
+      if (error instanceof PendingCommand) refs = pendingReferences();
+      throw error;
+    });
     await (
       action.startsWith('master.')
         ? refreshShopping()
@@ -1321,6 +1324,7 @@
     <h1 class="text-2xl font-bold">GrocyFlow</h1>
     <div class="flex gap-2">
       {#if experience}<ExperiencePanel
+          manualData={{ products, locations: data.locations, mini: data.mini }}
           role={data.identity?.role ?? 'user'}
           csrf={data.identity?.csrf ?? ''}
           timezone={data.timezone}

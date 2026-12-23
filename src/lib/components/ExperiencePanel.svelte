@@ -12,6 +12,7 @@
   import NotificationSettings from './NotificationSettings.svelte';
   import FoodIcon from './FoodIcon.svelte';
   import { iconChoices } from '#lib/icon-choices.js';
+  import ManualStock from './ManualStock.svelte';
   import { api } from '#lib/pending-command.js';
   import type {
     ExperienceData,
@@ -28,6 +29,7 @@
   let {
     data = $bindable(),
     run,
+    manualData,
     blocked,
     onactivity,
     onnavigate,
@@ -39,6 +41,7 @@
     timezone = 'Europe/Berlin',
   }: {
     data: ExperienceData;
+    manualData: import('svelte').ComponentProps<typeof ManualStock>['data'];
     run: (action: string, payload: unknown) => Promise<unknown>;
     blocked: boolean;
     onactivity: (open: boolean) => void;
@@ -77,6 +80,7 @@
       'activity',
       'shopping',
       'users',
+      'manual',
       'types',
       'categories',
       'rules',
@@ -577,6 +581,20 @@
         Diese Einstellungen gelten für dein Konto auf allen Geräten.
         Kameraauswahl und Kameraberechtigungen bleiben auf diesem Gerät.
       </p>
+    {:else if section === 'manual'}
+      <ManualStock
+        data={manualData}
+        {units}
+        types={data.master.types}
+        {run}
+        {blocked}
+        onbusy={(v) => (childBusy = v)}
+        onclean={() => (draftDirty = false)}
+        refresh={async () => {
+          const master = await api('master');
+          if (alive) data = { ...data, master };
+        }}
+      />
     {:else if section === 'types'}
       {#if data.master.conflicts.length}<details class="notice my-3">
           <summary class="min-h-11"

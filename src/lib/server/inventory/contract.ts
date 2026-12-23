@@ -50,7 +50,8 @@ export type DateEvidence = {
 export type Purchase = {
   scan?: true;
   enrichmentToken?: string;
-  barcode: string;
+  barcode?: string;
+  manual?: { amount: string; productId?: string; version?: string };
   barcodeVersion?: string;
   draft?: DraftProduct;
   locationId?: string;
@@ -331,6 +332,36 @@ function date(value: unknown): DateEvidence {
   };
 }
 function purchase(value: unknown, initial = false): Purchase {
+  if (
+    !initial &&
+    value &&
+    typeof value === 'object' &&
+    Object.hasOwn(value, 'manual')
+  ) {
+    object(value, ['manual', 'draft', 'locationId', 'due']);
+    const m = value.manual;
+    object(m, ['amount', 'productId', 'version']);
+    const amount = positive(m.amount),
+      locationId = id(value.locationId),
+      due = date(value.due);
+    if (value.draft !== undefined) {
+      object(m, ['amount']);
+      const d = value.draft;
+      object(d, ['name', 'stockUnitId', 'type', 'ownerConfirmed']);
+      const draft = prepareDraft({
+        ...d,
+        locationId,
+        packageAmount: amount,
+        packageUnitId: d.stockUnitId,
+      });
+      return { manual: { amount }, draft, locationId, due };
+    }
+    return {
+      manual: { amount, productId: id(m.productId), version: id(m.version) },
+      locationId,
+      due,
+    };
+  }
   object(
     value,
     initial

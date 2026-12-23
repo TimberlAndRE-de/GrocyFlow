@@ -15,14 +15,23 @@ import { buildMetadata } from '#lib/server/build-metadata.js';
 import { ImageFailure } from '#lib/server/catalog/images.js';
 async function optionalLookup(code: string, productId?: string) {
   const s = standalone(),
-    proposal = await s.catalog.stage(code);
+    started = performance.now(),
+    proposal = await s.catalog.stage(code, (off_result, status) =>
+      log(
+        off_result === 'found' || off_result === 'not_found' ? 'info' : 'warn',
+        'catalog.optional',
+        {
+          off_result,
+          status,
+          stage: productId ? 'refresh' : 'lookup',
+          product_id: productId,
+          barcode: code,
+          upstream: 'open_food_facts',
+          duration_ms: performance.now() - started,
+        },
+      ),
+    );
   if (proposal.warning) {
-    log('warn', 'catalog.optional', {
-      barcode: code,
-      product_id: productId,
-      stage: productId ? 'refresh' : 'lookup',
-      failure_class: 'unavailable',
-    });
     await s.experience
       .notice(
         'off:lookup:' + code,
@@ -172,17 +181,34 @@ export const POST: RequestHandler = async ({ request, params }) => {
       case 'users':
         return json(await new Users(s.database).execute(input, true));
       case 'command': {
+        const started = performance.now();
         const result =
           /^(master\.|preferences\.|profile\.|notifications\.)/.test(
             String(input?.action),
           )
             ? await s.experience.execute(input)
-            : input?.action?.startsWith('inventory.')
-              ? await s.stock.execute(input)
-              : input?.action?.startsWith('catalog.') ||
-                  input?.action === 'batch.date'
-                ? await s.catalog.execute(input)
-                : await s.shopping.execute(input);
+            : input?.action === 'catalog.profile' &&
+                input.payload?.bindBarcode !== undefined
+              ? await s.stock.bindBarcode(input)
+              : input?.action?.startsWith('inventory.')
+                ? await s.stock.execute(input)
+                : input?.action?.startsWith('catalog.') ||
+                    input?.action === 'batch.date'
+                  ? await s.catalog.execute(input, (off_result, status) =>
+                      log(
+                        off_result === 'found' ? 'info' : 'warn',
+                        'catalog.optional',
+                        {
+                          stage: 'image',
+                          product_id: input.payload.productId,
+                          off_result,
+                          status,
+                          upstream: 'open_food_facts',
+                          duration_ms: performance.now() - started,
+                        },
+                      ),
+                    )
+                  : await s.shopping.execute(input);
         if (input?.action === 'catalog.image')
           void s.experience
             .imageStatus(String(input.payload.productId), 'stored')

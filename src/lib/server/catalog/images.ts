@@ -2,7 +2,7 @@ import sharp from 'sharp';
 import { createHash, randomUUID } from 'node:crypto';
 import { mkdir, open, rename, readFile, unlink } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
-import { boundedBody } from './off.ts';
+import { boundedBody, failureResult, type OffReport } from './off.ts';
 export type StoredImage = {
   sha256: string;
   file_key: string;
@@ -34,16 +34,21 @@ export class ImageStore {
     this.root = resolve(root);
     this.request = request;
   }
-  async prepare(source: string): Promise<StoredImage> {
-    if (this.inFlight >= 2)
+  async prepare(source: string, report?: OffReport): Promise<StoredImage> {
+    if (this.inFlight >= 2) {
+      report?.('rate_limited');
       throw new ImageFailure('unavailable', 'Bildverarbeitung ausgelastet');
+    }
     this.inFlight++;
-    const stage: { failureClass: ImageFailureClass } = {
+    const stage: { failureClass: ImageFailureClass; status?: number } = {
       failureClass: 'invalid',
     };
     try {
-      return await this.download(source, stage);
-    } catch {
+      const image = await this.download(source, stage);
+      report?.('found', stage.status);
+      return image;
+    } catch (e) {
+      report?.(failureResult(e, stage.status), stage.status);
       throw new ImageFailure(stage.failureClass);
     } finally {
       this.inFlight--;
@@ -51,7 +56,7 @@ export class ImageStore {
   }
   private async download(
     source: string,
-    stage: { failureClass: ImageFailureClass },
+    stage: { failureClass: ImageFailureClass; status?: number },
   ): Promise<StoredImage> {
     const url = new URL(source);
     if (
@@ -70,6 +75,7 @@ export class ImageStore {
       redirect: 'error',
       signal: AbortSignal.timeout(8000),
     });
+    stage.status = response.status;
     if (!response.ok) throw new Error('Bild nicht verfügbar');
     stage.failureClass = 'invalid';
     const supplied = response.headers.get('content-type')?.split(';')[0];
