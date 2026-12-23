@@ -294,6 +294,18 @@ db = new Database(runtimeUrl, 4, { schemaVersion: 9 });
 stock = new InventoryEngine(db, { observe });
 const current = (await new Identity(db).session(login.token))!;
 actor = (fn) => withActor(current, fn);
+const acceptedEngine = await archived('accepted', 'server/inventory/engine.ts');
+const acceptedContext = await archived('accepted', 'server/auth-context.ts');
+async function paired(mode: string) {
+  const candidate = stock,
+    candidateActor = actor;
+  stock = new acceptedEngine.InventoryEngine(db, { observe });
+  actor = (fn) => acceptedContext.withActor(current, fn);
+  await measure('accepted_' + mode);
+  stock = candidate;
+  actor = candidateActor;
+  await measure('m4_' + mode);
+}
 const workerDb = new Database(runtimeUrl, 1, { schemaVersion: 9 });
 observedWorker.current = workerDb;
 const keyPath = join(temp, 'smtp-key.json');
@@ -371,7 +383,7 @@ async function stopWorker() {
 }
 try {
   startWorker();
-  await measure('m4_smtp_off');
+  await paired('smtp_off');
   await stopWorker();
   let prefs = await withActor(current, () => mail.profile());
   await withActor(current, () =>
@@ -416,7 +428,7 @@ try {
   await mail.tick();
   startWorker();
   try {
-    await measure('m4_smtp_on');
+    await paired('smtp_on');
   } finally {
     await stopWorker();
   }
@@ -427,7 +439,7 @@ try {
     [current.userId, randomUUID()],
   );
   startWorker();
-  await measure('m4_smtp_broken');
+  await paired('smtp_broken');
   await stopWorker();
   await owner.query(
     "INSERT INTO gf.mail_outbox(user_id,job_kind,logical_slot,recipient,preference_revision,config_version,message_id,subject,body) SELECT p.user_id,'digest','full-'||n,p.confirmed_address,p.revision,2,gen_random_uuid()::text,'Synthetic queue','Synthetic' FROM gf.mail_preferences p CROSS JOIN generate_series(1,greatest(0,5000-(SELECT count(*)::int FROM gf.mail_outbox WHERE state IN ('pending','leased','dispatching','retry_wait')))) n WHERE p.user_id=$1",
@@ -438,7 +450,7 @@ try {
     [current.userId],
   );
   startWorker();
-  await measure('m4_queue_full');
+  await paired('queue_full');
   await stopWorker();
   assert.equal(
     (await db.read('SELECT reason FROM gf.mail_control'))[0].reason,
@@ -468,6 +480,9 @@ try {
               kind,
               {
                 deltaVsV060: delta,
+                deltaVsAcceptedM4:
+                  value[k].p95 -
+                  results[name.replace('m4_', 'accepted_')][k].p95,
                 deltaVsM3: value[k].p95 - results.m3_actual_129b39f[k].p95,
                 budget: budgets[kind],
                 pass: delta <= budgets[kind],
@@ -482,6 +497,7 @@ try {
     baselineCommits: {
       v060: process.env.GF_PERF_V060_COMMIT,
       m3: process.env.GF_PERF_M3_COMMIT,
+      accepted: process.env.GF_PERF_ACCEPTED_COMMIT,
     },
     storage: process.env.GF_TEST_STORAGE,
     method:

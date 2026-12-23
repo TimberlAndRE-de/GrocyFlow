@@ -5,6 +5,7 @@ import { readFileSync, mkdirSync } from 'node:fs';
 for (const [kind, ref] of [
   ['v060', 'v0.6.0'],
   ['m3', '129b39f'],
+  ['accepted', 'fa57981'],
 ]) {
   const directory = '.cache/m4-baselines/' + kind;
   mkdirSync(directory, { recursive: true });

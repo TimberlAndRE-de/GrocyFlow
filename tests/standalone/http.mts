@@ -492,6 +492,206 @@ try {
   const operations = report.operations as Record<string, unknown>;
   const unknownTimes: number[] = [],
     offTimes: number[] = [];
+  await check(
+    'M5 manual purchase, rollback, replay, facts, zero and concurrent binding',
+    async () => {
+      const due = { date: null, kind: 'unknown' };
+      const create = (name: string) =>
+        cmd('inventory.purchase', {
+          manual: { amount: '125.25' },
+          locationId: mini,
+          due,
+          draft: {
+            name,
+            stockUnitId: g,
+            ownerConfirmed: true,
+            type: { create: { name: name + ' type', unitId: g } },
+          },
+        });
+      const execute = async (c: unknown) => {
+        const response = await api('command', c);
+        assert.equal(response.status, 200, await response.clone().text());
+        return (await response.json()).receipt;
+      };
+      const a = create('M5 Apple'),
+        b = create('M5 Berry');
+      const [first, replay] = await Promise.all([execute(a), execute(a)]);
+      assert.deepEqual(first, replay);
+      const productId = first.productId;
+      const admin = new pg.Client({
+        connectionString: process.env.GF_TEST_ADMIN_URL,
+      });
+      await admin.connect();
+      try {
+        const count = async (sql: string, v: string) =>
+          (await admin.query('SELECT count(*)::int AS n FROM gf.' + sql, [v]))
+            .rows[0].n;
+        for (const table of [
+          'inventory_operations',
+          'activity_groups',
+          'idempotency_records',
+        ])
+          assert.equal(
+            await count(table + ' WHERE command_id=$1', a.commandId),
+            1,
+          );
+        assert.equal(
+          await count(
+            "notification_events WHERE facts->>'commandId'=$1 AND kind='stockChanged'",
+            a.commandId,
+          ),
+          1,
+        );
+        assert.equal(await count('barcodes WHERE product_id=$1', productId), 0);
+        const bad = create('M5 rollback');
+        assert.ok(
+          (
+            await api('command', {
+              ...bad,
+              payload: {
+                ...(bad.payload as object),
+                locationId: '9223372036854775806',
+              },
+            })
+          ).status >= 400,
+        );
+        assert.equal(await count('products WHERE name=$1', 'M5 rollback'), 0);
+        assert.equal(
+          await count('product_types WHERE name=$1', 'M5 rollback type'),
+          0,
+        );
+        const read = async (id: string) =>
+          (
+            await admin.query(
+              'SELECT p.version::text,p.type_id::text,t.version::text AS tv,(SELECT sum(remaining)::text FROM gf.stock_batches WHERE product_id=p.id) AS amount FROM gf.products p JOIN gf.product_types t ON t.id=p.type_id WHERE p.id=$1',
+              [id],
+            )
+          ).rows[0];
+        await execute(
+          cmd('inventory.consume', {
+            target: { kind: 'product', productId, unitId: g, amount: '125.25' },
+          }),
+        );
+        const zero = await read(productId);
+        assert.equal(Number(zero.amount), 0);
+        await execute(
+          cmd('inventory.purchase', {
+            manual: { productId, version: zero.version, amount: '1.25' },
+            locationId: mini,
+            due: { date: '2035-10-10', kind: 'best_before' },
+          }),
+        );
+        const next = await read(productId);
+        assert.equal(Number(next.amount), 1.25);
+        await execute(
+          cmd('catalog.profile', {
+            productId,
+            version: next.version,
+            overrides: { name: 'M5 Apple edited' },
+          }),
+        );
+        assert.equal(
+          await count('products WHERE name=$1', 'M5 Apple edited'),
+          1,
+        );
+        const other = (await execute(b)).productId;
+        function restored(label: string) {
+          const target = 'm5_' + label;
+          fixtureDocker([
+            'pg_dump',
+            '-U',
+            'postgres',
+            '-Fc',
+            '-f',
+            '/tmp/' + target + '.dump',
+            'grocyflow_test',
+          ]);
+          fixtureDocker(['createdb', '-U', 'postgres', target]);
+          fixtureDocker([
+            'pg_restore',
+            '-U',
+            'postgres',
+            '--exit-on-error',
+            '-d',
+            target,
+            '/tmp/' + target + '.dump',
+          ]);
+          return fixtureDocker([
+            'psql',
+            '-U',
+            'postgres',
+            '-At',
+            '-d',
+            target,
+            '-c',
+            "SELECT p.name, (SELECT sum(remaining) FROM gf.stock_batches WHERE product_id=p.id), (SELECT count(*) FROM gf.barcodes WHERE product_id=p.id) FROM gf.products p WHERE p.name IN ('M5 Apple edited','M5 Berry') ORDER BY p.name",
+          ])
+            .trim()
+            .split(/\r?\n/)
+            .map((row) => row.split('|'));
+        }
+        const original = restored('before');
+        assert.deepEqual(
+          original.map((row) => row[2]),
+          ['0', '0'],
+        );
+
+        const code = '04006381333931';
+        const bind = async (id: string) =>
+          cmd('catalog.profile', {
+            productId: id,
+            version: (await read(id)).version,
+            bindBarcode: { code, unitId: g, amount: '2.5' },
+          });
+        const invalid = await bind(productId);
+        for (const value of ['00000000', '4006381333932', '']) {
+          const payload = invalid.payload as {
+            bindBarcode: Record<string, unknown>;
+          };
+          assert.equal(
+            (
+              await api('command', {
+                ...invalid,
+                payload: {
+                  ...payload,
+                  bindBarcode: { ...payload.bindBarcode, code: value },
+                },
+              })
+            ).status,
+            409,
+          );
+        }
+        const bindings = await Promise.all([bind(productId), bind(other)]);
+        const responses = await Promise.all(
+          bindings.map((c) => api('command', c)),
+        );
+        assert.deepEqual(responses.map((r) => r.status).sort(), [200, 409]);
+        assert.equal((await read(productId)).amount, next.amount);
+        const winner = responses[0].ok ? productId : other;
+        const known = (await (await api('lookup?barcode=' + code)).json())
+          .known;
+        assert.equal(known.productId, winner);
+        assert.equal(Number(known.packageAmount), 2.5);
+        const restoredRows = restored('after');
+        assert.deepEqual(
+          restoredRows.map((row) => row.slice(0, 2)),
+          original.map((row) => row.slice(0, 2)),
+        );
+        assert.equal(restoredRows[winner === productId ? 0 : 1][2], '1');
+        const before = Number((await read(winner)).amount);
+        await execute(
+          cmd('inventory.purchase', {
+            barcode: code,
+            barcodeVersion: known.barcodeVersion,
+            due,
+          }),
+        );
+        assert.equal(Number((await read(winner)).amount), before + 2.5);
+      } finally {
+        await admin.end();
+      }
+    },
+  );
   let imageProduct = '';
   for (let i = 0; i < 5; i++) {
     const code = '900000000000' + i,
