@@ -382,7 +382,12 @@ export async function upstream<T>(
   };
   try {
     const result = await work(request);
-    success = status !== undefined && status < 400;
+    success =
+      status !== undefined &&
+      (status < 400 ||
+        (status === 404 &&
+          target === 'open_food_facts' &&
+          route === '/external/open-food-facts/product/:barcode'));
     return result;
   } catch (e) {
     timeout ||= isTimeout(e);

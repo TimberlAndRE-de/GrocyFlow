@@ -58,7 +58,16 @@ for (const admin of [true, false]) {
             label: 'Apfelmus (Gramm)',
           });
       }
+      await page
+        .locator('.settings-layout,.settings-content')
+        .evaluateAll((nodes) => nodes.forEach((node) => (node.scrollTop = 0)));
       await screenshotPair(page, admin ? 'create' : 'existing', 'v100-m5');
+      if (admin) {
+        await form
+          .getByRole('button', { name: 'Produkt anlegen und einlagern' })
+          .scrollIntoViewIfNeeded();
+        await screenshotPair(page, 'confirm', 'v100-m5');
+      }
       await page.route(
         '**/api/standalone/command',
         async (route) => {

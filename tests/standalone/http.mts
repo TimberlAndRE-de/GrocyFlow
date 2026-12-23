@@ -855,6 +855,51 @@ try {
     JSON.stringify(report, null, 2),
   );
   console.log(JSON.stringify(report));
+  await check('M5 refresh diagnostics and unchanged product data', async () => {
+    const matrix = ['not_found', 'rate_limited', 'timeout', 'error', 'found'];
+    for (const [i, result] of matrix.entries()) {
+      const code = '900000000000' + i;
+      const productId = (await stock.lookup(code))!.productId;
+      const snapshot = () =>
+        database.read(
+          'SELECT p.name,p.image_id,p.version,pf.metadata FROM gf.products p JOIN gf.product_profile pf ON pf.product_id=p.id WHERE p.id=$1',
+          [productId],
+        );
+      const before = await snapshot();
+      const response = await api('refresh', { productId });
+      assert.equal(response.status, 200);
+      const proposal = await response.json();
+      assert.equal(
+        !!proposal.warning,
+        !['found', 'not_found'].includes(result),
+      );
+      assert.deepEqual(await snapshot(), before);
+      const lines = output
+        .split('\n')
+        .filter(
+          (line) =>
+            line.includes('"off_result"') &&
+            line.includes('"stage":"refresh"') &&
+            line.includes(code),
+        );
+      assert.equal(lines.length, 1);
+      const record = JSON.parse(lines[0]);
+      assert.equal(record.off_result, result);
+      assert.equal(record.status, [404, 429, undefined, 500, 200][i]);
+      assert.ok(
+        record.correlation_id &&
+          record.duration_ms >= 0 &&
+          record.product_id === productId &&
+          record.upstream === 'open_food_facts',
+      );
+      assert.doesNotMatch(
+        lines[0],
+        /synthetic-private|https?:|headers|password|token/i,
+      );
+      console.log('M5 refresh', result, record.status ?? 'no-http-status');
+    }
+    assert.ok(output.includes('"barcode":"0000000000031"'));
+  });
   const browser = spawn(
     process.execPath,
     [
