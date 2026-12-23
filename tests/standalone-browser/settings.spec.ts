@@ -440,6 +440,10 @@ test('M4-UX SMTP save, verified local TLS, own testmail, explicit enable and vis
     await ensureRecipient(page);
     await open(page);
     await goSettingsPage(page, 'Benachrichtigungen');
+    const consent = page.getByLabel('Persönlicher Freigabestatus', {
+      exact: true,
+    });
+    await expect(consent).toBeVisible();
     if (
       await page
         .getByRole('button', { name: 'E-Mail-Versand freigeben', exact: true })
@@ -448,6 +452,8 @@ test('M4-UX SMTP save, verified local TLS, own testmail, explicit enable and vis
       await page
         .getByRole('button', { name: 'E-Mail-Versand freigeben', exact: true })
         .click();
+    await expect(consent).toContainText('Adresse und Auswahl freigegeben.');
+    expect((await api(page, 'mail-profile')).confirmed).toBe(true);
     await goSettingsPage(page, 'E-Mail-Versand (SMTP)');
     await expect(
       page.getByLabel('Versandstatus', { exact: true }),
@@ -495,6 +501,9 @@ test('M4-UX SMTP save, verified local TLS, own testmail, explicit enable and vis
         { timeout: 65000 },
       )
       .toBe(0);
+    await expect(
+      page.getByRole('button', { name: 'Testmail senden', exact: true }),
+    ).toBeEnabled();
     await page
       .getByRole('button', { name: 'Testmail senden', exact: true })
       .click();
