@@ -1,3 +1,4 @@
+import { goSettingsPage } from './settings-navigation';
 import { resetFixtureLoginBudget } from './auth';
 import { test, expect } from '@playwright/test';
 import pkg from '../../package.json' with { type: 'json' };
@@ -47,13 +48,8 @@ test('v050 settings expose actual release/build/schema metadata and licensed loc
   await page
     .getByRole('button', { name: 'Einstellungen', exact: true })
     .click();
-  const dialog = page.getByRole('dialog', {
-    name: 'Einstellungen',
-    exact: true,
-  });
-  await dialog
-    .getByRole('button', { name: 'Über GrocyFlow', exact: true })
-    .click();
+  const dialog = page.getByRole('dialog');
+  await goSettingsPage(page, 'Über GrocyFlow');
   await expect(
     dialog.getByRole('heading', { name: `GrocyFlow ${pkg.version}` }),
   ).toBeVisible();
@@ -74,9 +70,7 @@ test('v050 settings expose actual release/build/schema metadata and licensed loc
   await page.screenshot({
     path: `test-results/v050-about-${test.info().project.name}-light.png`,
   });
-  await dialog
-    .getByRole('button', { name: 'Produktarten', exact: true })
-    .click();
+  await goSettingsPage(page, 'Produktarten');
   await dialog.getByLabel('Nur verwendete Produktarten').uncheck();
   await dialog.getByLabel('Produktarten durchsuchen').fill('Mascarpone');
   await expect(
@@ -87,13 +81,11 @@ test('v050 settings expose actual release/build/schema metadata and licensed loc
     path: `test-results/v050-settings-${test.info().project.name}-light.png`,
   });
   await screenshotPair(page, 'type-settings');
-  await dialog.getByRole('button', { name: 'Kategorien', exact: true }).click();
+  await goSettingsPage(page, 'Kategorien');
   await expect(
     dialog.getByRole('button', { name: /Milchprodukte/ }),
   ).toBeVisible();
-  await dialog
-    .getByRole('button', { name: 'Datensicherung', exact: true })
-    .click();
+  await goSettingsPage(page, 'Datensicherung');
   await expect(dialog).toContainText('Letztes erfolgreiches Backup');
   await expect(
     dialog.getByRole('button', {

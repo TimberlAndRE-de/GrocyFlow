@@ -1,3 +1,4 @@
+import { goSettingsPage } from './settings-navigation';
 import { test, expect, type Page } from '@playwright/test';
 import { resetFixtureLoginBudget, identityHeaders } from './auth';
 import { screenshotPair } from './screenshots';
@@ -37,9 +38,7 @@ test('M2 admin creates account, forced password change, profile and device-indep
   await page
     .getByRole('button', { name: 'Einstellungen', exact: true })
     .click();
-  await page
-    .getByRole('button', { name: 'Benutzerverwaltung', exact: true })
-    .click();
+  await goSettingsPage(page, 'Benutzerverwaltung');
   await page
     .getByRole('button', { name: 'Benutzer anlegen', exact: true })
     .click();
@@ -91,15 +90,13 @@ test('M2 admin creates account, forced password change, profile and device-indep
   await expect(
     user.getByRole('button', { name: 'Datensicherung', exact: true }),
   ).toHaveCount(0);
-  await user.getByRole('button', { name: 'Mein Profil', exact: true }).click();
+  await goSettingsPage(user, 'Mein Profil');
   await expect(user.getByLabel('Benutzername', { exact: true })).toBeDisabled();
   await user.getByLabel('Anzeigename', { exact: true }).fill('Änne 🍎');
   await user.getByRole('button', { name: 'Speichern', exact: true }).click();
   await expect(user.getByText('Gespeichert.', { exact: true })).toBeVisible();
   await screenshotPair(user, 'profile', 'v100-m2');
-  await user
-    .getByRole('button', { name: 'Persönliche Einstellungen', exact: true })
-    .click();
+  await goSettingsPage(user, 'Persönliche Einstellungen');
   await user
     .getByRole('combobox', { name: /^Farbschema/ })
     .selectOption('dark');
@@ -125,18 +122,14 @@ test('M2 admin creates account, forced password change, profile and device-indep
   await device
     .getByRole('button', { name: 'Einstellungen', exact: true })
     .click();
-  await device
-    .getByRole('button', { name: 'Persönliche Einstellungen', exact: true })
-    .click();
+  await goSettingsPage(device, 'Persönliche Einstellungen');
   await expect(
     device.getByLabel('Scanner-Ton', { exact: true }),
   ).not.toBeChecked();
   await expect(
     device.getByLabel('Scanner-Vibration', { exact: true }),
   ).not.toBeChecked();
-  await user
-    .getByRole('button', { name: 'Meine Sitzungen', exact: true })
-    .click();
+  await goSettingsPage(user, 'Meine Sitzungen');
   await expect(user.getByText('Diese Sitzung', { exact: false })).toBeVisible();
   await screenshotPair(user, 'sessions', 'v100-m2');
   const headers = await identityHeaders(user);
@@ -273,9 +266,7 @@ test('M2 role downgrade fences existing administrator tabs', async ({
   await admin
     .getByRole('button', { name: 'Einstellungen', exact: true })
     .click();
-  await admin
-    .getByRole('button', { name: 'Benutzerverwaltung', exact: true })
-    .click();
+  await goSettingsPage(admin, 'Benutzerverwaltung');
   await expect(
     admin.getByRole('button', { name: 'Benutzer anlegen', exact: true }),
   ).toBeVisible();
@@ -296,7 +287,7 @@ test('M2 role downgrade fences existing administrator tabs', async ({
     role: 'user',
     active: true,
   });
-  await admin.getByRole('button', { name: 'Mein Profil', exact: true }).click();
+  await goSettingsPage(admin, 'Mein Profil');
   await expect(admin).toHaveURL(/\/login$/);
   await expect(other).toHaveURL(/\/login$/);
   await expect(
@@ -325,7 +316,7 @@ test('M2 delayed personal profile response is discarded on account switch', asyn
   await page
     .getByRole('button', { name: 'Einstellungen', exact: true })
     .click();
-  await page.getByRole('button', { name: 'Mein Profil', exact: true }).click();
+  await goSettingsPage(page, 'Mein Profil');
   await held;
   const other = await context.newPage();
   await other.goto('/');
@@ -355,7 +346,7 @@ test('M2 unconfirmed account changes never show success or retry automatically',
   await page
     .getByRole('button', { name: 'Einstellungen', exact: true })
     .click();
-  await page.getByRole('button', { name: 'Mein Profil', exact: true }).click();
+  await goSettingsPage(page, 'Mein Profil');
   await expect(page.getByLabel('Anzeigename', { exact: true })).toBeVisible();
   let requests = 0;
   await page.route('**/api/standalone/account', async (route) => {

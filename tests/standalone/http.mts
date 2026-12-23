@@ -9,7 +9,7 @@ import {
 } from '../../src/lib/server/identity.ts';
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
-import { spawn } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
 import { mkdtemp, rm, mkdir, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -140,6 +140,44 @@ database = new Database(process.env.GF_TEST_RUNTIME_URL!, 4, {
 stock = new InventoryEngine(database);
 
 await createMailKey(join(root, 'synthetic-mail-key.json'));
+// Test-only local TLS sink: no external SMTP or production credentials.
+const fixtureDocker = (args: string[]) => {
+  const result = spawnSync(
+    'docker',
+    ['exec', process.env.GF_TEST_CONTAINER!, ...args],
+    { encoding: 'utf8' },
+  );
+  if (result.status !== 0)
+    throw Error('Synthetic SMTP certificate setup failed');
+  return result.stdout;
+};
+fixtureDocker([
+  'openssl',
+  'req',
+  '-x509',
+  '-newkey',
+  'rsa:2048',
+  '-nodes',
+  '-days',
+  '2',
+  '-subj',
+  '/CN=localhost',
+  '-addext',
+  'subjectAltName=DNS:localhost,IP:127.0.0.1',
+  '-keyout',
+  '/tmp/ux-smtp-key.pem',
+  '-out',
+  '/tmp/ux-smtp-cert.pem',
+]);
+await writeFile(
+  join(root, 'smtp-cert.pem'),
+  fixtureDocker(['cat', '/tmp/ux-smtp-cert.pem']),
+);
+await writeFile(
+  join(root, 'smtp-key.pem'),
+  fixtureDocker(['cat', '/tmp/ux-smtp-key.pem']),
+  { mode: 0o600 },
+);
 let output = '';
 const app = spawn(
   process.execPath,
@@ -153,6 +191,7 @@ const app = spawn(
       GF_DATABASE_URL: process.env.GF_TEST_RUNTIME_URL,
       GF_IMAGE_DIR: root,
       GF_MAIL_KEY_FILE: join(root, 'synthetic-mail-key.json'),
+      GF_MAIL_CA_FILE: join(root, 'smtp-cert.pem'),
       GROCYFLOW_PASSWORD: 'synthetic-m4-password',
       GROCYFLOW_SESSION_SECRET:
         'synthetic-m4-session-secret-at-least-32-characters',
@@ -623,16 +662,25 @@ try {
       'test',
       '--config',
       'playwright.standalone.config.ts',
+      ...(process.env.GF_BROWSER_GREP
+        ? ['--grep', process.env.GF_BROWSER_GREP]
+        : []),
     ],
     {
       stdio: 'inherit',
-      env: { ...process.env, GF_PG_DISPOSABLE: '1', GF_BROWSER_EPOCH: epoch },
+      env: {
+        ...process.env,
+        GF_PG_DISPOSABLE: '1',
+        GF_BROWSER_EPOCH: epoch,
+        GF_BROWSER_SMTP_CERT: join(root, 'smtp-cert.pem'),
+        GF_BROWSER_SMTP_KEY: join(root, 'smtp-key.pem'),
+      },
     },
   );
   const [code] = await once(browser, 'exit');
   assert.equal(code, 0, 'Standalone browser regression');
   console.log(
-    `${checks} M4 real HTTP security/cancellation cases and browser suite passed`,
+    `${checks} M4 real HTTP security/cancellation cases and ${process.env.GF_BROWSER_GREP ? 'focused browser checks' : 'browser suite'} passed`,
   );
 } catch (e) {
   console.error(output.slice(-8000));

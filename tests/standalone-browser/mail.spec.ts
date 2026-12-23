@@ -1,3 +1,4 @@
+import { goSettingsPage } from './settings-navigation';
 import { test, expect, type Page } from '@playwright/test';
 import { resetFixtureLoginBudget, identityHeaders } from './auth';
 import { screenshotPair } from './screenshots';
@@ -28,7 +29,7 @@ async function settings(page: Page, name: string) {
   await page
     .getByRole('button', { name: 'Einstellungen', exact: true })
     .click();
-  await page.getByRole('button', { name, exact: true }).click();
+  await goSettingsPage(page, name);
 }
 test('M4 own recipient, explicit consent, SMTP separation and light/dark screenshots', async ({
   page,
@@ -52,7 +53,7 @@ test('M4 own recipient, explicit consent, SMTP separation and light/dark screens
   const view = page.getByRole('dialog');
   await expect(view).toContainText('synthetic-admin@example.invalid');
   await view
-    .getByLabel('Persönliche E-Mail-Benachrichtigungen aktivieren', {
+    .getByLabel('E-Mails erhalten', {
       exact: true,
     })
     .check();
@@ -61,54 +62,50 @@ test('M4 own recipient, explicit consent, SMTP separation and light/dark screens
     .check();
   await view
     .getByRole('button', {
-      name: 'E-Mail-Einstellungen speichern',
+      name: 'Speichern',
       exact: true,
     })
     .click();
-  await expect(view.getByRole('status')).toContainText('gespeichert');
+  await expect(view.getByRole('status')).toContainText('Gespeichert');
   await view
     .getByRole('button', {
-      name: 'Gespeicherte Einstellungen und Zieladresse bestätigen',
+      name: 'E-Mail-Versand freigeben',
       exact: true,
     })
     .click();
-  await expect(view).toContainText(
-    'Aktuelle Adresse und Einstellungen sind bestätigt.',
-  );
+  await expect(view).toContainText('Adresse und Auswahl freigegeben.');
   await screenshotPair(page, 'personal-confirmed', 'v100-m4');
   await view
     .getByRole('heading', {
-      name: 'Persönliche E-Mail-Benachrichtigungen',
+      name: 'Benachrichtigungen',
       exact: true,
     })
     .scrollIntoViewIfNeeded();
   await screenshotPair(page, 'personal-target', 'v100-m4');
-  await view.getByRole('button', { name: 'SMTP', exact: true }).click();
+  await goSettingsPage(page, 'SMTP');
   await expect(
-    view.getByRole('heading', { name: 'SMTP und Versandstatus', exact: true }),
+    view.getByRole('heading', { name: 'E-Mail-Versand (SMTP)', exact: true }),
   ).toBeVisible();
   await screenshotPair(page, 'smtp-initial', 'v100-m4');
   await view
-    .getByRole('combobox', { name: /^TLS-Modus/ })
+    .getByRole('combobox', { name: /^Verschlüsselung/ })
     .scrollIntoViewIfNeeded();
   await screenshotPair(page, 'smtp-connection', 'v100-m4');
-  await view.getByLabel('SMTP-Host', { exact: true }).fill('localhost');
+  await view.getByLabel('SMTP-Server', { exact: true }).fill('localhost');
   await view.getByLabel('Benutzername', { exact: true }).fill('synthetic');
   await view
-    .getByLabel('SMTP-Passwort', { exact: true })
+    .getByLabel('Passwort / App-Passwort', { exact: true })
     .fill('Synthetic local test password');
   await view
     .getByLabel('Absenderadresse', { exact: true })
     .fill('sender@example.invalid');
-  await view
-    .getByRole('button', { name: 'Konfiguration speichern', exact: true })
-    .click();
+  await view.getByRole('button', { name: 'Speichern', exact: true }).click();
   await expect(view.getByRole('status')).toContainText(
     'Versand bleibt pausiert',
   );
-  await expect(view.getByLabel('SMTP-Passwort', { exact: true })).toHaveValue(
-    '',
-  );
+  await expect(
+    view.getByLabel('Passwort / App-Passwort', { exact: true }),
+  ).toHaveValue('');
   const config = await (
     await page.request.get('/api/standalone/smtp', {
       headers: await identityHeaders(page),
@@ -236,13 +233,13 @@ for (const endpoint of ['smtp', 'mail-profile'])
     release();
     await expect(
       page.getByRole('heading', {
-        name: 'SMTP und Versandstatus',
+        name: 'E-Mail-Versand (SMTP)',
         exact: true,
       }),
     ).toHaveCount(0);
     await expect(
       page.getByRole('heading', {
-        name: 'Persönliche E-Mail-Benachrichtigungen',
+        name: 'Benachrichtigungen',
         exact: true,
       }),
     ).toHaveCount(0);

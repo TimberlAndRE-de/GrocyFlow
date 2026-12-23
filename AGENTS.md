@@ -1,5 +1,19 @@
 # Agent instructions
 
+## M4-UX local authorization (2026-12-23)
+
+Owner approved the settings navigation and presentation redesign from 60ee50d,
+runtime baseline 11afe3e, schema 9. Implement grouped mobile settings/subpages,
+responsive desktop sidebar, unified supported notification channels, modern SMTP,
+history/back/focus and unsaved-draft handling. Preserve all existing permissions,
+API consent/security semantics and scan request counts. No schema/backend/business
+changes unless a small compatible UX API adjustment is actually necessary and
+documented. No stock/scanner/shopping/due/history redesign, M5, push/PR/merge/tag,
+release/image publication/deployment/TIMBERHOME. Local commits, synthetic local
+SMTP/PG/browser tests/screenshots and #76/#68 updates authorized. Finish
+docs/v1.0.0-m4-ux-review.md and present key real screenshots directly, then stop
+for Owner acceptance. Physical device/NAS, remote security and release gates stay open.
+
 ## M4 local implementation authorization (2026-12-22)
 
 Owner approved docs/v1.0.0-m4-plan.md packages M4.1-M4.8 and all 16 criteria,

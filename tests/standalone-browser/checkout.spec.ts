@@ -1,3 +1,4 @@
+import { goSettingsPage } from './settings-navigation';
 import { resetFixtureLoginBudget } from './auth';
 import { test, expect, type Page } from '@playwright/test';
 import { writeFile } from 'node:fs/promises';
@@ -276,6 +277,7 @@ test('v050 settings create and safely edit a type without stock', async ({
     .getByRole('button', { name: 'Einstellungen', exact: true })
     .click();
   const dialog = page.getByRole('dialog');
+  await goSettingsPage(page, 'Produktarten');
   await dialog
     .getByRole('button', { name: 'Neue Produktart', exact: true })
     .click();

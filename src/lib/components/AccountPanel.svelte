@@ -25,8 +25,15 @@
     mode,
     blocked,
     onprofile,
-  }: { mode: string; blocked: boolean; onprofile: (name: string) => void } =
-    $props();
+    onclean = () => {},
+    onbusy = () => {},
+  }: {
+    mode: string;
+    blocked: boolean;
+    onprofile: (name: string) => void;
+    onclean?: () => void;
+    onbusy?: (value: boolean) => void;
+  } = $props();
   let users = $state<User[]>([]),
     sessions = $state<Session[]>([]);
   let editing = $state<User | null>(null),
@@ -43,6 +50,7 @@
     error = $state(''),
     status = $state('');
   let alive = true;
+  $effect(() => onbusy(busy));
   async function change(path: string, payload: unknown) {
     const result = await api(path, payload);
     if (result?.status === 'rejected' || typeof result?.id !== 'string')
@@ -86,6 +94,7 @@
     void load();
     return () => {
       invalid();
+      onbusy(false);
       window.removeEventListener('grocyflow:identity-invalid', invalid);
     };
   });
@@ -147,6 +156,7 @@
         payload,
       );
       if (!alive) return;
+      onclean();
       if (result.reauthenticate) {
         invalidateIdentity();
         return;
@@ -267,15 +277,15 @@
       void save();
     }}
   >
-    <h3 class="font-bold">
-      {resetting
-        ? 'Temporäres Passwort vergeben'
-        : creating
-          ? 'Neues Konto'
-          : mode === 'users'
-            ? 'Konto bearbeiten'
-            : 'Mein Profil'}
-    </h3>
+    {#if mode !== 'profile'}<h3 class="font-bold">
+        {resetting
+          ? 'Temporäres Passwort vergeben'
+          : creating
+            ? 'Neues Konto'
+            : mode === 'users'
+              ? 'Konto bearbeiten'
+              : 'Mein Profil'}
+      </h3>{/if}
     <label
       >Benutzername<input
         required
@@ -335,8 +345,9 @@
         Rollen- und Aktivstatusänderungen widerrufen die Sitzungen dieses
         Kontos.
       </p>{/if}
-    <button class="min-h-12 rounded-lg border px-4" disabled={busy || blocked}
-      >Speichern</button
+    <button
+      class="settings-primary min-h-12 rounded-lg border px-4"
+      disabled={busy || blocked}>Speichern</button
     >
     {#if mode === 'users'}<button
         type="button"
@@ -347,6 +358,7 @@
           creating = false;
           resetting = false;
           password = '';
+          onclean();
         }}>Abbrechen</button
       >{/if}
     {#if mode === 'profile'}<a class="block min-h-12 underline" href="/password"

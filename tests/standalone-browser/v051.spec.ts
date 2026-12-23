@@ -1,3 +1,4 @@
+import { goSettingsPage } from './settings-navigation';
 import { resetFixtureLoginBudget } from './auth';
 import { test, expect, type Page } from '@playwright/test';
 import { randomUUID } from 'node:crypto';
@@ -411,13 +412,8 @@ test('v051 backup settings explain a rejected start and preserve the last succes
   await page
     .getByRole('button', { name: 'Einstellungen', exact: true })
     .click();
-  const dialog = page.getByRole('dialog', {
-    name: 'Einstellungen',
-    exact: true,
-  });
-  await dialog
-    .getByRole('button', { name: 'Datensicherung', exact: true })
-    .click();
+  const dialog = page.getByRole('dialog');
+  await goSettingsPage(page, 'Datensicherung');
   await expect(dialog).toContainText('Start abgelehnt');
   await expect(dialog.getByRole('alert')).toContainText('nicht gestartet');
   await expect(dialog).toContainText('Letztes erfolgreiches Backup:');
