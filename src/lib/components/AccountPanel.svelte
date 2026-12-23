@@ -225,7 +225,6 @@
 {#if error}<p role="alert" class="notice my-3">{error}</p>{/if}
 {#if status}<p role="status" class="my-3">{status}</p>{/if}
 {#if mode === 'users'}
-  <h3 class="font-bold">Benutzerverwaltung</h3>
   <button
     class="min-h-12 underline"
     disabled={busy || blocked}
@@ -367,9 +366,9 @@
   </form>
 {/if}
 {#if mode === 'sessions' || sessionUser}
-  <h3 class="font-bold">
-    {sessionUser ? `Sitzungen von ${sessionUser.username}` : 'Meine Sitzungen'}
-  </h3>
+  {#if sessionUser}<h3 class="font-bold">
+      Sitzungen von {sessionUser.username}
+    </h3>{/if}
   <button
     class="min-h-12 underline"
     disabled={busy || blocked || !sessions.length}

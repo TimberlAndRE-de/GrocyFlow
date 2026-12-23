@@ -218,9 +218,7 @@ test('v050 shared notification history can be read without changing inventory', 
       exact: true,
     })
     .click();
-  await expect(
-    page.getByRole('dialog', { name: 'Einstellungen', exact: true }),
-  ).toBeVisible();
+  await expect(page.locator('.settings-view')).toBeVisible();
   await screenshotPair(page, 'notification-settings');
 });
 test('v050 clarification presents synthetic local suggestion, manual selection and inline type without booking', async ({

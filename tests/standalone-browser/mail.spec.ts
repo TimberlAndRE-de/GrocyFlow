@@ -171,7 +171,7 @@ test('M4 APIs preserve Origin, CSRF, strict DTO and normal-user isolation', asyn
   await login(page, 'synthetic-user', 'Synthetic user password');
   await settings(page, 'E-Mail-Benachrichtigungen');
   await expect(
-    page.getByRole('button', { name: 'SMTP', exact: true }),
+    page.getByRole('button', { name: 'E-Mail-Versand (SMTP)', exact: true }),
   ).toHaveCount(0);
   await expect(
     page.getByLabel('Backup fehlgeschlagen per E-Mail', { exact: true }),

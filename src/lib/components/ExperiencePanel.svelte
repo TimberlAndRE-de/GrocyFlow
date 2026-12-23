@@ -171,7 +171,14 @@
         const action = afterClose;
         afterClose = null;
         void tick().then(() => {
-          if (alive) action();
+          if (alive) {
+            document
+              .querySelector<HTMLButtonElement>(
+                'button[aria-label="Einstellungen"]',
+              )
+              ?.focus();
+            action();
+          }
         });
       }
       void focusPage();
@@ -533,7 +540,6 @@
         onbusy={(v) => (childBusy = v)}
       />
     {:else if section === 'personal'}
-      <h3 class="font-bold">Persönliche Einstellungen</h3>
       <label
         >Farbschema<select
           value={data.preferences.value.theme}
@@ -572,7 +578,6 @@
         Kameraauswahl und Kameraberechtigungen bleiben auf diesem Gerät.
       </p>
     {:else if section === 'types'}
-      <h3 class="font-bold">Produktarten</h3>
       {#if data.master.conflicts.length}<details class="notice my-3">
           <summary class="min-h-11"
             >{data.master.conflicts.length} bestehende Katalognamen zur Prüfung</summary
@@ -776,7 +781,7 @@
         Die Kategorienreihenfolge gilt auch für den Einkauf. Beide Ansichten
         verwenden dieselbe gemeinsame Liste.
       </p>
-    {:else if section === 'backup'}<h3 class="font-bold">Datensicherung</h3>
+    {:else if section === 'backup'}
       <p>
         Die Sicherung wird serverseitig durchgeführt. Wiederherstellung und
         Freigabe erfolgen ausschließlich durch den Operator.

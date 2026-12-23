@@ -225,11 +225,9 @@ test('v042 long OFF ketchup clarification, initial minimum and direct minimum ed
   await page
     .getByRole('button', { name: 'Einstellungen', exact: true })
     .click();
+  await goSettingsPage(page, 'Produktarten');
   await expect(page.getByRole('dialog')).toContainText(name + ' type');
-  await page
-    .getByRole('dialog')
-    .getByRole('button', { name: 'Zuordnungsregeln', exact: true })
-    .click();
+  await goSettingsPage(page, 'Zuordnungsregeln');
   await expect(
     page
       .getByRole('dialog')

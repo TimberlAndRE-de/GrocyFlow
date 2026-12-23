@@ -402,9 +402,6 @@
     max-width: 100%;
     box-sizing: border-box;
   }
-  :global(.settings-content > h3:first-of-type) {
-    display: none;
-  }
   :global(.settings-content label) {
     display: block;
     margin-bottom: 0.8rem;

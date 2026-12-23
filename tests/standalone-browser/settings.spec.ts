@@ -371,12 +371,14 @@ test('M4-UX concurrent mail edits are rejected and partial channel saves never g
   });
   await email.setChecked(!(await email.isChecked()));
   let rejected = false;
+  const responseContext = (await identityHeaders(page))['X-GrocyFlow-Context'];
   await page.route('**/api/standalone/mail-profile', async (route) => {
     if (route.request().method() === 'POST' && !rejected) {
       rejected = true;
       await route.fulfill({
         status: 409,
         contentType: 'application/json',
+        headers: { 'X-GrocyFlow-Context': responseContext },
         body: JSON.stringify({ message: 'Synthetic conflict' }),
       });
     } else await route.continue();
