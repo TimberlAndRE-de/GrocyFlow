@@ -1,0 +1,66 @@
+{
+  "storage": "disposable Docker named volume in host VM; not TIMBERHOME HDD/Btrfs",
+  "postgres": "PostgreSQL 18.7 (Debian 18.7-1.pgdg13+5) on x86_64-pc-linux-gnu, compiled by gcc (Debian 14.2.0-19) 14.2.0, 64-bit",
+  "durability": {
+    "fsync": "on",
+    "synchronous_commit": "on",
+    "full_page_writes": "on"
+  },
+  "operations": {
+    "list": {
+      "samples": 30,
+      "p50_ms": 9.450700000001234,
+      "p95_ms": 14.544799999999668,
+      "maximum_ms": 17.731700000000274,
+      "sql_round_trips": [
+        8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8,
+        8, 8, 8, 8, 8, 8
+      ],
+      "durable_commits": 0
+    },
+    "check": {
+      "samples": 30,
+      "p50_ms": 14.04819999999927,
+      "p95_ms": 58.521600000000035,
+      "maximum_ms": 80.72299999999996,
+      "sql_round_trips": [
+        11, 11, 11, 11, 11, 11, 11, 11, 11, 11, 11, 11, 11, 11, 11, 11, 11, 11,
+        11, 11, 11, 11, 11, 11, 11, 11, 11, 11, 11, 11
+      ],
+      "durable_commits": 30
+    },
+    "manual": {
+      "samples": 30,
+      "p50_ms": 19.872400000000198,
+      "p95_ms": 33.874399999998786,
+      "maximum_ms": 53.7476000000006,
+      "sql_round_trips": [
+        16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16,
+        16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16
+      ],
+      "durable_commits": 30
+    },
+    "purchase": {
+      "samples": 30,
+      "p50_ms": 35.15950000000157,
+      "p95_ms": 113.6856000000007,
+      "maximum_ms": 153.0614000000005,
+      "sql_round_trips": [
+        31, 31, 31, 31, 31, 31, 31, 31, 31, 31, 31, 31, 31, 31, 31, 31, 31, 31,
+        31, 31, 31, 31, 31, 31, 31, 31, 31, 31, 31, 31
+      ],
+      "durable_commits": 30
+    },
+    "aggregate": {
+      "samples": 30,
+      "p50_ms": 8.076300000000629,
+      "p95_ms": 13.022699999999531,
+      "maximum_ms": 14.945799999999508,
+      "sql_round_trips": [
+        7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7,
+        7, 7, 7, 7, 7, 7
+      ],
+      "durable_commits": 0
+    }
+  }
+}

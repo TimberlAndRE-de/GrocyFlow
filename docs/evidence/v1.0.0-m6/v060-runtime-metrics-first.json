@@ -1,0 +1,18 @@
+[
+  {
+    "image": "grocyflow:m6-runtime",
+    "kind": "app-start",
+    "startToHealthyMs": 1921.3935000000056,
+    "stats": {
+      "BlockIO": "11.5MB / 0B",
+      "CPUPerc": "3.58%",
+      "Container": "1f25eaf6f4d8e9823fd4d8ab8bc7e1f6ebc9f7a36d0d64b28bfa8ad705fda2a1",
+      "ID": "1f25eaf6f4d8",
+      "MemPerc": "7.21%",
+      "MemUsage": "36.89MiB / 512MiB",
+      "Name": "grocyflow-m5-test-de5979cba0-source-app-m5-1",
+      "NetIO": "12.4kB / 12.8kB",
+      "PIDs": "12"
+    }
+  }
+]

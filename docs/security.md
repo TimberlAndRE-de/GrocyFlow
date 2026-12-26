@@ -1,5 +1,7 @@
 # Security
 
+Lokale Sicherheitsnachweise f?r v1.0.0 ? [Installation und Recovery](deployment-v1.0.0.md) ? [Gate-Matrix](v1.0.0-m6-review.md). Die Produktionsfreigabe bleibt bei v0.6.0.
+
 Für Version 0.6.0 gilt die Owner-Entscheidung vom 19.12.2026 und die
 [unabhängige Container-Wartung](container-maintenance.md) mit täglichen
 Inventar- und wöchentlichen offiziellen PostgreSQL-Kandidatenscans. Die bisherigen

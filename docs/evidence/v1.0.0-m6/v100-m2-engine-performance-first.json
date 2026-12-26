@@ -1,0 +1,15 @@
+{
+  "baseline": {
+    "samples": 50,
+    "p50": 27.729100000000017,
+    "p95": 160.7597999999998
+  },
+  "upgraded": {
+    "samples": 50,
+    "p50": 68.17259999999987,
+    "p95": 160.01389999999992
+  },
+  "allowanceMs": 20,
+  "storage": "disposable Docker named volume in host VM; not TIMBERHOME HDD/Btrfs",
+  "container": "grocyflow-m2-ab108feb58d1"
+}
