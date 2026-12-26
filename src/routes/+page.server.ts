@@ -1,3 +1,4 @@
+import { env } from '$env/dynamic/private';
 export const load = async ({
   locals,
 }: import('./$types').PageServerLoadEvent) => {
@@ -6,6 +7,7 @@ export const load = async ({
   try {
     return {
       ...(await (await import('#lib/server/standalone.js')).initialView()),
+      householdName: locals.actor ? env.GF_HOUSEHOLD_NAME?.trim() : undefined,
       identity: locals.actor
         ? {
             userId: locals.actor.userId,

@@ -21,6 +21,7 @@ services:
       GF_RUNTIME_CONFIG_FILE: /run/secrets/runtime.json
       PORT: '3000'
       HOST: 0.0.0.0
+      GF_HOUSEHOLD_NAME: ${GF_HOUSEHOLD_NAME:-}
       ORIGIN: ${GF_ORIGIN:-https://grocyflow.timberserver.synology.me}
       LOG_LEVEL: ${GF_LOG_LEVEL:-info}
       GF_BACKUP_ENABLED: ${GF_BACKUP_ENABLED:-true}

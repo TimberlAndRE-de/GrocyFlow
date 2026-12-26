@@ -58,7 +58,11 @@
   } from '#lib/pending-command.js';
   type Data = Awaited<
     ReturnType<typeof import('#lib/server/standalone.js').initialView>
-  > & { loadError: string; identity: ClientIdentity | null };
+  > & {
+    householdName?: string;
+    loadError: string;
+    identity: ClientIdentity | null;
+  };
   let { data }: { data: Data } = $props();
   untrack(() => {
     if (typeof window !== 'undefined') {
@@ -1322,6 +1326,9 @@
 >
   <header class="mb-5 flex flex-wrap items-center justify-between gap-3">
     <h1 class="text-2xl font-bold">GrocyFlow</h1>
+    {#if data.householdName}<p class="break-all" dir="auto">
+        {data.householdName}
+      </p>{/if}
     <div class="flex gap-2">
       {#if experience}<ExperiencePanel
           manualData={{ products, locations: data.locations, mini: data.mini }}
