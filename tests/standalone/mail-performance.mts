@@ -381,17 +381,14 @@ async function stopWorker() {
   await mail.drain();
   timer = undefined;
 }
-try {
-  startWorker();
-  await paired('smtp_off');
-  await stopWorker();
+async function setDelivery(frequency: 'daily' | 'immediate') {
   let prefs = await withActor(current, () => mail.profile());
   await withActor(current, () =>
     mail.saveProfile({
       revision: prefs.revision,
       enabled: true,
       events: { stockChanged: true },
-      frequency: 'immediate',
+      frequency,
       time: '08:00',
       timezone: 'Europe/Berlin',
       weekday: 1,
@@ -405,6 +402,12 @@ try {
       confirm: true,
     }),
   );
+}
+try {
+  startWorker();
+  await paired('smtp_off');
+  await stopWorker();
+  await setDelivery('immediate');
   await withActor(current, () =>
     mail.saveConfig({
       version: '1',
@@ -433,6 +436,31 @@ try {
     await stopWorker();
   }
   assert.ok(received > 0, 'Healthy SMTP must actually overlap measured work');
+
+  // A single synthetic calendar boundary. Keep the 30s production worker cadence.
+  const priorReceived = received;
+  {
+    await setDelivery('daily');
+
+    await mail.tick();
+    await owner.query(
+      "UPDATE gf.mail_schedule SET next_due=clock_timestamp()-interval '1 second' WHERE user_id=$1",
+      [current.userId],
+    );
+    startWorker();
+    try {
+      await paired('daily_digest');
+    } finally {
+      await stopWorker();
+    }
+  }
+  const dailyReceived = received - priorReceived;
+  assert.equal(dailyReceived, 1, 'One local daily digest');
+  {
+    await setDelivery('immediate');
+
+    await mail.tick();
+  }
   await owner.query('UPDATE gf.smtp_config SET port=1');
   await owner.query(
     "INSERT INTO gf.mail_outbox(user_id,job_kind,logical_slot,recipient,preference_revision,config_version,message_id,subject,body) SELECT user_id,'digest','broken-smtp',confirmed_address,revision,2,$2,'Synthetic broken SMTP','Synthetic' FROM gf.mail_preferences WHERE user_id=$1",
@@ -503,6 +531,7 @@ try {
     method:
       'Actual archived v0.6.0 and accepted M3 engines, same durable PG18 cluster, same per-product batch topology, explicit schema upgrades; 100 samples after 20 warmups per operation/phase, 250ms intent pacing outside measurements; worker separate pool max=1 at actual production cadence 30000ms',
     received,
+    dailyReceived,
     results,
     resources,
     resourceMethod:

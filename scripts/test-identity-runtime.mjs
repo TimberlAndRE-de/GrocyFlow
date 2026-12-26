@@ -69,7 +69,7 @@ try {
     if (i === 99) throw Error('PG not ready');
     await new Promise((r) => setTimeout(r, 200));
   }
-  const setup = `import {bootstrap} from './ops/operator.mts';import {migrate} from './scripts/db-migrate.mts';import {provisionAdmin} from './src/lib/server/identity.ts';import {client,url} from './ops/shared.mts';const p=process.env.GF_TEST_PASSWORD;const c={version:1,host:'db-m5',database:'grocyflow',adminPassword:p,runtimePassword:p,migrationPassword:p,backupPassword:p,backupKey:p};await bootstrap(c);await migrate(url(c,'migration'),8);const db=await client(c,'migration');await db.query('SET ROLE gf_migration');await provisionAdmin(db,{username:'smoke.admin',displayName:'Synthetic Smoke',password:'Synthetic smoke password'});await db.query('UPDATE gf.users SET must_change_password=false,temporary_expires_at=NULL');await db.end();`;
+  const setup = `import {bootstrap} from './ops/operator.mts';import {migrate} from './scripts/db-migrate.mts';import {provisionAdmin} from './src/lib/server/identity.ts';import {client,url} from './ops/shared.mts';const p=process.env.GF_TEST_PASSWORD;const c={version:1,host:'db-m5',database:'grocyflow',adminPassword:p,runtimePassword:p,migrationPassword:p,backupPassword:p,backupKey:p};await bootstrap(c);await migrate(url(c,'migration'),9);const db=await client(c,'migration');await db.query('SET ROLE gf_migration');await provisionAdmin(db,{username:'smoke.admin',displayName:'Synthetic Smoke',password:'Synthetic smoke password'});await db.query('UPDATE gf.users SET must_change_password=false,temporary_expires_at=NULL');await db.end();`;
   docker(
     [
       'run',

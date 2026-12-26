@@ -50,7 +50,13 @@ const unit = (
 )[0].id;
 const location = (await db.read('SELECT id::text FROM gf.locations LIMIT 1'))[0]
   .id;
-await stock.execute({
+const legacy =
+  process.env.GF_TEST_V060 === '1'
+    ? new (
+        await import('/app/legacy/' + 'src/lib/server/inventory/engine.ts')
+      ).InventoryEngine(db)
+    : stock;
+await legacy.execute({
   protocol: 1,
   commandId: randomUUID(),
   epoch,
@@ -100,6 +106,55 @@ await db.transaction(async (connection) => {
     [image.sha256],
   );
 });
+await db.transaction(async (connection) => {
+  await connection.query(
+    'INSERT INTO gf.shopping_lists(active) SELECT true WHERE NOT EXISTS(SELECT FROM gf.shopping_lists WHERE active)',
+  );
+  await connection.query(
+    "INSERT INTO gf.shopping_entries(list_id,kind,text,done) SELECT id,'free','M6 '||flag::text,flag FROM gf.shopping_lists CROSS JOIN (VALUES(true),(false)) v(flag) WHERE active",
+  );
+});
+async function snapshot(legacyColumns = false) {
+  const conn = await client(c, 'migration');
+  try {
+    await conn.query('SET ROLE gf_migration');
+    const rows: Record<string, string[]> = {};
+    for (const name of [
+      'products',
+      'product_images',
+      'product_profile',
+      'product_categories',
+      'barcodes',
+      'stock_batches',
+      'inventory_operations',
+      'inventory_movements',
+      'product_types',
+      'type_suggestion_rules',
+      'shopping_lists',
+      'shopping_entries',
+      'manual_shopping_demand',
+      'locations',
+      'quantity_units',
+      'idempotency_records',
+    ]) {
+      rows[name] = (
+        await conn.query(
+          'SELECT (' +
+            (legacyColumns
+              ? "to_jsonb(t)-'actor_user_id'-'history_generation'-'history_visible_xid'"
+              : 'to_jsonb(t)') +
+            ')::text AS value FROM gf.' +
+            name +
+            ' t ORDER BY 1',
+        )
+      ).rows.map((r) => r.value);
+    }
+    return rows;
+  } finally {
+    await conn.end();
+  }
+}
+const before5 = await snapshot();
 const old = await backup(c, join(root, 'backups'), images);
 assert.equal((await verifyBackup(c, old)).schema, 5);
 await db.close();
@@ -667,7 +722,76 @@ assert.equal(
   'Synthetic private SMTP password',
 );
 assert.ok(await db.ready());
+const manualStock = new InventoryEngine(db);
+const manualEpoch = await manualStock.epoch();
+await withActor(actor9, () =>
+  manualStock.execute({
+    protocol: 1,
+    commandId: randomUUID(),
+    epoch: manualEpoch,
+    action: 'inventory.purchase',
+    payload: {
+      manual: { amount: '125.25' },
+      locationId: location,
+      due: { date: null, kind: 'unknown' },
+      draft: {
+        name: 'M6 manual',
+        stockUnitId: unit,
+        ownerConfirmed: true,
+        type: { create: { name: 'M6 type', unitId: unit } },
+      },
+    },
+  }),
+);
+const manual = (
+  await db.read(
+    "SELECT id::text,version::text FROM gf.products WHERE name='M6 manual'",
+  )
+)[0];
+assert.ok(manual);
+const sets = [];
+for (const bound of [false, true]) {
+  if (bound)
+    await withActor(actor9, () =>
+      manualStock.bindBarcode({
+        protocol: 1,
+        commandId: randomUUID(),
+        epoch: manualEpoch,
+        action: 'catalog.profile',
+        payload: {
+          productId: manual.id,
+          version: manual.version,
+          bindBarcode: { code: '04006381333931', unitId: unit, amount: '2.5' },
+        },
+      }),
+    );
+  assert.equal(
+    (await db.read("SELECT code FROM gf.barcodes WHERE code='04006381333931'"))
+      .length,
+    Number(bound),
+  );
+  const path = await backup(c, join(root, 'backups'), images9);
+  sets.push({
+    path,
+    expected: await snapshot(),
+    manifest: await verifyBackup(c, path),
+    bound,
+  });
+}
 await db.close();
+for (const set of sets) {
+  await emptyTarget();
+  const dest = join(root, 'manual-' + set.bound);
+  await restore(c, set.path, dest);
+  await validateCurrent(c, dest);
+  await acknowledge(c, dest, set.manifest.id);
+  assert.deepEqual(await snapshot(), set.expected);
+  assert.deepEqual(
+    await new ImageStore(dest).read(image.sha256),
+    await new ImageStore(images).read(image.sha256),
+  );
+  console.log('PASS M5 fresh restore bound=' + set.bound, image.sha256);
+}
 console.log(
   'PASS: schema-9 encrypted SMTP/outbox fresh restore; missing/wrong keys leave core ACK usable; old jobs quarantined; no accepted/unknown replay; new recipient confirmation and explicit reactivation; independent key rotation. No SMTP network.',
 );
@@ -690,3 +814,163 @@ await db.close();
 console.log(
   'PASS: schema-5/6/7/8 backup/verify/fresh restore; personal and journal data preserved; old sessions/cursors/epochs fenced; exact values, images, actor references and ACK retained. Linux UID 1000, synthetic PG18.',
 );
+
+await emptyTarget();
+const rollback = join(root, 'rollback');
+await restore(c, old, rollback);
+assert.deepEqual(await snapshot(true), before5);
+
+const oldDb =
+  process.env.GF_TEST_V060 === '1'
+    ? new (
+        await import('/app/legacy/' + 'src/lib/server/database/database.ts')
+      ).Database(url(c, 'runtime'), 4, { schemaVersion: 5 })
+    : new Database(url(c, 'runtime'), 4, { schemaVersion: 5 });
+const historical =
+  process.env.GF_TEST_V060 === '1'
+    ? new (
+        await import('/app/legacy/' + 'src/lib/server/inventory/engine.ts')
+      ).InventoryEngine(oldDb)
+    : new InventoryEngine(oldDb);
+const archivedEpoch = await historical.epoch();
+const extraLocation = (
+  await oldDb.transaction(
+    async (x: import('pg').PoolClient) =>
+      (
+        await x.query(
+          "INSERT INTO gf.locations(name) VALUES('Cold') RETURNING id::text",
+        )
+      ).rows[0],
+  )
+).id;
+for (const [code, amount] of [
+  ['0000000000024', '25.125'],
+  ['0000000000031', '5'],
+]) {
+  const receipt = await historical.execute({
+    protocol: 1,
+    commandId: randomUUID(),
+    epoch: archivedEpoch,
+    action: 'inventory.purchase',
+    payload: {
+      barcode: code,
+      draft: {
+        name: 'Legacy ' + code,
+        stockUnitId: unit,
+        packageUnitId: unit,
+        packageAmount: amount,
+        locationId: extraLocation,
+        ownerConfirmed: true,
+      },
+      due: { date: '2020-01-02', kind: 'best_before' },
+    },
+  });
+  await historical.execute({
+    protocol: 1,
+    commandId: randomUUID(),
+    epoch: archivedEpoch,
+    action: 'inventory.consume',
+    payload: {
+      target: {
+        kind: 'product',
+        productId: receipt.productId,
+        unitId: unit,
+        amount: amount === '5' ? '5' : '0.125',
+      },
+    },
+  });
+}
+await oldDb.transaction(async (x: import('pg').PoolClient) => {
+  const type = (
+    await x.query(
+      "INSERT INTO gf.product_types(name,unit_id,minimum) VALUES('M6 fixture type',$1,10.25) RETURNING id",
+      [unit],
+    )
+  ).rows[0].id;
+  await x.query(
+    "INSERT INTO gf.type_suggestion_rules(type_id,conditions) VALUES($1,'{}')",
+    [type],
+  );
+  await x.query(
+    `INSERT INTO gf.product_profile(product_id,overrides) SELECT min(id),'{"name":true}' FROM gf.products ON CONFLICT(product_id) DO UPDATE SET overrides=excluded.overrides`,
+  );
+  const entry = (
+    await x.query(
+      "INSERT INTO gf.shopping_entries(list_id,kind,type_id) SELECT id,'type',$1 FROM gf.shopping_lists WHERE active RETURNING id",
+      [type],
+    )
+  ).rows[0].id;
+  await x.query(
+    'INSERT INTO gf.manual_shopping_demand(entry_id,numerator,denominator) VALUES($1,1,3)',
+    [entry],
+  );
+});
+await oldDb.close();
+const filled = await snapshot();
+const previousOperator =
+  process.env.GF_TEST_V060 === '1'
+    ? await import('/app/legacy/' + 'ops/operator.mts')
+    : undefined;
+const source = await (previousOperator?.backup ?? backup)(
+  c,
+  join(root, 'backups'),
+  rollback,
+);
+if (previousOperator)
+  assert.equal((await previousOperator.verifyBackup(c, source)).schema, 5);
+assert.equal((await verifyBackup(c, source)).schema, 5);
+await emptyTarget();
+const cold = join(root, 'cold');
+await restore(c, source, cold);
+assert.deepEqual(await snapshot(), filled);
+console.log(
+  'PASS schema 5 rollback',
+  JSON.stringify(
+    Object.fromEntries(Object.entries(filled).map(([k, v]) => [k, v.length])),
+  ),
+);
+for (const schema of [6, 7, 8, 9] as const) {
+  await migrate(url(c, 'migration'), schema);
+  const audit = await client(c, 'migration');
+  try {
+    await audit.query('SET ROLE gf_migration');
+    for (const t of ['inventory_operations', 'idempotency_records'])
+      assert.equal(
+        (
+          await audit.query(
+            'SELECT 1 FROM gf.' + t + ' WHERE actor_user_id IS NOT NULL',
+          )
+        ).rowCount,
+        0,
+      );
+  } finally {
+    await audit.end();
+  }
+  assert.deepEqual(await snapshot(true), filled);
+  console.log('PASS original schema 5 inventory snapshot at schema', schema);
+}
+assert.equal((await migrate(url(c, 'migration'), 9)).length, 0);
+await assert.rejects(migrate(url(c, 'migration'), 5));
+assert.deepEqual(await snapshot(true), filled);
+await validateCurrent(c, cold);
+await acknowledge(c, cold, (await verifyBackup(c, source)).id);
+
+if (previousOperator) {
+  await emptyTarget();
+  const reverted = join(root, 'v060-reverted');
+  await previousOperator.restore(c, source, reverted);
+  await previousOperator.validateCurrent(c, reverted);
+  await previousOperator.acknowledge(
+    c,
+    reverted,
+    (await previousOperator.verifyBackup(c, source)).id,
+  );
+  assert.deepEqual(await snapshot(), filled);
+  assert.deepEqual(
+    await new ImageStore(reverted).read(image.sha256),
+    await new ImageStore(images).read(image.sha256),
+  );
+  console.log(
+    'PASS v0.6.0 operator backup, migration to 9, rollback to fresh 5 with old operator and identical business data',
+  );
+}
