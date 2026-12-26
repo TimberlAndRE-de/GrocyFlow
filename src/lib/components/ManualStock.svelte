@@ -143,8 +143,8 @@
     {#if product}
       <label
         >Aktion<select bind:value={mode}
-          ><option value="purchase">Einlagern</option><option value="consume"
-            >Verbrauchen</option
+          ><option value="purchase">Produkt nachfüllen</option><option
+            value="consume">Verbrauchen</option
           ><option value="bind">Barcode zuordnen</option></select
         ></label
       >
@@ -220,7 +220,7 @@
         : binding
           ? 'Barcode zuordnen'
           : buy
-            ? 'Einlagern'
+            ? 'Produkt nachfüllen'
             : 'Verbrauchen'}</button
     >
   </fieldset>

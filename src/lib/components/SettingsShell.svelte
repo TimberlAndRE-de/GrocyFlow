@@ -92,7 +92,7 @@
         ...(role === 'admin'
           ? [{ key: 'users', title: 'Benutzerverwaltung', icon: Users }]
           : []),
-        { key: 'manual', title: 'Produkt ohne Barcode anlegen', icon: Package },
+        { key: 'manual', title: 'Produkte ohne Barcode', icon: Package },
         { key: 'types', title: 'Produktarten', icon: Package },
         { key: 'categories', title: 'Kategorien', icon: Tags },
         { key: 'rules', title: 'Zuordnungsregeln', icon: ListFilter },

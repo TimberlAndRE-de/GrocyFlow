@@ -18,11 +18,14 @@ for (const admin of [true, false]) {
       await page
         .getByRole('button', { name: 'Einstellungen', exact: true })
         .click();
-      const title = 'Produkt ohne Barcode anlegen';
+      const title = 'Produkte ohne Barcode';
       await expect(
         page.getByRole('navigation', { name: 'Einstellungsbereiche' }),
       ).toBeVisible();
       await goSettingsPage(page, title);
+      await expect(
+        page.getByRole('heading', { name: title, exact: true }),
+      ).toBeVisible();
       const form = page.locator('.settings-content form');
       const name = 'Apfelmus ' + info.project.name + (admin ? ' A' : ' B');
       const requests: string[] = [];
@@ -95,7 +98,7 @@ for (const admin of [true, false]) {
       await form.getByLabel('Menge in').fill('250');
       if (admin) await screenshotPair(page, 'refill', 'v100-m5');
       await form
-        .getByRole('button', { name: 'Einlagern', exact: true })
+        .getByRole('button', { name: 'Produkt nachfüllen', exact: true })
         .click();
       await expect(form.getByRole('status')).toContainText('eingelagert');
       await pick.selectOption(id!);
