@@ -682,31 +682,27 @@ await check(
     );
   },
 );
-await check(
-  'paired cumulative p95 stays within the v060 budget and records M2 separately',
-  async () => {
-    const m3 = await as(admin, () => benchmark(() => buy()));
-    const allowance = Math.max(v060.p95 * 0.1, 20);
-    await writeFile(
-      'test-results/v100-m3-engine-performance.json',
-      JSON.stringify(
-        {
-          v060,
-          m2,
-          m3,
-          allowanceMs: allowance,
-          deltaFromV060: m3.p95 - v060.p95,
-          deltaFromM2: m3.p95 - m2.p95,
-          storage: process.env.GF_TEST_STORAGE,
-        },
-        null,
-        2,
-      ),
-    );
-    console.log(JSON.stringify({ v060, m2, m3, allowance }));
-    assert.ok(m3.p95 <= v060.p95 + allowance);
-  },
+// Preserve the measurement order and report immediately. Assert the same budget
+// after the remaining functional cases so a slow run still exercises them.
+const m3 = await as(admin, () => benchmark(() => buy()));
+const allowance = Math.max(v060.p95 * 0.1, 20);
+await writeFile(
+  'test-results/v100-m3-engine-performance.json',
+  JSON.stringify(
+    {
+      v060,
+      m2,
+      m3,
+      allowanceMs: allowance,
+      deltaFromV060: m3.p95 - v060.p95,
+      deltaFromM2: m3.p95 - m2.p95,
+      storage: process.env.GF_TEST_STORAGE,
+    },
+    null,
+    2,
+  ),
 );
+console.log(JSON.stringify({ v060, m2, m3, allowance }));
 await check(
   'concurrent household members retain their own actor and exact ledger integrity',
   async () => {
@@ -928,4 +924,10 @@ await check(
 );
 await db.close();
 await owner.end();
+await check(
+  'paired cumulative p95 stays within the v060 budget and records M2 separately',
+  async () => {
+    assert.ok(m3.p95 <= v060.p95 + allowance);
+  },
+);
 console.log(`${checks} M3 PG18 history checks passed`);
