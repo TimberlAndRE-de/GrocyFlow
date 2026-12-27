@@ -1,0 +1,11 @@
+
+> grocyflow@0.6.0 lint
+> eslint . && prettier --check .
+
+
+R:\git\Timberserver\GrocyFlow-standalone\src\lib\server\mail-transport.ts
+  20:43  error  Unnecessary escape character: \-                             no-useless-escape
+  28:5   error  Unexpected control character(s) in regular expression: \x00  no-control-regex
+  32:5   error  Unexpected control character(s) in regular expression: \x00  no-control-regex
+
+✖ 3 problems (3 errors, 0 warnings)

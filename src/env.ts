@@ -6,6 +6,8 @@ export const variables = defineEnvVars({
   GF_DATABASE_URL: optional,
   GF_IMAGE_DIR: optional,
   GF_POOL_MAX: optional,
+  GF_MAIL_KEY_FILE: optional,
+  GF_MAIL_CA_FILE: optional,
   GF_BACKUP_ROOT: optional,
   GF_BACKUP_CONFIG_FILE: optional,
   GF_BACKUP_ENABLED: optional,

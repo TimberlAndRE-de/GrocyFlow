@@ -23,7 +23,7 @@ export type Category = {
 };
 export type Preferences = {
   version: string;
-  value: {
+  value: Partial<import('./personal-settings.js').PersonalSettings> & {
     due: boolean;
     leadDays: number;
     off: boolean;

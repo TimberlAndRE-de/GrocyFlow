@@ -1,0 +1,11 @@
+postgres (PostgreSQL) 18.7 (Debian 18.7-1.pgdg13+5)
+libxml2:amd64	2.12.7+dfsg+really2.9.14-2.1+deb13u3
+1.20 (go1.24.6 on linux/amd64; gc)
+	libxml2.so.2 => /lib/x86_64-linux-gnu/libxml2.so.2 (0x000073d68c155000)
+348:			exec gosu postgres "$BASH_SOURCE" "$@"
+
+The following packages will be upgraded:
+  libpq5
+1 upgraded, 0 newly installed, 0 to remove and 0 not upgraded.
+Inst libpq5 [18.7-1.pgdg13+2] (19.0-2.pgdg13+1 PostgreSQL for Debian/Ubuntu repository:trixie-pgdg [amd64])
+Conf libpq5 (19.0-2.pgdg13+1 PostgreSQL for Debian/Ubuntu repository:trixie-pgdg [amd64])

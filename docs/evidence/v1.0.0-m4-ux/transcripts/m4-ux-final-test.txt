@@ -1,0 +1,15 @@
+
+> grocyflow@0.6.0 test
+> vitest run
+
+
+ RUN  v5.1.2 R:/git/Timberserver/GrocyFlow-standalone
+
+
+ Test Files  38 passed (38)
+      Tests  554 passed (554)
+   Start at  08:30:50
+   Duration  3.39s (tests 43%, import 40%, transform 10%, worker 8%)
+
+    Isolate  38 workers spawned · ~611ms startup each (spawn + environment, per file)
+             at least ~1.50s faster with isolate: false — reuses workers across files instead of one per file

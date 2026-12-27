@@ -1,5 +1,22 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { RequestEvent } from '@sveltejs/kit';
+vi.mock('../src/lib/server/standalone', () => ({
+  restorePending: () => false,
+  identity: () => ({
+    session: async (token: string) =>
+      token === 'valid-session'
+        ? {
+            userId: 'actor',
+            context: 'context',
+            role: 'user',
+            mustChangePassword: false,
+            sessionHash: 'hash',
+            username: 'alice',
+            instance: 'instance',
+          }
+        : null,
+  }),
+}));
 vi.mock('$app/env/private', () => ({
   LOG_LEVEL: 'error',
   GROCYFLOW_TIMEZONE: 'Europe/Berlin',
@@ -12,14 +29,19 @@ vi.mock('$app/env/private', () => ({
   GROCYFLOW_SESSION_SECRET: 's'.repeat(32),
 }));
 import { handle } from '../src/hooks.server';
-import { issueSession } from '../src/lib/server/auth';
+import { csrfFor } from '../src/lib/server/identity';
 import { config } from '../src/lib/server/config';
 const resolve = vi.fn(async () => new Response('private response'));
 function event(path: string, method = 'GET', origin?: string, token?: string) {
   return {
     request: new Request(`https://grocyflow.test${path}`, {
       method,
-      headers: origin ? { Origin: origin } : {},
+      headers: {
+        ...(origin ? { Origin: origin } : {}),
+        ...(token === 'valid-session'
+          ? { 'X-CSRF-Token': csrfFor(token) }
+          : {}),
+      },
     }),
     url: new URL(`https://grocyflow.test${path}`),
     cookies: { get: () => token },
@@ -51,12 +73,7 @@ describe('Zugriffsschutz vor Grocy-Anfragen', () => {
     async (origin) => {
       await expect(
         handle({
-          event: event(
-            '/api/add',
-            'POST',
-            origin,
-            issueSession('s'.repeat(32)),
-          ),
+          event: event('/api/add', 'POST', origin, 'valid-session'),
           resolve,
         }),
       ).rejects.toMatchObject({ status: 403 });
@@ -69,7 +86,7 @@ describe('Zugriffsschutz vor Grocy-Anfragen', () => {
         '/api/add',
         'POST',
         'https://grocyflow.test',
-        issueSession('s'.repeat(32)),
+        'valid-session',
       ),
       resolve,
     });

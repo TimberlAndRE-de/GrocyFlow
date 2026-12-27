@@ -1,0 +1,31 @@
+{
+  "storage": "disposable Docker named volume in host VM; not TIMBERHOME HDD/Btrfs",
+  "postgres": "PostgreSQL 18.7 (Debian 18.7-1.pgdg13+5) on x86_64-pc-linux-gnu, compiled by gcc (Debian 14.2.0-19) 14.2.0, 64-bit",
+  "durability": {
+    "fsync": "on",
+    "synchronous_commit": "on",
+    "full_page_writes": "on"
+  },
+  "purchase": {
+    "samples": 30,
+    "p50_ms": 27.786199999999553,
+    "p95_ms": 40.120600000000195,
+    "maximum_ms": 81.34490000000005,
+    "sql_round_trips": [
+      21, 21, 21, 21, 21, 21, 21, 21, 21, 21, 21, 21, 21, 21, 21, 21, 21, 21,
+      21, 21, 21, 21, 21, 21, 21, 21, 21, 21, 21, 21
+    ],
+    "durable_commits": 30
+  },
+  "consume": {
+    "samples": 30,
+    "p50_ms": 23.860899999999674,
+    "p95_ms": 35.28620000000046,
+    "maximum_ms": 50.90069999999923,
+    "sql_round_trips": [
+      17, 17, 17, 17, 17, 17, 17, 17, 17, 17, 17, 17, 17, 17, 17, 17, 17, 17,
+      17, 17, 17, 17, 17, 17, 17, 17, 17, 17, 17, 17
+    ],
+    "durable_commits": 30
+  }
+}

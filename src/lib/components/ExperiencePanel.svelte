@@ -1,10 +1,18 @@
 <script lang="ts">
   import { Bell, Settings } from '@lucide/svelte';
   import { backupFailureText } from '#lib/backup-window.js';
-  import { onMount } from 'svelte';
+  import { onMount, tick, untrack } from 'svelte';
+  import { page } from '$app/state';
+  import { pushState, replaceState, beforeNavigate } from '$app/navigation';
+  import SettingsShell from './SettingsShell.svelte';
   import Modal from './Modal.svelte';
+  import ActivityPanel from './ActivityPanel.svelte';
+  import AccountPanel from './AccountPanel.svelte';
+  import MailPanel from './SmtpSettings.svelte';
+  import NotificationSettings from './NotificationSettings.svelte';
   import FoodIcon from './FoodIcon.svelte';
   import { iconChoices } from '#lib/icon-choices.js';
+  import ManualStock from './ManualStock.svelte';
   import { api } from '#lib/pending-command.js';
   import type {
     ExperienceData,
@@ -21,22 +29,168 @@
   let {
     data = $bindable(),
     run,
+    manualData,
     blocked,
     onactivity,
     onnavigate,
     onrule,
     backup,
+    role = 'user',
+    displayName = '',
+    csrf = '',
+    timezone = 'Europe/Berlin',
   }: {
     data: ExperienceData;
+    manualData: import('svelte').ComponentProps<typeof ManualStock>['data'];
     run: (action: string, payload: unknown) => Promise<unknown>;
     blocked: boolean;
     onactivity: (open: boolean) => void;
     onnavigate: (target: Record<string, string>) => void;
     onrule: () => void;
     backup?: BackupInfo;
+    role?: string;
+    displayName?: string;
+    csrf?: string;
+    timezone?: string;
   } = $props();
-  let panel = $state<'settings' | 'notifications' | null>(null),
-    section = $state('types');
+  let panel = $state<'settings' | 'notifications' | 'history' | null>(null),
+    section = $state('');
+  let draftDirty = $state(false),
+    childBusy = $state(false);
+  let returnSettingsFocus = true;
+  type SettingsLocation = {
+    token: string;
+    depth: number;
+    section: string;
+    history: boolean;
+  };
+  let location: SettingsLocation | null = null;
+  let afterClose: (() => void) | null = null;
+  let alive = true;
+  const settingsToken = crypto.randomUUID();
+  function allowedSection(key: string) {
+    if (['users', 'backup', 'smtp'].includes(key) && role !== 'admin')
+      return '';
+    return [
+      '',
+      'profile',
+      'personal',
+      'notifications',
+      'sessions',
+      'activity',
+      'shopping',
+      'users',
+      'manual',
+      'types',
+      'categories',
+      'rules',
+      'smtp',
+      'backup',
+      'about',
+    ].includes(key)
+      ? key
+      : '';
+  }
+  function discard() {
+    if (settingsBusy) return false;
+    if (draftDirty && !window.confirm('Ungespeicherte Änderungen verwerfen?'))
+      return false;
+    draftDirty = false;
+    return true;
+  }
+  async function focusPage() {
+    await tick();
+    if (!alive) return;
+    document.querySelector('.settings-layout')?.scrollTo({ top: 0 });
+    document.querySelector('.settings-content')?.scrollTo({ top: 0 });
+    document.querySelector<HTMLElement>('.settings-title')?.focus();
+  }
+  function writeLocation(next: SettingsLocation, replace = false) {
+    location = next;
+    const state = { ...page.state, grocyflowSettings: next };
+    if (replace) replaceState('', state);
+    else pushState('', state);
+  }
+  function selectSection(key: string) {
+    if (!alive) return;
+    if (!discard()) return;
+    key = allowedSection(key);
+    returnSettingsFocus = key !== 'activity';
+    section = key === 'activity' ? '' : key;
+    panel = key === 'activity' ? 'history' : 'settings';
+    editingType = false;
+    editingCategory = false;
+    error = '';
+    const depth = key === 'activity' ? (location?.depth ?? 1) : 2;
+    writeLocation(
+      { token: settingsToken, depth, section, history: key === 'activity' },
+      key === 'activity' || location?.depth === 2,
+    );
+    void focusPage();
+  }
+  function closeSettings() {
+    if (!discard()) return;
+    if (location) window.history.go(-location.depth);
+    else panel = null;
+  }
+  function backSettings() {
+    if (!discard()) return;
+    if (location) window.history.back();
+    else panel = null;
+  }
+  $effect(() => {
+    const next = (page.state as { grocyflowSettings?: SettingsLocation })
+      .grocyflowSettings;
+    untrack(() => {
+      if (!alive) return;
+      if (!location) {
+        if (next?.token === settingsToken) {
+          location = next;
+          panel = next.history ? 'history' : 'settings';
+          section = allowedSection(next.section);
+          void focusPage();
+        }
+        return;
+      }
+      if (
+        next?.token === settingsToken &&
+        next.section === location.section &&
+        next.history === location.history &&
+        next.depth === location.depth
+      )
+        return;
+      if (!discard()) {
+        window.history.go(
+          location.depth - (next?.token === settingsToken ? next.depth : 0),
+        );
+        return;
+      }
+      location = next?.token === settingsToken ? next : null;
+      panel = location ? (location.history ? 'history' : 'settings') : null;
+      if (location && !location.history) returnSettingsFocus = true;
+      section = allowedSection(location?.section ?? '');
+      editingType = false;
+      editingCategory = false;
+      if (!location && afterClose) {
+        const action = afterClose;
+        afterClose = null;
+        void tick().then(() => {
+          if (alive) {
+            document
+              .querySelector<HTMLButtonElement>(
+                'button[aria-label="Einstellungen"]',
+              )
+              ?.focus();
+            action();
+          }
+        });
+      }
+      void focusPage();
+    });
+  });
+  beforeNavigate(({ cancel }) => {
+    if (panel && !discard()) cancel();
+  });
   let search = $state(''),
     used = $state(true),
     saving = $state(false),
@@ -58,6 +212,7 @@
   let toast = $state('');
   let toastTimer: ReturnType<typeof setTimeout>;
   let polling = false;
+  const settingsBusy = $derived(saving || childBusy);
   const unread = $derived(data.notifications.filter((n) => !n.seen_at).length);
   const visible = $derived(
     data.master.types.filter(
@@ -78,6 +233,7 @@
         api('preferences'),
       ]);
       const latest = notifications[0];
+      if (!alive) return;
       if (
         latest &&
         latest.active &&
@@ -101,15 +257,46 @@
     }
   }
   onMount(() => {
+    const invalid = () => {
+      alive = false;
+      returnSettingsFocus = false;
+      afterClose = null;
+      panel = null;
+      draftDirty = false;
+      childBusy = false;
+      error = '';
+    };
+    const unload = (e: BeforeUnloadEvent) => {
+      if (draftDirty) {
+        e.preventDefault();
+        e.returnValue = '';
+      }
+    };
+    window.addEventListener('grocyflow:identity-invalid', invalid);
+    window.addEventListener('beforeunload', unload);
     const timer = setInterval(() => {
       if (document.visibilityState === 'visible') void refresh();
     }, 30000);
     return () => {
       clearInterval(timer);
       clearTimeout(toastTimer);
+      window.removeEventListener('grocyflow:identity-invalid', invalid);
+      window.removeEventListener('beforeunload', unload);
     };
   });
-  async function open(next: typeof panel) {
+  async function open(next: typeof panel, initialSection = '') {
+    if (next === 'settings') {
+      returnSettingsFocus = true;
+      section = '';
+      draftDirty = false;
+      writeLocation({
+        token: settingsToken,
+        depth: 1,
+        section: '',
+        history: false,
+      });
+      if (initialSection) selectSection(initialSection);
+    }
     panel = next;
     error = '';
     editingType = false;
@@ -120,8 +307,11 @@
         const [master, available, diagnostics] = await Promise.all([
           api('master'),
           api('units'),
-          api('diagnostics'),
+          role === 'admin'
+            ? api('diagnostics')
+            : Promise.resolve({ backup: undefined }),
         ]);
+        if (!alive) return;
         data = { ...data, master };
         units = available;
         backupStatus = diagnostics.backup;
@@ -140,7 +330,9 @@
         api('preferences'),
         api('notifications'),
       ]);
+      if (!alive) return;
       data = { ...data, master, preferences, notifications };
+      draftDirty = false;
       editingType = false;
       editingCategory = false;
     } catch (e) {
@@ -198,10 +390,17 @@
       value: { ...data.preferences.value, [key]: value },
     });
   }
+  async function saveNotificationPreferences(
+    value: Record<string, unknown>,
+    version: string,
+  ) {
+    await run('preferences.set', { version, value });
+    const preferences = await api('preferences');
+    if (alive) data = { ...data, preferences };
+  }
   function navigate(target: Record<string, string>) {
     if (target.view === 'backup') {
-      section = 'backup';
-      void open('settings');
+      void open('settings', 'backup');
     } else {
       panel = null;
       onnavigate(target);
@@ -241,7 +440,7 @@
   </div>{/if}
 <Modal
   bind:open={
-    () => !!panel,
+    () => panel === 'notifications',
     (v) => {
       if (!v) panel = null;
     }
@@ -254,8 +453,7 @@
     <button
       class="min-h-12 underline"
       onclick={() => {
-        section = 'notifications';
-        void open('settings');
+        void open('settings', 'notifications');
       }}>Benachrichtigungseinstellungen</button
     >
     <button
@@ -294,21 +492,110 @@
       </article>{:else}<p class="my-5 muted">
         Noch keine Benachrichtigungen
       </p>{/each}
-  {:else}
-    <nav class="mb-4 flex flex-wrap gap-2" aria-label="Einstellungsbereiche">
-      {#each [['types', 'Produktarten'], ['categories', 'Kategorien'], ['rules', 'Zuordnungsregeln'], ['notifications', 'Benachrichtigungen'], ['shopping', 'Einkauf'], ['backup', 'Datensicherung'], ['about', 'Über GrocyFlow']] as [key, title] (key)}<button
-          class="min-h-11 rounded-lg border px-3"
-          aria-pressed={section === key}
-          onclick={() => {
-            section = key;
-            editingType = false;
-            editingCategory = false;
-            error = '';
-          }}>{title}</button
-        >{/each}
-    </nav>
-    {#if section === 'types'}
-      <h3 class="font-bold">Produktarten</h3>
+  {/if}
+</Modal>
+{#if panel === 'settings'}
+  <SettingsShell
+    {section}
+    {role}
+    {displayName}
+    version={data.about.version}
+    {csrf}
+    busy={settingsBusy}
+    onselect={selectSection}
+    onback={backSettings}
+    onclose={closeSettings}
+    onlogout={(e) => {
+      if (!discard()) e.preventDefault();
+    }}
+    ondraft={() => (draftDirty = true)}
+    restoreFocus={() => {
+      if (returnSettingsFocus)
+        document
+          .querySelector<HTMLButtonElement>(
+            'button[aria-label="Einstellungen"]',
+          )
+          ?.focus();
+    }}
+  >
+    {#if error}<p role="alert" class="notice">{error}</p>{/if}
+    {#if ['profile', 'sessions', 'users'].includes(section)}
+      {#key section}<AccountPanel
+          mode={section}
+          {blocked}
+          onprofile={(name) => (displayName = name)}
+          onclean={() => (draftDirty = false)}
+          onbusy={(v) => (childBusy = v)}
+        />{/key}
+    {:else if section === 'smtp'}
+      {#key section}<MailPanel
+          onnotifications={() => selectSection('notifications')}
+          onclean={() => (draftDirty = false)}
+          onbusy={(v) => (childBusy = v)}
+          {blocked}
+        />{/key}
+    {:else if section === 'notifications'}
+      <NotificationSettings
+        {role}
+        {blocked}
+        savePreferences={saveNotificationPreferences}
+        onprofile={() => selectSection('profile')}
+        onclean={() => (draftDirty = false)}
+        onbusy={(v) => (childBusy = v)}
+      />
+    {:else if section === 'personal'}
+      <label
+        >Farbschema<select
+          value={data.preferences.value.theme}
+          disabled={saving || blocked}
+          onchange={(e) => preference('theme', e.currentTarget.value)}
+          ><option value="system">Wie das Gerät</option><option value="light"
+            >Hell</option
+          ><option value="dark">Dunkel</option></select
+        ></label
+      >
+      {#each [['sound', 'Scanner-Ton'], ['vibration', 'Scanner-Vibration']] as [key, title] (key)}
+        <label class="flex min-h-12 items-center gap-3"
+          ><input
+            class="!w-5"
+            type="checkbox"
+            checked={!!data.preferences.value[key as 'sound' | 'vibration']}
+            disabled={saving || blocked}
+            onchange={(e) => preference(key, e.currentTarget.checked)}
+          />{title}</label
+        >
+      {/each}
+      <label
+        >Sortierung<select
+          value={data.preferences.value.sort}
+          disabled={saving || blocked}
+          onchange={(e) => preference('sort', e.currentTarget.value)}
+          ><option value="name-asc">Name A–Z</option><option value="name-desc"
+            >Name Z–A</option
+          ><option value="date-asc">Frühestes Datum</option><option
+            value="date-desc">Spätestes Datum</option
+          ></select
+        ></label
+      >
+      <p class="muted my-3">
+        Diese Einstellungen gelten für dein Konto auf allen Geräten.
+        Kameraauswahl und Kameraberechtigungen bleiben auf diesem Gerät.
+      </p>
+    {:else if section === 'manual'}
+      <ManualStock
+        data={manualData}
+        {units}
+        types={data.master.types}
+        {run}
+        {blocked}
+        onbusy={(v) => (childBusy = v)}
+        onclean={() => (draftDirty = false)}
+        refresh={async () => {
+          const master = await api('master');
+          if (alive) data = { ...data, master };
+        }}
+      />
+    {:else if section === 'types'}
       {#if data.master.conflicts.length}<details class="notice my-3">
           <summary class="min-h-11"
             >{data.master.conflicts.length} bestehende Katalognamen zur Prüfung</summary
@@ -381,7 +668,10 @@
           ><button
             type="button"
             class="min-h-12 px-4"
-            onclick={() => (editingType = false)}>Abbrechen</button
+            onclick={() => {
+              editingType = false;
+              draftDirty = false;
+            }}>Abbrechen</button
           >{#if editing}<button
               type="button"
               class="min-h-12 underline"
@@ -436,7 +726,10 @@
           ><button
             type="button"
             class="min-h-12 px-3"
-            onclick={() => (editingCategory = false)}>Abbrechen</button
+            onclick={() => {
+              editingCategory = false;
+              draftDirty = false;
+            }}>Abbrechen</button
           >{#if categoryEdit}<button
               type="button"
               class="min-h-12 underline"
@@ -460,8 +753,15 @@
       <button
         class="min-h-12 underline"
         onclick={() => {
-          panel = null;
-          onrule();
+          if (!discard()) return;
+          returnSettingsFocus = false;
+          if (location) {
+            afterClose = onrule;
+            window.history.go(-location.depth);
+          } else {
+            panel = null;
+            onrule();
+          }
         }}>Neue bestätigte Regel</button
       >{#each data.master.rules as r (r.id)}<label
           class="my-2 flex min-h-12 items-center gap-3 border-b"
@@ -485,43 +785,6 @@
             ></span
           ></label
         >{:else}<p class="muted">Keine bestätigten Regeln</p>{/each}
-    {:else if section === 'notifications'}<h3 class="font-bold">
-        Benachrichtigungen
-      </h3>
-      {#each [['due', 'Haltbarkeitsdaten'], ['off', 'OFF- und Bildprobleme'], ['minimum', 'Unterschrittener Mindestbestand'], ['backupSuccess', 'Verifizierte erfolgreiche Backups'], ['backupFailure', 'Backup-Fehler und verpasste Sicherungen']] as [key, title] (key)}<label
-          class="flex min-h-12 items-center gap-3"
-          ><input
-            class="!w-5"
-            type="checkbox"
-            checked={!!data.preferences.value[
-              key as keyof typeof data.preferences.value
-            ]}
-            disabled={saving || blocked}
-            onchange={(e) => preference(key, e.currentTarget.checked)}
-          />{title}</label
-        >{/each}<label
-        >Vorlauf für Haltbarkeit (Tage)<input
-          type="number"
-          min="0"
-          max="30"
-          value={data.preferences.value.leadDays}
-          disabled={saving || blocked}
-          onchange={(e) =>
-            preference('leadDays', Number(e.currentTarget.value))}
-        /></label
-      ><label
-        >Kurze Hinweise<select
-          value={data.preferences.value.toasts}
-          disabled={saving || blocked}
-          onchange={(e) => preference('toasts', e.currentTarget.value)}
-          ><option value="all">Alle</option><option value="relevant"
-            >Nur wichtige Hinweise</option
-          ><option value="bell">Nur Glocke</option></select
-        ></label
-      >
-      <p class="muted">
-        Buchungsfehler werden unabhängig davon immer unmittelbar angezeigt.
-      </p>
     {:else if section === 'shopping'}<label
         >Einkaufsansicht<select
           value={data.preferences.value.shoppingView}
@@ -536,7 +799,7 @@
         Die Kategorienreihenfolge gilt auch für den Einkauf. Beide Ansichten
         verwenden dieselbe gemeinsame Liste.
       </p>
-    {:else if section === 'backup'}<h3 class="font-bold">Datensicherung</h3>
+    {:else if section === 'backup'}
       <p>
         Die Sicherung wird serverseitig durchgeführt. Wiederherstellung und
         Freigabe erfolgen ausschließlich durch den Operator.
@@ -622,5 +885,11 @@
         target="_blank"
         rel="noreferrer">Alle Lizenznachweise</a
       >{/if}
-  {/if}
-</Modal>
+  </SettingsShell>
+{/if}
+
+{#if panel === 'history'}<ActivityPanel
+    {role}
+    {timezone}
+    onback={closeSettings}
+  />{/if}

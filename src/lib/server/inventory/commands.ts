@@ -1,3 +1,5 @@
+import { activityContext } from '../activity-context.ts';
+import { lockActor, currentActor } from '../auth-context.ts';
 import type { PoolClient, QueryResultRow } from 'pg';
 import {
   Database,
@@ -136,6 +138,8 @@ export class CommandExecutor {
               return (await client.query(sql, values)).rows;
             },
           };
+          if (this.database.schemaVersion >= 6)
+            await lockActor(client, command.action);
           const epochs = await this.lock(
             s,
             'SELECT gf.lock_command_epoch($1) AS valid',
@@ -159,11 +163,28 @@ export class CommandExecutor {
             ).length
           )
             throw new InventoryError('conflict');
+          if (
+            this.database.schemaVersion >= 8 &&
+            !['profile.preferences', 'notifications.read'].includes(
+              command.action,
+            )
+          )
+            await activityContext(client, command.action, command.commandId);
           wrote = true;
           const receipt = await work(s);
+          const recordsMailFact =
+            this.database.schemaVersion >= 9 &&
+            [
+              'inventory.purchase',
+              'inventory.consume',
+              'inventory.initial_balance',
+              'shopping.finish',
+            ].includes(command.action);
           await this.fault('before_receipt', client);
           await s.query(
-            'INSERT INTO gf.idempotency_records(command_id,epoch,action,request_sha256,receipt) VALUES($1,$2,$3,$4,$5::jsonb)',
+            recordsMailFact
+              ? 'WITH mail_fact AS MATERIALIZED (SELECT gf.mail_command_facts($1::uuid,$3::text)) INSERT INTO gf.idempotency_records(command_id,epoch,action,request_sha256,receipt) SELECT $1,$2,$3,$4,$5::jsonb FROM mail_fact'
+              : 'INSERT INTO gf.idempotency_records(command_id,epoch,action,request_sha256,receipt) VALUES($1,$2,$3,$4,$5::jsonb)',
             [
               command.commandId,
               command.epoch,
@@ -251,6 +272,8 @@ export class CommandExecutor {
               return (await client.query(sql, values)).rows;
             },
           };
+          if (this.database.schemaVersion >= 6)
+            await lockActor(client, command.action);
           await this.fault('reconciliation', client);
           const epochs = await s.query(
             'SELECT gf.lock_command_epoch($1) AS valid',
@@ -292,11 +315,15 @@ export class CommandExecutor {
     hash: string,
   ): Promise<R | null> {
     const rows = await s.query(
-      'SELECT epoch::text,action,request_sha256,receipt FROM gf.idempotency_records WHERE command_id=$1',
+      this.database.schemaVersion >= 6
+        ? 'SELECT actor_user_id::text,epoch::text,action,request_sha256,receipt FROM gf.idempotency_records WHERE command_id=$1'
+        : 'SELECT epoch::text,action,request_sha256,receipt FROM gf.idempotency_records WHERE command_id=$1',
       [command.commandId],
     );
     if (!rows.length) return null;
     if (
+      (this.database.schemaVersion >= 6 &&
+        rows[0].actor_user_id !== currentActor()?.userId) ||
       rows[0].epoch !== command.epoch ||
       rows[0].action !== command.action ||
       rows[0].request_sha256 !== hash

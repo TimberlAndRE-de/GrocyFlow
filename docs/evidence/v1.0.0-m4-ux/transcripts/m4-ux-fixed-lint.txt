@@ -1,0 +1,14 @@
+
+> grocyflow@0.6.0 lint
+> eslint . && prettier --check .
+
+Checking formatting...
+npm.cmd : [warn] docs/v1.0.0-m4-ux-review.md
+In Zeile:2 Zeichen:1
++ npm.cmd run lint *> .cache/m4-ux-fixed-lint.log
++ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: ([warn] docs/v1.0.0-m4-ux-review.md:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+
+[warn] tests/standalone-browser/experience.spec.ts
+[warn] Code style issues found in 2 files. Run Prettier with --write to fix.

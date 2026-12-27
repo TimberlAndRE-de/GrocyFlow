@@ -1,0 +1,27 @@
+
+> grocyflow@0.6.0 check
+> svelte-kit sync && svelte-check --tsconfig ./tsconfig.json
+
+Loading svelte-check in workspace: r:\git\Timberserver\GrocyFlow-standalone
+Getting Svelte diagnostics...
+
+r:\git\Timberserver\GrocyFlow-standalone\src\lib\components\SettingsShell.svelte:48:46
+Error: Type 'string' is not assignable to type 'number'. (ts)
+        <button class="icon-button" aria-label={section ? 'Zurück zu Einstellungen' : 'Zurück zur App'} disabled={busy} onclick={onback}><ArrowLeft size={22} /></button>
+        <Dialog.Title class="settings-title" tabindex="-1">{title}</Dialog.Title>
+        <button class="icon-button" aria-label="Schließen" disabled={busy} onclick={onclose}><X size={22} /></button>
+
+r:\git\Timberserver\GrocyFlow-standalone\src\lib\components\ExperiencePanel.svelte:60:33
+Error: Block-scoped variable 'saving' used before its declaration. (ts)
+  const settingsToken = crypto.randomUUID();
+  const settingsBusy = $derived(saving || childBusy);
+  function discard() {
+
+r:\git\Timberserver\GrocyFlow-standalone\src\lib\components\ExperiencePanel.svelte:60:33
+Error: Variable 'saving' is used before being assigned. (ts)
+  const settingsToken = crypto.randomUUID();
+  const settingsBusy = $derived(saving || childBusy);
+  function discard() {
+
+====================================
+svelte-check found 3 errors and 0 warnings in 2 files

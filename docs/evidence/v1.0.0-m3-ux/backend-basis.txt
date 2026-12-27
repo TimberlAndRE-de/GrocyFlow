@@ -1,0 +1,18 @@
+Base: e23da76
+UX functional head: c9ac460bc63368650f0147d5a992009dafc12a8d
+
+No changes against base in:
+db
+ops
+scripts/db-migrate.mts
+src/lib/server/inventory
+src/lib/server/database
+src/lib/server/identity.ts
+src/lib/server/users.ts
+src/lib/server/experience.ts
+src/lib/server/auth-context.ts
+src/lib/server/standalone.ts
+src/lib/components/StandaloneApp.svelte
+
+Only history read addition: actor_user_id::text AS actorId in the existing feed SELECT.
+No extra query, changed predicate, cursor, persistence, transaction, auth or restore contract.

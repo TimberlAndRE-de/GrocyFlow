@@ -1,0 +1,9 @@
+
+> grocyflow@0.6.0 lint
+> eslint . && prettier --check .
+
+Checking formatting...
+[warn] src/lib/components/ExperiencePanel.svelte
+[warn] src/lib/components/SettingsShell.svelte
+[warn] src/lib/components/SmtpSettings.svelte
+[warn] Code style issues found in 3 files. Run Prettier with --write to fix.

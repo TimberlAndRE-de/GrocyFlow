@@ -18,6 +18,7 @@ export default defineConfig({
     url: 'http://localhost:4173/login',
     reuseExistingServer: false,
     timeout: 60000,
+    gracefulShutdown: { signal: 'SIGTERM', timeout: 5000 },
   },
   reporter: [['list'], ['html', { open: 'never' }]],
 });

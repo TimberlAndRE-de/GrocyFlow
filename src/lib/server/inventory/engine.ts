@@ -25,6 +25,9 @@ import {
 import {
   InventoryError,
   normalizeCommand,
+  object,
+  uuid,
+  positive,
   id,
   barcode,
   type Command,
@@ -134,6 +137,68 @@ export class InventoryEngine {
     return this.database.read<HistoryEntry>(
       `SELECT m.id::text,m.batch_id::text,m.delta::text,m.unit_id::text,m.location_id::text,m.quantity_snapshot,o.kind,o.id::text AS operation_id,o.command_id::text,o.occurred_at::text FROM gf.inventory_movements m JOIN gf.inventory_operations o ON o.id=m.operation_id WHERE m.product_id=$1 ORDER BY m.id`,
       [id(productId)],
+    );
+  }
+  async bindBarcode(raw: unknown) {
+    object(raw, ['protocol', 'commandId', 'epoch', 'action', 'payload']);
+    if (
+      this.database.schemaVersion < 9 ||
+      raw.protocol !== 1 ||
+      raw.action !== 'catalog.profile'
+    )
+      throw new InventoryError('invalid');
+    const p = raw.payload;
+    object(p, ['productId', 'version', 'bindBarcode']);
+    const b = p.bindBarcode;
+    object(b, ['code', 'unitId', 'amount']);
+    const code = barcode(b.code).trim();
+    if (
+      !/^(?:\d{8}|\d{12,14})$/.test(code) ||
+      /^0+$/.test(code) ||
+      [...code]
+        .reverse()
+        .reduce((sum, d, i) => sum + Number(d) * (i % 2 ? 3 : 1), 0) % 10
+    )
+      throw new InventoryError('invalid');
+    const productId = id(p.productId),
+      version = id(p.version),
+      unitId = id(b.unitId),
+      amount = positive(b.amount);
+    const base = {
+      protocol: 1 as const,
+      commandId: uuid(raw.commandId),
+      epoch: uuid(raw.epoch),
+      action: 'catalog.profile',
+    };
+    return new CommandExecutor(this.database, this.options).execute(
+      {
+        ...base,
+        payload: { productId, version, bindBarcode: { code, unitId, amount } },
+      },
+      async (s) => {
+        await this.lock(
+          s,
+          'SELECT pg_advisory_xact_lock(470043,hashtext($1))',
+          [code],
+        );
+        if (await this.package(s, code)) throw new InventoryError('conflict');
+        const product = await this.product(s, productId);
+        await this.quantity(s, product, unitId, amount);
+        if (
+          !(
+            await s.query(
+              'UPDATE gf.products SET version=version+1 WHERE id=$1 AND version=$2 RETURNING id',
+              [productId, version],
+            )
+          ).length
+        )
+          throw new InventoryError('conflict');
+        await s.query(
+          'INSERT INTO gf.barcodes(code,product_id,unit_id,package_amount) VALUES($1,$2,$3,$4)',
+          [code, productId, unitId, amount],
+        );
+        return { ...base, productId, result: { productId } };
+      },
     );
   }
   async execute(raw: unknown): Promise<Receipt> {
@@ -289,10 +354,13 @@ export class InventoryEngine {
     command: Exclude<Command, { action: 'inventory.consume' }>,
   ): Promise<Receipt> {
     const p: Purchase = command.payload;
-    await this.lock(s, 'SELECT pg_advisory_xact_lock(470043,hashtext($1))', [
-      p.barcode,
-    ]);
-    let pack = await this.package(s, p.barcode),
+    if (p.manual && this.database.schemaVersion < 9)
+      throw new InventoryError('invalid');
+    if (p.barcode)
+      await this.lock(s, 'SELECT pg_advisory_xact_lock(470043,hashtext($1))', [
+        p.barcode,
+      ]);
+    let pack = p.barcode ? await this.package(s, p.barcode) : null,
       product: Product;
     if (p.draft) {
       if (pack) throw new InventoryError('conflict');
@@ -391,25 +459,35 @@ export class InventoryEngine {
         ]);
         product.type_id = selected.id;
       }
-      const rows = await s.query(
-        'INSERT INTO gf.barcodes(code,product_id,unit_id,package_amount) VALUES($1,$2,$3,$4) RETURNING id::text,product_id::text,unit_id::text,package_amount::text,version::text,archived_at',
-        [p.barcode, product.id, p.draft.packageUnitId, p.draft.packageAmount],
-      );
-      pack = rows[0] as Package;
+      if (p.barcode) {
+        const rows = await s.query(
+          'INSERT INTO gf.barcodes(code,product_id,unit_id,package_amount) VALUES($1,$2,$3,$4) RETURNING id::text,product_id::text,unit_id::text,package_amount::text,version::text,archived_at',
+          [p.barcode, product.id, p.draft.packageUnitId, p.draft.packageAmount],
+        );
+        pack = rows[0] as Package;
+      }
+    } else if (p.manual?.productId) {
+      product = await this.product(s, p.manual.productId);
+      if (
+        !(
+          await s.query(
+            'SELECT 1 FROM gf.products WHERE id=$1 AND version=$2',
+            [product.id, p.manual.version],
+          )
+        ).length
+      )
+        throw new InventoryError('conflict');
     } else {
-      if (!pack) throw new InventoryError('not_found');
+      if (!pack || !p.barcode) throw new InventoryError('not_found');
       product = await this.product(s, pack.product_id);
       pack = await this.package(s, p.barcode, product.id);
       if (!pack || pack.version !== p.barcodeVersion)
         throw new InventoryError('conflict');
     }
     // Validate package semantics even for an explicit stock-unit opening balance.
-    const packageQuantity = await this.quantity(
-      s,
-      product,
-      pack.unit_id,
-      pack.package_amount,
-    );
+    const packageQuantity = !pack
+      ? Quantity.decimal(p.manual!.amount, false)
+      : await this.quantity(s, product, pack.unit_id, pack.package_amount);
     const quantity =
       command.action === 'inventory.initial_balance'
         ? Quantity.decimal(command.payload.amount, false)
@@ -470,15 +548,20 @@ export class InventoryEngine {
         quantity.toDecimal(),
         JSON.stringify({
           protocol: 1,
-          barcodeId: pack.id,
-          barcodeVersion: pack.version,
-          packageAmount: pack.package_amount,
-          packageUnitId: pack.unit_id,
+          ...(pack
+            ? {
+                barcodeId: pack.id,
+                barcodeVersion: pack.version,
+                packageAmount: pack.package_amount,
+                packageUnitId: pack.unit_id,
+
+                conversionFactor: packageQuantity
+                  .divide(Quantity.decimal(pack.package_amount, false))
+                  .toJSON(),
+              }
+            : { source: 'manual' }),
           stockAmount: quantity.toDecimal(),
           stockUnitId: product.stock_unit_id,
-          conversionFactor: packageQuantity
-            .divide(Quantity.decimal(pack.package_amount, false))
-            .toJSON(),
         }),
       ],
     );

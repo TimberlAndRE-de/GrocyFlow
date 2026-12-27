@@ -1,3 +1,4 @@
+import { currentActor } from '../auth-context.ts';
 import { localMatches } from '../experience.ts';
 import { sync } from '../shopping/domain.ts';
 import { randomUUID, createHash } from 'node:crypto';
@@ -18,10 +19,15 @@ import {
   type Receipt,
 } from '../inventory/contract.ts';
 import { label } from '../shopping/contract.ts';
-import { OffClient, type OffEvidence } from './off.ts';
+import { type OffReport, OffClient, type OffEvidence } from './off.ts';
 import { suggestedCategories } from '../../catalog-categories.ts';
 import { ImageStore, type StoredImage } from './images.ts';
-type Prepared = { evidence: OffEvidence | null; code: string; expires: number };
+type Prepared = {
+  evidence: OffEvidence | null;
+  code: string;
+  expires: number;
+  actor?: string;
+};
 export class Catalog {
   private database: Database;
   private off: OffClient;
@@ -39,13 +45,13 @@ export class Catalog {
     this.off = off;
     this.observe = observe;
   }
-  async stage(code: string) {
+  async stage(code: string, report?: OffReport) {
     barcode(code);
     const start = performance.now();
     let evidence: OffEvidence | null = null,
       warning = '';
     try {
-      evidence = await this.off.lookup(code);
+      evidence = await this.off.lookup(code, report);
     } catch {
       warning = 'OFF ist nicht verfügbar. Angaben bitte manuell ergänzen.';
     }
@@ -53,7 +59,12 @@ export class Catalog {
       if (p.expires < Date.now()) this.prepared.delete(key);
     if (this.prepared.size >= 500) throw new InventoryError('limit');
     const token = randomUUID();
-    this.prepared.set(token, { evidence, code, expires: Date.now() + 900000 });
+    this.prepared.set(token, {
+      evidence,
+      code,
+      expires: Date.now() + 900000,
+      actor: currentActor()?.userId,
+    });
     const offMs = performance.now() - start;
     const units = await this.database.read(
       'SELECT id::text,code FROM gf.quantity_units',
@@ -106,7 +117,13 @@ export class Catalog {
   }
   private get(token: string, code?: string) {
     const p = this.prepared.get(token);
-    if (!p || p.expires < Date.now() || (code && p.code !== code))
+    if (
+      !p ||
+      (this.database.schemaVersion >= 6 &&
+        p.actor !== currentActor()?.userId) ||
+      p.expires < Date.now() ||
+      (code && p.code !== code)
+    )
       throw new InventoryError('conflict');
     return p;
   }
@@ -279,7 +296,7 @@ export class Catalog {
       }))
       .filter((r, i, a) => a.findIndex((v) => v.typeId === r.typeId) === i);
   }
-  async execute(raw: unknown) {
+  async execute(raw: unknown, imageReport?: OffReport) {
     object(raw, ['protocol', 'commandId', 'epoch', 'action', 'payload']);
     if (
       raw.protocol !== 1 ||
@@ -396,11 +413,17 @@ export class Catalog {
     const command = { ...base, payload };
     let image: StoredImage | undefined;
     const prior = await this.database.read(
-      'SELECT request_sha256,receipt FROM gf.idempotency_records WHERE command_id=$1',
+      this.database.schemaVersion >= 6
+        ? 'SELECT actor_user_id::text,request_sha256,receipt FROM gf.idempotency_records WHERE command_id=$1'
+        : 'SELECT request_sha256,receipt FROM gf.idempotency_records WHERE command_id=$1',
       [base.commandId],
     );
     if (prior.length) {
-      if (prior[0].request_sha256 !== requestHash(command))
+      if (
+        (this.database.schemaVersion >= 6 &&
+          prior[0].actor_user_id !== currentActor()?.userId) ||
+        prior[0].request_sha256 !== requestHash(command)
+      )
         throw new InventoryError('conflict');
       // Avoid network on replay, but retain the shared epoch/key checks.
       return new CommandExecutor(this.database, {
@@ -415,7 +438,8 @@ export class Catalog {
         [payload.productId],
       );
       const source = rows[0]?.metadata?.imageSource;
-      if (typeof source === 'string') image = await this.images.prepare(source);
+      if (typeof source === 'string')
+        image = await this.images.prepare(source, imageReport);
       else throw new InventoryError('not_found');
     }
     return new CommandExecutor(this.database, {

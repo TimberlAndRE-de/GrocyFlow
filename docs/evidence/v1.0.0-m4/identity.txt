@@ -1,0 +1,17 @@
+PostgreSQL 18.7 (Debian 18.7-1.pgdg13+5) on x86_64-pc-linux-gnu, compiled by gcc (Debian 14.2.0-19) 14.2.0, 64-bit
+ok identity 1 - populated schema 5 upgrades additively without changing business tuples
+ok identity 2 - historical records remain actorless and direct unauthenticated engine calls fail
+ok identity 3 - first administrator bootstrap is exclusive and recovery is private
+ok identity 4 - initial password grants only a forced-change session; change revokes all sessions
+ok identity 5 - same actor concurrent replay commits exactly once; foreign actor cannot replay or reconcile
+{"environment":"Synthetic Windows host / durable Docker PG18; engine only, not smartphone or NAS","baseline":{"samples":50,"p50":28.398699999999735,"p95":46.60140000000001},"current":{"samples":50,"p50":34.83889999999974,"p95":63.13799999999992},"allowedAdditionalMs":20}
+ok identity 6 - paired schema-5/schema-6 engine p95 stays within the approved M1 overhead budget
+ok identity 7 - response loss reconciles the original durable command without a duplicate
+ok identity 8 - distinct users book concurrently with exact balance invariants
+ok identity 9 - last active administrator cannot be disabled, deleted, demoted or renamed
+ok identity 10 - revocation survives a new service and fences pending commands
+ok identity 11 - deactivation invalidates another user session immediately
+ok identity 12 - persistent rate limit survives service replacement and cannot be bypassed with another IP
+ok identity 13 - operator recovery revokes sessions and restores forced change without a new account
+ok identity 14 - restore auth-generation rotation invalidates all saved session tokens
+14 M1 PG18 identity checks passed

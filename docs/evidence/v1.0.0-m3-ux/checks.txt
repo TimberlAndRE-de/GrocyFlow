@@ -1,0 +1,41 @@
+M3 UX local synthetic verification. Functional build c9ac460.
+No remote CI/CodeQL/Trivy, physical smartphone/NAS or optical Owner acceptance.
+
+m3-ux-unit-final.log
+ Test Files  37 passed (37)
+      Tests  532 passed (532)
+
+m3-ux-identity.log
+ok identity 12 - persistent rate limit survives service replacement and cannot be bypassed with another IP
+14 M1 PG18 identity checks passed
+
+m3-ux-users.log
+M2 PostgreSQL checks passed: 19
+
+m3-ux-postgres-acceptance.log
+20 real PostgreSQL integration checks passed
+25 real PostgreSQL M2 integration cases passed
+23 real PostgreSQL M3 integration cases passed
+26 real PostgreSQL M4 integration cases passed
+23 experience PostgreSQL checks passed
+14 v0.5.1 PostgreSQL checks passed
+  90 passed (5.1m)
+7 M4 real HTTP security/cancellation cases and browser suite passed
+
+m3-ux-reference-browser-final.log
+  48 passed (1.1m)
+
+m3-ux-activity-final.log
+23 M3 PG18 history checks passed
+
+m3-ux-activity-repeat.log
+23 M3 PG18 history checks passed
+
+m3-ux-check-acceptance.log
+svelte-check found 0 errors and 0 warnings
+
+Operator TypeScript: passed (native exit 0).
+ESLint/Prettier: passed (native exit 0).
+App build at c9ac460: passed.
+Reference build and 48 reference browser cases: passed; unchanged reference path.
+Protected backend basis: no diff versus e23da76; only the documented additional history SELECT field actorId.

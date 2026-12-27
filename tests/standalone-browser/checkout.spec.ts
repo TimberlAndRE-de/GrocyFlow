@@ -1,13 +1,32 @@
+import { goSettingsPage } from './settings-navigation';
+import { resetFixtureLoginBudget } from './auth';
 import { test, expect, type Page } from '@playwright/test';
 import { writeFile } from 'node:fs/promises';
 import { screenshotPair } from './screenshots';
 async function login(page: Page) {
+  await resetFixtureLoginBudget();
   await page.goto('/login');
-  await page.getByLabel('Passwort').fill('synthetic-m4-password');
+  await page.getByLabel('Benutzername').fill('synthetic-admin');
+  await page
+    .getByLabel('Passwort', { exact: true })
+    .fill('synthetic-m4-password');
   await page.getByRole('button', { name: 'Anmelden', exact: true }).click();
   await expect(
     page.getByRole('heading', { name: 'GrocyFlow', exact: true }),
   ).toBeVisible();
+  await page.context().setExtraHTTPHeaders(
+    await page.evaluate(() => ({
+      'X-GrocyFlow-Context': document
+        .querySelector('form[action="/logout"]')!
+        .getAttribute('data-session-context')!,
+      'X-CSRF-Token': (
+        document.querySelector(
+          'form[action="/logout"] input[name="csrf"]',
+        ) as HTMLInputElement
+      ).value,
+      'X-GrocyFlow-Protocol': '2',
+    })),
+  );
 }
 async function camera(page: Page) {
   await page.addInitScript(() => {
@@ -206,11 +225,9 @@ test('v042 long OFF ketchup clarification, initial minimum and direct minimum ed
   await page
     .getByRole('button', { name: 'Einstellungen', exact: true })
     .click();
+  await goSettingsPage(page, 'Produktarten');
   await expect(page.getByRole('dialog')).toContainText(name + ' type');
-  await page
-    .getByRole('dialog')
-    .getByRole('button', { name: 'Zuordnungsregeln', exact: true })
-    .click();
+  await goSettingsPage(page, 'Zuordnungsregeln');
   await expect(
     page
       .getByRole('dialog')
@@ -258,6 +275,7 @@ test('v050 settings create and safely edit a type without stock', async ({
     .getByRole('button', { name: 'Einstellungen', exact: true })
     .click();
   const dialog = page.getByRole('dialog');
+  await goSettingsPage(page, 'Produktarten');
   await dialog
     .getByRole('button', { name: 'Neue Produktart', exact: true })
     .click();
@@ -474,6 +492,10 @@ test('v041 visual confirmation survives missing audio and throwing vibration; er
   await page.route('**/api/standalone/command', async (route) => {
     if (route.request().postDataJSON().action === 'inventory.purchase')
       await route.fulfill({
+        headers: {
+          'X-GrocyFlow-Context':
+            route.request().headers()['x-grocyflow-context'] ?? '',
+        },
         status: 409,
         contentType: 'application/json',
         body: JSON.stringify({
@@ -502,7 +524,8 @@ test('pre-restore browser reference requires explicit discard and a fresh page, 
   });
   await page.evaluate(() =>
     sessionStorage.setItem(
-      'grocyflow-pending-v4',
+      Object.keys(sessionStorage).find((k) => k.includes(':pending-v1:')) ??
+        'missing-pending',
       JSON.stringify([
         {
           protocol: 1,
@@ -530,8 +553,13 @@ test('pre-restore browser reference requires explicit discard and a fresh page, 
   expect(
     await page.evaluate(
       () =>
-        JSON.parse(sessionStorage.getItem('grocyflow-pending-v4') ?? '[]')
-          .length,
+        JSON.parse(
+          sessionStorage.getItem(
+            Object.keys(sessionStorage).find((k) =>
+              k.includes(':pending-v1:'),
+            ) ?? 'missing-pending',
+          ) ?? '[]',
+        ).length,
     ),
   ).toBe(0);
 });
@@ -585,6 +613,10 @@ test('browser restart retains reference only and safely cancels an unsubmitted l
   });
   await page.route('**/api/standalone/receipt', (route) =>
     route.fulfill({
+      headers: {
+        'X-GrocyFlow-Context':
+          route.request().headers()['x-grocyflow-context'] ?? '',
+      },
       status: 202,
       contentType: 'application/json',
       body: JSON.stringify({ status: 'unknown' }),
@@ -597,7 +629,10 @@ test('browser restart retains reference only and safely cancels an unsubmitted l
   ).toBeVisible();
   expect(writes).toBe(1);
   const stored = await page.evaluate(() =>
-    sessionStorage.getItem('grocyflow-pending-v4'),
+    sessionStorage.getItem(
+      Object.keys(sessionStorage).find((k) => k.includes(':pending-v1:')) ??
+        'missing-pending',
+    ),
   );
   expect(stored).not.toContain('0000000000024');
   expect(stored).not.toContain('payload');
@@ -704,6 +739,10 @@ test('confirmed rejection preserves clarification and requires another explicit 
       keys.push(c.commandId);
       if (keys.length === 1) {
         await route.fulfill({
+          headers: {
+            'X-GrocyFlow-Context':
+              route.request().headers()['x-grocyflow-context'] ?? '',
+          },
           status: 409,
           contentType: 'application/json',
           body: JSON.stringify({

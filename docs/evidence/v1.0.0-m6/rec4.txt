@@ -1,0 +1,10 @@
+PASS M5 fresh restore bound=false bcda3da1474eea6834f80913a1c57cd1204031efb23ea4d4b73bfab02ac57888
+PASS M5 fresh restore bound=true bcda3da1474eea6834f80913a1c57cd1204031efb23ea4d4b73bfab02ac57888
+PASS: schema-9 encrypted SMTP/outbox fresh restore; missing/wrong keys leave core ACK usable; old jobs quarantined; no accepted/unknown replay; new recipient confirmation and explicit reactivation; independent key rotation. No SMTP network.
+PASS: schema-5/6/7/8 backup/verify/fresh restore; personal and journal data preserved; old sessions/cursors/epochs fenced; exact values, images, actor references and ACK retained. Linux UID 1000, synthetic PG18.
+PASS schema 5 rollback {"products":3,"product_images":1,"product_profile":1,"product_categories":0,"barcodes":3,"stock_batches":3,"inventory_operations":5,"inventory_movements":5,"product_types":392,"type_suggestion_rules":1,"shopping_lists":1,"shopping_entries":3,"manual_shopping_demand":1,"locations":2,"quantity_units":6,"idempotency_records":5}
+PASS original schema 5 inventory snapshot at schema 6
+PASS original schema 5 inventory snapshot at schema 7
+PASS original schema 5 inventory snapshot at schema 8
+PASS original schema 5 inventory snapshot at schema 9
+PASS v0.6.0 operator backup, migration to 9, rollback to fresh 5 with old operator and identical business data

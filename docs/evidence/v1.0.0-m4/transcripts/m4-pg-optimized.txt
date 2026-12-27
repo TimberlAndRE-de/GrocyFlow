@@ -1,0 +1,39 @@
+
+> grocyflow@0.6.0 test:mail
+> node scripts/test-mail.mjs
+
+PostgreSQL 18.7 (Debian 18.7-1.pgdg13+5) on x86_64-pc-linux-gnu, compiled by gcc (Debian 14.2.0-19) 14.2.0, 64-bit
+ok mail 1 - 8 -> 9 explicit migration, contract, idempotency and no historical mail
+ok mail 2 - M2 flags do not imply confirmed mail consent
+ok mail 3 - personal consent revision and recipient must match
+ok mail 4 - SMTP save encrypts, never activates and never returns password
+ok mail 5 - committed purchase yields one exact fact; replay creates none
+ok mail 6 - rollback removes all transactional facts and business work
+ok mail 7 - asynchronous projection preserves facts while SMTP disabled
+ok mail 8 - disabled noisy In-App channel does not flood the shared cache or disable independent email consent
+ok mail 9 - retained active pre-M4 notice is labelled current state without duplicating In-App history
+ok mail 10 - receipt lookup and pre-work cancellation create no notification facts
+ok mail 11 - shopping finish emits one complete group reference without changing stock
+ok mail 12 - pending-row projection does not lose a lower ID that commits late
+ok mail 13 - STARTTLS verifies local certificate without sending, save still paused
+ok mail 14 - untrusted certificate fails closed; no message transmitted
+ok mail 15 - foreign household key is rejected even for a relay without an encrypted password
+ok mail 16 - explicit own-address test is idempotent and SMTP accepted is distinct from delivery
+ok mail 17 - daily/immediate scheduling creates no empty mail and catches new discrete facts once
+ok mail 18 - explicit temporary DATA rejection is safely retried with same Message-ID
+ok mail 19 - logical windows and activity dedupe outlive purged message bodies/metadata
+ok mail 20 - socket closes after DATA: unknown persists and is never automatically resent
+ok mail 21 - safe temporary SMTP retries are capped at five attempts
+ok mail 22 - two pumps share a global lease; booking commits while SMTP DATA waits
+ok mail 23 - one empty batch is not physical exhaustion across all batches and locations
+ok mail 24 - missing key pauses mail without delaying or losing a stock booking
+ok mail 25 - shutdown during DATA releases SMTP, persists unknown and leaves stock available
+ok mail 26 - maximum-length product names never invalidate an exhaustion booking
+ok mail 27 - digest caps preserve exact decimals, bound UTF-8/MIME and identify remaining activities
+ok mail 28 - unknown active-condition mail is not resent in a later digest or after metadata cleanup
+ok mail 29 - implicit TLS and username/App-password authentication work with a generic local provider
+ok mail 30 - expired unsent leases requeue safely, expired dispatch becomes unknown with durable uncertainty
+ok mail 31 - date lead changes permanently revoke consent; cosmetic settings and unrelated household defaults do not
+ok mail 32 - profile address change atomically invalidates consent
+ok mail 33 - restore generation quarantines old jobs, preserves accepted and unknown
+33 M4 PG18 mail checks passed

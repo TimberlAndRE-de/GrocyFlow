@@ -1,0 +1,336 @@
+PostgreSQL 18.7 (Debian 18.7-1.pgdg13+5) on x86_64-pc-linux-gnu, compiled by gcc (Debian 14.2.0-19) 14.2.0, 64-bit
+ok 1 - fresh schema not ready
+ok 2 - explicit migration and repeat are safe
+ok 3 - only system data seeded
+ok 4 - runtime refuses privileged credentials; backup cannot mutate or migrate
+ok 5 - all foreign keys have nonpartial leading indexes
+ok 6 - readiness and reads never modify application tuples
+ok 7 - runtime cannot administer, bypass roles or erase audit
+ok 8 - duplicate product/type names; barcode identity preserves zeros
+ok 9 - parameterized SQL and transaction rollback
+ok 10 - numeric/bigint/date and exact JSON round trips
+ok 11 - domain bounds reject rounding/nonfinite/overflow
+ok 12 - nullable dates, sentinel refusal, negative stock and product-unit FK
+ok 13 - rational demand canonical constraints and free-text separation
+ok 14 - schema version/checksum/new migration refusal
+ok 15 - category DAG, explicit conversion pair and referenced type unit constraints
+ok 16 - server-confirmed deferred COMMIT rejection rolls back without ambiguous status
+ok 17 - epoch rotation preserves receipts and requires an active epoch
+ok 18 - lost COMMIT response reports ambiguity and never retries
+ok 19 - durability configuration refusal
+ok 20 - bounded pool, concurrent clients and graceful close
+20 real PostgreSQL integration checks passed
+ok M2 1 - forward migration from reviewed M1 and strict schema boundary
+ok M2 2 - transient abandoned drafts do not persist and invalid dates reject
+ok M2 3 - atomic first purchase, duplicate names and durable same-key receipt
+ok M2 4 - one package per repeat purchase and no known package override
+ok M2 5 - unknown first purchase failure matrix rolls back catalog, stock, history and receipt
+ok M2 6 - consumption fault matrix leaves balances and revisions unchanged
+ok M2 7 - same command concurrently returns exactly one effect
+ok M2 8 - delayed original transaction fences reconciliation and duplicate requests
+ok M2 9 - distinct purchases of the same barcode serialize without lost stock
+ok M2 10 - concurrent creation of one barcode permits one confirmed first purchase
+ok M2 11 - FEFO allocation, NULL dates last, use-by distinction and multiple locations
+ok M2 12 - concurrent last-stock consumption never produces a negative balance
+ok M2 13 - barcode consumption, exact decimal normalization and stale package rejection
+ok M2 14 - malformed, recurring physical and incompatible mappings fail atomically
+ok M2 15 - initial_balance is explicit, guarded, once-only and not fake purchase history
+ok M2 16 - lost COMMIT acknowledgement reconciles the durable receipt before any replay
+ok M2 17 - ambiguous commit plus unavailable reconciliation stays unknown until recovered
+ok M2 18 - COMMIT transport loss before server delivery cannot create a partial booking
+ok M2 19 - lock timeout rolls back safely without disabling later inventory commands
+ok M2 20 - confirmed COMMIT with lost response survives a new application process
+ok M2 21 - process exit before COMMIT rolls back and same-key re-entry executes once
+ok M2 22 - database constraints forbid unmatched balances, signs and orphan receipts
+{"storage":"disposable Docker named volume in host VM; not TIMBERHOME HDD/Btrfs","postgres":"PostgreSQL 18.7 (Debian 18.7-1.pgdg13+5) on x86_64-pc-linux-gnu, compiled by gcc (Debian 14.2.0-19) 14.2.0, 64-bit","durability":{"fsync":"on","synchronous_commit":"on","full_page_writes":"on"},"purchase":{"samples":30,"p50_ms":20.876899999999296,"p95_ms":72.29500000000007,"maximum_ms":133.47670000000016,"sql_round_trips":[21,21,21,21,21,21,21,21,21,21,21,21,21,21,21,21,21,21,21,21,21,21,21,21,21,21,21,21,21,21],"durable_commits":30},"consume":{"samples":30,"p50_ms":16.71429999999964,"p95_ms":33.663400000000365,"maximum_ms":91.46889999999985,"sql_round_trips":[17,17,17,17,17,17,17,17,17,17,17,17,17,17,17,17,17,17,17,17,17,17,17,17,17,17,17,17,17,17],"durable_commits":30}}
+ok M2 23 - sanitized real PG18 purchase/consume benchmark with durability enabled
+ok M2 24 - bounded admission refuses excess waiters and drains accepted reads
+ok M2 25 - all persisted batches equal immutable movement sums
+25 real PostgreSQL M2 integration cases passed
+ok M3 1 - explicit v3 migration preserves v2 stock, receipts and schema boundaries
+ok M3 2 - independent nonunique types, zero minimum and exact compatible aggregation
+ok M3 3 - missing/incompatible conversions refuse assignment without changing physical stock
+ok M3 4 - manual demand remains independent of automatic shortage and minimum edits
+ok M3 5 - concurrent sibling purchases allocate shortage before additional manual demand exactly once
+ok M3 6 - quantityless packages decrement only when both prior A and M are zero
+ok M3 7 - partial and complete shortage purchases preserve additional manual demand
+ok M3 8 - typed consumption recalculates shortage without fulfilling manual or quantityless demand
+ok M3 9 - product-specific count conversion and rational demand retain exact thirds
+ok M3 10 - type reassignment preserves stock, manual demand and aggregate correctness
+ok M3 11 - observable missing mapping yields review, never a misleading aggregate or purchase
+ok M3 12 - checking and selected finish preserve stock and unresolved demand
+ok M3 13 - stale finish and stale aggregate-driven checkbox revisions fail atomically
+ok M3 14 - concurrent manual edits and rapid checkbox intent never silently overwrite newer state
+ok M3 15 - type, assignment, demand and cart mutation fault boundaries roll back all effects
+ok M3 16 - typed purchase failures roll back shopping, stock, history and receipt together
+ok M3 17 - lost COMMIT receipts replay typed stock and demand reductions only once
+ok M3 18 - cart COMMIT loss and explicit receipt reconciliation never write inventory
+ok M3 19 - read-only list and type queries leave all persistent data unchanged
+ok M3 20 - real PostgreSQL container restart reconstructs durable shopping and idempotency state
+ok M3 21 - observable missing active list refuses readiness and reads without startup repair
+{"storage":"disposable Docker named volume in host VM; not TIMBERHOME HDD/Btrfs","postgres":"PostgreSQL 18.7 (Debian 18.7-1.pgdg13+5) on x86_64-pc-linux-gnu, compiled by gcc (Debian 14.2.0-19) 14.2.0, 64-bit","durability":{"fsync":"on","synchronous_commit":"on","full_page_writes":"on"},"operations":{"list":{"samples":30,"p50_ms":8.555099999999584,"p95_ms":12.777399999999034,"maximum_ms":13.896299999998519,"sql_round_trips":[8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8],"durable_commits":0},"check":{"samples":30,"p50_ms":12.949800000000323,"p95_ms":26.580199999998513,"maximum_ms":36.5659999999998,"sql_round_trips":[11,11,11,11,11,11,11,11,11,11,11,11,11,11,11,11,11,11,11,11,11,11,11,11,11,11,11,11,11,11],"durable_commits":30},"manual":{"samples":30,"p50_ms":18.542100000000573,"p95_ms":39.21950000000015,"maximum_ms":42.77769999999964,"sql_round_trips":[16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16],"durable_commits":30},"purchase":{"samples":30,"p50_ms":32.445599999999104,"p95_ms":83.54429999999957,"maximum_ms":92.70309999999972,"sql_round_trips":[31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31],"durable_commits":30},"aggregate":{"samples":30,"p50_ms":6.6225000000004,"p95_ms":10.665100000000166,"maximum_ms":12.540199999999459,"sql_round_trips":[7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,7],"durable_commits":0}}}
+ok M3 22 - real PG18 fixed-query performance evidence for M3 service paths
+ok M3 23 - final exact batch ledger remains consistent after all shopping and typed operations
+23 real PostgreSQL M3 integration cases passed
+ok M4 1 - schema 4 accepts immutable prior receipts and preserves previous stock
+ok M4 2 - only confirmed narrow compatible rules permit automatic creation
+ok M4 3 - first purchase, type, OFF provenance, demand and receipt commit atomically
+ok M4 4 - replay after server staging state loss returns existing receipt without allocation
+ok M4 5 - ten consecutive known purchases always produce one undated package each
+ok M4 6 - concurrent household requests sharing one command produce one booking
+ok M4 7 - scan refuses alternate location and date before any write
+ok M4 8 - set due date advances revisions but never changes quantities or movement history
+ok M4 9 - stale batch date edit conflicts rather than overwriting
+ok M4 10 - barcode consumption automatically consumes earliest due batch
+ok M4 11 - undated consumption falls back to FIFO
+ok M4 12 - insufficient stock rejects without negatives or receipt
+ok M4 13 - new type is created in the first purchase transaction with zero minimum
+ok M4 14 - failure before receipt rolls back product, type, stock and enrichment
+ok M4 15 - owner name/category and package definitions survive fresh OFF refresh
+ok M4 16 - durable cancellation prevents a delayed command after process restart
+ok M4 17 - exact batch ledger remains consistent after all M4 paths
+ok M4 18 - v041 empty category and new type use exact automatic physical conversions
+ok M4 19 - v041 full selected batch consumes exactly once, preserves other batches and demand
+ok M4 20 - v041 parallel distinct batch requests never substitute another batch
+ok M4 21 - v041 stale full-batch command fails after a valid partial consumption
+ok M4 22 - v041 incompatible physical type rejects without partial product/type creation
+ok M4 23 - v042 long OFF evidence creates ketchup with atomic initial minimum; old invalid category list leaves no rows
+ok M4 24 - v042 two ketchup products aggregate 1250 ml and consume exactly to 500 ml shortage
+ok M4 25 - v042 invalid initial minimum or manual category never persists partial catalog rows
+ok M4 26 - catalog replay retains the shared active-epoch fence after rotation
+26 real PostgreSQL M4 integration cases passed
+ok M5 experience 1 - catalog homonyms preserve both owners and expose an explicit conflict
+ok M5 experience 2 - upgrade preserves quantities, history, receipts and existing shopping rows
+ok M5 experience 3 - upgrade preserves every old type id, unit, minimum, version and assignment
+ok M5 experience 4 - explicit seed produces real types and all catalog decisions
+ok M5 experience 5 - repeat migration is idempotent and does not duplicate catalog or history
+ok M5 experience 6 - schema mismatch fails readiness instead of applying an implicit migration
+ok M5 experience 7 - preference changes use version CAS and durable receipts
+ok M5 experience 8 - concurrent household preference updates have one winner
+ok M5 experience 9 - arbitrary or oversized settings and icon IDs are rejected
+ok M5 experience 10 - concurrent identical notices create one shared history entry
+ok M5 experience 11 - condition resolution and recurrence produce a new event without deleting history
+ok M5 experience 12 - read acknowledgements survive a fresh server object and preserve inventory
+ok M5 experience 13 - disabled event types do not create history entries
+ok M5 experience 14 - server-side Berlin due dates work without a browser
+ok M5 experience 15 - daily checks coalesce unchanged conditions
+ok M5 experience 16 - reaching due date creates distinct event and changing date resolves old condition
+ok M5 experience 17 - missing dates and far-future sentinel never produce due notices
+ok M5 experience 18 - in-use types reject archival and unsafe unit changes
+ok M5 experience 19 - custom category names and ordering are versioned and editable
+ok M5 experience 20 - retention bounds shared history
+ok M5 experience 21 - enabled rules protect units and archived types cannot be reattached through old APIs
+ok M5 experience 22 - catalog suggestions never invent mass-volume conversions
+ok M5 experience 23 - periodic shortage snapshot cannot overwrite a concurrent confirmed purchase
+23 experience PostgreSQL checks passed
+ok v051 1 - mixed products aggregate physical 500, available 250, expired 250 and shortage 250
+ok v051 2 - expired exact-batch consumption preserves availability, then valid repurchase clears shortage without deleting catalog
+ok v051 3 - date changes refresh shortage while retaining manual grams, packages and cart state
+ok v051 4 - canonical kg-to-g conversion remains exact across expired batches
+ok v051 5 - best_before: today valid, local midnight creates exactly one shared automatic row without stock effects
+ok v051 6 - use_by: today valid, local midnight creates exactly one shared automatic row without stock effects
+ok v051 7 - unknown date with old date text and undated stock remain available
+ok v051 8 - expired purchases never reduce additional manual demand or pack requests
+ok v051 9 - minimum notifications share availability and never duplicate on repeated day checks
+ok v051 10 - two concurrent check clients still use CAS and create no inventory movement
+ok v051 11 - planning mismatch never guesses volume-to-weight conversion
+ok v051 12 - product-specific thirds remain exact when an expired counted batch is consumed
+ok v051 13 - configured local calendar boundary near DST 2026-03-28 changes only planning
+ok v051 14 - configured local calendar boundary near DST 2026-10-24 changes only planning
+14 v0.5.1 PostgreSQL checks passed
+ok M4 HTTP 1 - all data and image endpoints require authentication
+ok M4 HTTP 2 - login keeps secure HttpOnly host-only cookie and origin validation
+ok M4 HTTP 3 - personal role, CSRF, context, receipt and cancellation isolation
+ok M4 HTTP 4 - CSRF, media type and streamed body limits remain enforced
+ok M4 HTTP 5 - known zero-stock products remain discoverable; no raw metadata or SQL in stock DTO
+ok M4 HTTP 6 - unknown complete OFF evidence auto proposal uses an exact approved rule
+ok M4 HTTP 7 - safe cancellation fences a late original HTTP mutation
+{"environment":"win32 host / disposable PG18 Docker VM; synthetic OFF fixture. Not TIMBERHOME.","operations":{"unknown_purchase":{"samples":5,"p50_ms":128.6328999999996,"p95_ms":150.09860000000026,"maximum_ms":150.09860000000026,"off_ms":[1.1144999999999072,0.5804000000000542,0.8496999999999844,0.5546999999999116,0.5354999999999563],"source":"Injected synthetic OFF; not real network latency. Rate limit remains active."},"image":{"unavailable":"Directory fsync fails closed on Windows; successful durable storage and delivery measured in Linux CI."},"lookup":{"samples":30,"p50_ms":12.492100000000391,"p95_ms":14.828099999999722,"maximum_ms":16.8774999999996},"purchase":{"samples":30,"p50_ms":44.75550000000021,"p95_ms":54.58169999999973,"maximum_ms":54.783300000000054},"consume":{"samples":30,"p50_ms":44.85580000000027,"p95_ms":110.04890000000069,"maximum_ms":138.3695000000007},"stock":{"samples":30,"p50_ms":26.63749999999891,"p95_ms":33.61160000000018,"maximum_ms":44.60850000000028},"shopping":{"samples":30,"p50_ms":27.165499999999156,"p95_ms":57.517399999998815,"maximum_ms":63.48459999999977},"checkbox":{"samples":30,"p50_ms":30.837799999999334,"p95_ms":38.79199999999946,"maximum_ms":43.98830000000089}}}
+
+Running 98 tests using 1 worker
+
+(node:132) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ok  1 [desktop] › tests\standalone-browser\activity.spec.ts:50:1 › M3 UX compact journal, keyboard, back navigation and representative screenshots (7.7s)
+  ok  2 [desktop] › tests\standalone-browser\activity.spec.ts:205:1 › M3 UX narrow viewport and long names keep the header and disclosures accessible (2.1s)
+  ok  3 [desktop] › tests\standalone-browser\activity.spec.ts:241:1 › M3 history is lazy, readable, filtered, paginated and supports both themes (4.7s)
+  ok  4 [desktop] › tests\standalone-browser\activity.spec.ts:349:1 › M3 normal users see household activity but no administrative events or private credentials (1.4s)
+  ok  5 [desktop] › tests\standalone-browser\activity.spec.ts:384:1 › M3 administrative history is a separate protected view (2.2s)
+  ok  6 [desktop] › tests\standalone-browser\activity.spec.ts:416:1 › M3 delayed journal response is discarded after an account switch (2.3s)
+  ok  7 [desktop] › tests\standalone-browser\activity.spec.ts:448:1 › M3 revoked administrator discards an outstanding private history response (3.4s)
+  ok  8 [desktop] › tests\standalone-browser\checkout.spec.ts:111:1 › v042 modal scanner opens at scroll position, traps focus, releases camera and restores opener (2.7s)
+  ok  9 [desktop] › tests\standalone-browser\checkout.spec.ts:170:1 › v042 long OFF ketchup clarification, initial minimum and direct minimum editing (3.2s)
+  ok 10 [desktop] › tests\standalone-browser\checkout.spec.ts:243:1 › v042 shopping view uses clear quantities and separates management (1.5s)
+  ok 11 [desktop] › tests\standalone-browser\checkout.spec.ts:271:1 › v050 settings create and safely edit a type without stock (3.5s)
+  ok 12 [desktop] › tests\standalone-browser\checkout.spec.ts:310:1 › v041 floating scan actions, product menu and separate OFF popup are accessible (1.5s)
+  ok 13 [desktop] › tests\standalone-browser\checkout.spec.ts:378:1 › v041 whole batch action has no dialog, guards double clicks and refreshes only its product (1.3s)
+  ok 14 [desktop] › tests\standalone-browser\checkout.spec.ts:424:1 › v041 optional category and new 500 ml type require no explicit conversion (2.3s)
+  ok 15 [desktop] › tests\standalone-browser\checkout.spec.ts:470:1 › v041 visual confirmation survives missing audio and throwing vibration; error never confirms (2.1s)
+  ok 16 [desktop] › tests\standalone-browser\checkout.spec.ts:518:1 › pre-restore browser reference requires explicit discard and a fresh page, never a replay (2.4s)
+  ok 17 [desktop] › tests\standalone-browser\checkout.spec.ts:566:1 › rapid checkbox intent is optimistic and coalesces while a write is pending (3.2s)
+  ok 18 [desktop] › tests\standalone-browser\checkout.spec.ts:606:1 › browser restart retains reference only and safely cancels an unsubmitted lost request (3.7s)
+  ok 19 [desktop] › tests\standalone-browser\checkout.spec.ts:651:1 › ten known checkout purchases, five identical rearmed scans, continuous frames once, live camera (27.3s)
+  ok 20 [desktop] › tests\standalone-browser\checkout.spec.ts:728:1 › confirmed rejection preserves clarification and requires another explicit submission (2.2s)
+  ok 21 [desktop] › tests\standalone-browser\checkout.spec.ts:780:1 › continuous consumption has no picker or date/quantity confirmation (5.2s)
+  ok 22 [desktop] › tests\standalone-browser\checkout.spec.ts:796:1 › complete unknown OFF product auto purchases without optional nutrition and resumes (8.8s)
+  ok 23 [desktop] › tests\standalone-browser\checkout.spec.ts:814:1 › incomplete unknown product focused clarification, explicit unassigned, automatic resume (3.3s)
+  ok 24 [desktop] › tests\standalone-browser\checkout.spec.ts:841:1 › lost committed response reconciles receipt once, without a repeated business POST (2.6s)
+  ok 25 [desktop] › tests\standalone-browser\checkout.spec.ts:863:1 › batch date editing, themes, sort persistence, shopping feedback and keyboard tabs (3.1s)
+  x  26 [desktop] › tests\standalone-browser\experience.spec.ts:31:1 › v050 settings expose actual release/build/schema metadata and licensed local catalog (1.0s)
+(node:9224) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ok 27 [desktop] › tests\standalone-browser\experience.spec.ts:104:1 › v050 shopping tiles and list share state and preference survives reload (2.8s)
+  ok 28 [desktop] › tests\standalone-browser\experience.spec.ts:166:1 › v050 one product menu, Escape and safe outside click preserve scanner and stock (1.1s)
+  ok 29 [desktop] › tests\standalone-browser\experience.spec.ts:185:1 › v050 shared notification history can be read without changing inventory (2.3s)
+  ok 30 [desktop] › tests\standalone-browser\experience.spec.ts:234:1 › v050 clarification presents synthetic local suggestion, manual selection and inline type without booking (3.3s)
+  ok 31 [desktop] › tests\standalone-browser\identity.spec.ts:4:1 › M1 account switch fences old tabs, payloads and private pending state (2.1s)
+  ok 32 [desktop] › tests\standalone-browser\identity.spec.ts:75:1 › M1 CSRF failure never books and same-session reload keeps authentication (1.2s)
+  ok 33 [desktop] › tests\standalone-browser\mail.spec.ts:33:1 › M4 own recipient, explicit consent, SMTP separation and light/dark screenshots (5.5s)
+  ok 34 [desktop] › tests\standalone-browser\mail.spec.ts:130:1 › M4 APIs preserve Origin, CSRF, strict DTO and normal-user isolation (2.9s)
+  ok 35 [desktop] › tests\standalone-browser\mail.spec.ts:207:3 › M4 delayed smtp response is discarded on account switch (4.2s)
+  ok 36 [desktop] › tests\standalone-browser\mail.spec.ts:207:3 › M4 delayed mail-profile response is discarded on account switch (3.6s)
+  ok 37 [desktop] › tests\standalone-browser\users.spec.ts:26:1 › M2 admin creates account, forced password change, profile and device-independent preferences (12.2s)
+  ok 38 [desktop] › tests\standalone-browser\users.spec.ts:171:1 › M2 profile APIs require Origin/CSRF, reject foreign identifiers and hide credentials (1.1s)
+  ok 39 [desktop] › tests\standalone-browser\users.spec.ts:229:1 › M2 role downgrade fences existing administrator tabs (3.9s)
+  ok 40 [desktop] › tests\standalone-browser\users.spec.ts:308:1 › M2 delayed personal profile response is discarded on account switch (3.6s)
+  ok 41 [desktop] › tests\standalone-browser\users.spec.ts:348:1 › M2 unconfirmed account changes never show success or retry automatically (1.7s)
+  ok 42 [desktop] › tests\standalone-browser\v051.spec.ts:162:1 › v051 physical zero disappears, known metadata survives and manual repurchase restores the card (2.4s)
+  ok 43 [desktop] › tests\standalone-browser\v051.spec.ts:188:1 › v051 expired physical stock stays visible, planning quantities and batch actions align in both themes (3.1s)
+  ok 44 [desktop] › tests\standalone-browser\v051.spec.ts:215:3 › v051 portrait cover camera and global cooldown protect Einlagern (6.2s)
+  ok 45 [desktop] › tests\standalone-browser\v051.spec.ts:215:3 › v051 portrait cover camera and global cooldown protect Verbrauchen (4.8s)
+  ok 46 [desktop] › tests\standalone-browser\v051.spec.ts:257:1 › v051 cancelling product clarification starts a fresh two-second camera pause (6.3s)
+  ok 47 [desktop] › tests\standalone-browser\v051.spec.ts:312:1 › v051 resumed view reloads server planning amounts without a stock mutation (1.7s)
+  ok 48 [desktop] › tests\standalone-browser\v051.spec.ts:348:1 › v051 local midnight timer refreshes a synthetic server projection without booking stock (2.9s)
+  ok 49 [desktop] › tests\standalone-browser\v051.spec.ts:390:1 › v051 backup settings explain a rejected start and preserve the last successful time (2.2s)
+(node:31932) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ok 50 [mobile] › tests\standalone-browser\activity.spec.ts:50:1 › M3 UX compact journal, keyboard, back navigation and representative screenshots (9.7s)
+  ok 51 [mobile] › tests\standalone-browser\activity.spec.ts:205:1 › M3 UX narrow viewport and long names keep the header and disclosures accessible (2.7s)
+  ok 52 [mobile] › tests\standalone-browser\activity.spec.ts:241:1 › M3 history is lazy, readable, filtered, paginated and supports both themes (7.6s)
+  ok 53 [mobile] › tests\standalone-browser\activity.spec.ts:349:1 › M3 normal users see household activity but no administrative events or private credentials (2.0s)
+  ok 54 [mobile] › tests\standalone-browser\activity.spec.ts:384:1 › M3 administrative history is a separate protected view (2.2s)
+  ok 55 [mobile] › tests\standalone-browser\activity.spec.ts:416:1 › M3 delayed journal response is discarded after an account switch (3.2s)
+  ok 56 [mobile] › tests\standalone-browser\activity.spec.ts:448:1 › M3 revoked administrator discards an outstanding private history response (3.8s)
+  ok 57 [mobile] › tests\standalone-browser\checkout.spec.ts:111:1 › v042 modal scanner opens at scroll position, traps focus, releases camera and restores opener (3.9s)
+  ok 58 [mobile] › tests\standalone-browser\checkout.spec.ts:170:1 › v042 long OFF ketchup clarification, initial minimum and direct minimum editing (4.6s)
+  ok 59 [mobile] › tests\standalone-browser\checkout.spec.ts:243:1 › v042 shopping view uses clear quantities and separates management (3.5s)
+  ok 60 [mobile] › tests\standalone-browser\checkout.spec.ts:271:1 › v050 settings create and safely edit a type without stock (4.7s)
+  ok 61 [mobile] › tests\standalone-browser\checkout.spec.ts:310:1 › v041 floating scan actions, product menu and separate OFF popup are accessible (2.9s)
+  ok 62 [mobile] › tests\standalone-browser\checkout.spec.ts:378:1 › v041 whole batch action has no dialog, guards double clicks and refreshes only its product (1.7s)
+  ok 63 [mobile] › tests\standalone-browser\checkout.spec.ts:424:1 › v041 optional category and new 500 ml type require no explicit conversion (3.2s)
+  ok 64 [mobile] › tests\standalone-browser\checkout.spec.ts:470:1 › v041 visual confirmation survives missing audio and throwing vibration; error never confirms (3.2s)
+  ok 65 [mobile] › tests\standalone-browser\checkout.spec.ts:518:1 › pre-restore browser reference requires explicit discard and a fresh page, never a replay (3.0s)
+  ok 66 [mobile] › tests\standalone-browser\checkout.spec.ts:566:1 › rapid checkbox intent is optimistic and coalesces while a write is pending (3.6s)
+  ok 67 [mobile] › tests\standalone-browser\checkout.spec.ts:606:1 › browser restart retains reference only and safely cancels an unsubmitted lost request (3.9s)
+  ok 68 [mobile] › tests\standalone-browser\checkout.spec.ts:651:1 › ten known checkout purchases, five identical rearmed scans, continuous frames once, live camera (25.1s)
+  ok 69 [mobile] › tests\standalone-browser\checkout.spec.ts:728:1 › confirmed rejection preserves clarification and requires another explicit submission (3.6s)
+  ok 70 [mobile] › tests\standalone-browser\checkout.spec.ts:780:1 › continuous consumption has no picker or date/quantity confirmation (3.0s)
+  ok 71 [mobile] › tests\standalone-browser\checkout.spec.ts:796:1 › complete unknown OFF product auto purchases without optional nutrition and resumes (2.1s)
+  ok 72 [mobile] › tests\standalone-browser\checkout.spec.ts:814:1 › incomplete unknown product focused clarification, explicit unassigned, automatic resume (2.6s)
+  ok 73 [mobile] › tests\standalone-browser\checkout.spec.ts:841:1 › lost committed response reconciles receipt once, without a repeated business POST (2.1s)
+  ok 74 [mobile] › tests\standalone-browser\checkout.spec.ts:863:1 › batch date editing, themes, sort persistence, shopping feedback and keyboard tabs (4.0s)
+  x  75 [mobile] › tests\standalone-browser\experience.spec.ts:31:1 › v050 settings expose actual release/build/schema metadata and licensed local catalog (1.3s)
+(node:43528) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ok 76 [mobile] › tests\standalone-browser\experience.spec.ts:104:1 › v050 shopping tiles and list share state and preference survives reload (4.7s)
+  ok 77 [mobile] › tests\standalone-browser\experience.spec.ts:166:1 › v050 one product menu, Escape and safe outside click preserve scanner and stock (1.7s)
+  ok 78 [mobile] › tests\standalone-browser\experience.spec.ts:185:1 › v050 shared notification history can be read without changing inventory (3.6s)
+  ok 79 [mobile] › tests\standalone-browser\experience.spec.ts:234:1 › v050 clarification presents synthetic local suggestion, manual selection and inline type without booking (4.9s)
+  ok 80 [mobile] › tests\standalone-browser\identity.spec.ts:4:1 › M1 account switch fences old tabs, payloads and private pending state (3.2s)
+  ok 81 [mobile] › tests\standalone-browser\identity.spec.ts:75:1 › M1 CSRF failure never books and same-session reload keeps authentication (1.7s)
+  ok 82 [mobile] › tests\standalone-browser\mail.spec.ts:33:1 › M4 own recipient, explicit consent, SMTP separation and light/dark screenshots (6.1s)
+  ok 83 [mobile] › tests\standalone-browser\mail.spec.ts:130:1 › M4 APIs preserve Origin, CSRF, strict DTO and normal-user isolation (2.5s)
+  ok 84 [mobile] › tests\standalone-browser\mail.spec.ts:207:3 › M4 delayed smtp response is discarded on account switch (3.7s)
+  ok 85 [mobile] › tests\standalone-browser\mail.spec.ts:207:3 › M4 delayed mail-profile response is discarded on account switch (4.9s)
+  ok 86 [mobile] › tests\standalone-browser\users.spec.ts:26:1 › M2 admin creates account, forced password change, profile and device-independent preferences (10.3s)
+  ok 87 [mobile] › tests\standalone-browser\users.spec.ts:171:1 › M2 profile APIs require Origin/CSRF, reject foreign identifiers and hide credentials (1.0s)
+  ok 88 [mobile] › tests\standalone-browser\users.spec.ts:229:1 › M2 role downgrade fences existing administrator tabs (4.8s)
+  ok 89 [mobile] › tests\standalone-browser\users.spec.ts:308:1 › M2 delayed personal profile response is discarded on account switch (3.1s)
+  ok 90 [mobile] › tests\standalone-browser\users.spec.ts:348:1 › M2 unconfirmed account changes never show success or retry automatically (1.9s)
+  ok 91 [mobile] › tests\standalone-browser\v051.spec.ts:162:1 › v051 physical zero disappears, known metadata survives and manual repurchase restores the card (4.3s)
+  ok 92 [mobile] › tests\standalone-browser\v051.spec.ts:188:1 › v051 expired physical stock stays visible, planning quantities and batch actions align in both themes (2.3s)
+  ok 93 [mobile] › tests\standalone-browser\v051.spec.ts:215:3 › v051 portrait cover camera and global cooldown protect Einlagern (4.6s)
+  ok 94 [mobile] › tests\standalone-browser\v051.spec.ts:215:3 › v051 portrait cover camera and global cooldown protect Verbrauchen (4.9s)
+  ok 95 [mobile] › tests\standalone-browser\v051.spec.ts:257:1 › v051 cancelling product clarification starts a fresh two-second camera pause (6.4s)
+  ok 96 [mobile] › tests\standalone-browser\v051.spec.ts:312:1 › v051 resumed view reloads server planning amounts without a stock mutation (2.4s)
+  ok 97 [mobile] › tests\standalone-browser\v051.spec.ts:348:1 › v051 local midnight timer refreshes a synthetic server projection without booking stock (3.3s)
+  ok 98 [mobile] › tests\standalone-browser\v051.spec.ts:390:1 › v051 backup settings explain a rejected start and preserve the last successful time (3.0s)
+
+
+  1) [desktop] › tests\standalone-browser\experience.spec.ts:31:1 › v050 settings expose actual release/build/schema metadata and licensed local catalog
+
+    Error: expect(received).toBe(expected) // Object.is equality
+
+    Expected: "11afe3e84659d09987142f6895df8d768b68ffe1"
+    Received: "4f1f65f4b65b0feb0f98d614af7f4852d42f18ba"
+
+      38 |   expect(metadata.schemaVersion).toBe(9);
+      39 |   expect(metadata.commit).toMatch(/^[a-f0-9]{40}$/);
+    > 40 |   expect(metadata.commit).toBe(
+         |                           ^
+      41 |     process.env.GF_BUILD_COMMIT ||
+      42 |       process.env.GITHUB_SHA ||
+      43 |       execFileSync('git', ['-c', 'safe.directory=*', 'rev-parse', 'HEAD'], {
+        at R:\git\Timberserver\GrocyFlow-standalone\tests\standalone-browser\experience.spec.ts:40:27
+
+    Error Context: test-results\m4-browser\experience-v050-settings-e-d14e1--and-licensed-local-catalog-desktop\error-context.md
+
+    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results\m4-browser\experience-v050-settings-e-d14e1--and-licensed-local-catalog-desktop\trace.zip
+    Usage:
+
+        npx playwright show-trace test-results\m4-browser\experience-v050-settings-e-d14e1--and-licensed-local-catalog-desktop\trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2) [mobile] › tests\standalone-browser\experience.spec.ts:31:1 › v050 settings expose actual release/build/schema metadata and licensed local catalog
+
+    Error: expect(received).toBe(expected) // Object.is equality
+
+    Expected: "11afe3e84659d09987142f6895df8d768b68ffe1"
+    Received: "4f1f65f4b65b0feb0f98d614af7f4852d42f18ba"
+
+      38 |   expect(metadata.schemaVersion).toBe(9);
+      39 |   expect(metadata.commit).toMatch(/^[a-f0-9]{40}$/);
+    > 40 |   expect(metadata.commit).toBe(
+         |                           ^
+      41 |     process.env.GF_BUILD_COMMIT ||
+      42 |       process.env.GITHUB_SHA ||
+      43 |       execFileSync('git', ['-c', 'safe.directory=*', 'rev-parse', 'HEAD'], {
+        at R:\git\Timberserver\GrocyFlow-standalone\tests\standalone-browser\experience.spec.ts:40:27
+
+    Error Context: test-results\m4-browser\experience-v050-settings-e-d14e1--and-licensed-local-catalog-mobile\error-context.md
+
+    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results\m4-browser\experience-v050-settings-e-d14e1--and-licensed-local-catalog-mobile\trace.zip
+    Usage:
+
+        npx playwright show-trace test-results\m4-browser\experience-v050-settings-e-d14e1--and-licensed-local-catalog-mobile\trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2 failed
+    [desktop] › tests\standalone-browser\experience.spec.ts:31:1 › v050 settings expose actual release/build/schema metadata and licensed local catalog
+    [mobile] › tests\standalone-browser\experience.spec.ts:31:1 › v050 settings expose actual release/build/schema metadata and licensed local catalog
+  96 passed (6.6m)
+ment":"server","correlation_id":"ebae102f-5a96-4f3f-9066-6bc6897237ba","operation":"stock.refresh","step":"database.shopping.read","duration_ms":40.28269999998156,"outcome":"success","sql_round_trips":8,"durable_commits":0}
+
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+AssertionError [ERR_ASSERTION]: Standalone browser regression
+
+1 !== 0
+
+    at file:///R:/git/Timberserver/GrocyFlow-standalone/tests/standalone/http.mts:633:10
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5) {
+  generatedMessage: false,
+  code: 'ERR_ASSERTION',
+  actual: 1,
+  expected: 0,
+  operator: 'strictEqual',
+  diff: 'simple'
+}
+
+Node.js v24.14.0

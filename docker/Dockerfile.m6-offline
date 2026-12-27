@@ -1,0 +1,17 @@
+FROM grocyflow:m4-operator-local AS operator
+COPY package.json ./
+COPY ops ./ops
+COPY db ./db
+COPY scripts/db-migrate.mts ./scripts/db-migrate.mts
+COPY src/lib ./src/lib
+FROM operator AS recovery
+ADD m6-v060.tar /app/legacy/
+ENV GF_TEST_V060=1
+COPY tests/standalone/identity-recovery.mts ./tests/standalone/identity-recovery.mts
+ENTRYPOINT ["node","tests/standalone/identity-recovery.mts"]
+FROM grocyflow:m4-local AS runtime
+COPY --chown=node:node build ./build
+COPY --chown=node:node package.json ./
+COPY --chown=node:node ops/start.mjs ops/health.mjs ops/shared.mts ops/backup.mts ops/backup-status.mts ops/backup-worker.mts ops/scheduler.mts ./ops/
+COPY --chown=node:node src/lib/server/database/schema.ts ./src/lib/server/database/schema.ts
+COPY --chown=node:node src/lib/backup-schedule.ts ./src/lib/backup-window.ts ./src/lib/household-day.ts ./src/lib/

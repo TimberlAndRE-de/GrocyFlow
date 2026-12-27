@@ -1,0 +1,33 @@
+[
+  {
+    "image": "ghcr.io/timberlandre-de/grocyflow:0.5.1-postgres",
+    "kind": "old-db-restart",
+    "startToHealthyMs": 11684.133899999986,
+    "stats": {
+      "BlockIO": "0B / 17.4MB",
+      "CPUPerc": "0.02%",
+      "Container": "2a96e3a29a0b91b05b3ed79ad22b745b508e9e1db5774bc46e2215110000ec77",
+      "ID": "2a96e3a29a0b",
+      "MemPerc": "4.63%",
+      "MemUsage": "35.55MiB / 768MiB",
+      "Name": "grocyflow-m5-test-0a17e4e67b-source-db-m5-1",
+      "NetIO": "125kB / 2.85MB",
+      "PIDs": "9"
+    }
+  },
+  {
+    "image": "postgres:18-trixie",
+    "startToHealthyMs": 11886.019699999975,
+    "stats": {
+      "BlockIO": "184kB / 606kB",
+      "CPUPerc": "0.17%",
+      "Container": "e7e44d4c85febd453ca2ee389768f8fa9e63a2752a5b3f874aaf9125ab34bf58",
+      "ID": "e7e44d4c85fe",
+      "MemPerc": "4.67%",
+      "MemUsage": "35.83MiB / 768MiB",
+      "Name": "grocyflow-m5-test-0a17e4e67b-source-db-m5-1",
+      "NetIO": "129kB / 2.85MB",
+      "PIDs": "9"
+    }
+  }
+]

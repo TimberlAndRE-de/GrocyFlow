@@ -1,5 +1,7 @@
 # GrocyFlow Standalone
 
+Vorschau v1.0.0 unter lokaler Pr?fung ? [Installation und Recovery](docs/deployment-v1.0.0.md) ? [Gate-Matrix](docs/v1.0.0-m6-review.md). Die Produktionsfreigabe bleibt bei v0.6.0.
+
 Infrastrukturrelease 0.6.0:
 [Implementierungsbericht](docs/v0.6.0-review.md),
 [Container-ADR](docs/adr-container-maintenance.md) und

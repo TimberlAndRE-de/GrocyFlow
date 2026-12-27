@@ -1,0 +1,58 @@
+PostgreSQL 18.7 (Debian 18.7-1.pgdg13+5) on x86_64-pc-linux-gnu, compiled by gcc (Debian 14.2.0-19) 14.2.0, 64-bit
+ok mail 1 - 8 -> 9 explicit migration, contract, idempotency and no historical mail
+ok mail 2 - M2 flags do not imply confirmed mail consent
+ok mail 3 - personal consent revision and recipient must match
+ok mail 4 - SMTP save encrypts, never activates and never returns password
+ok mail 5 - committed purchase yields one exact fact; replay creates none
+ok mail 6 - rollback removes all transactional facts and business work
+ok mail 7 - asynchronous projection preserves facts while SMTP disabled
+ok mail 8 - STARTTLS verifies local certificate without sending, save still paused
+ok mail 9 - untrusted certificate fails closed; no message transmitted
+ok mail 10 - explicit own-address test is idempotent and SMTP accepted is distinct from delivery
+ok mail 11 - daily/immediate scheduling creates no empty mail and catches new discrete facts once
+ok mail 12 - explicit temporary DATA rejection is safely retried with same Message-ID
+ok mail 13 - profile address change atomically invalidates consent
+node : node:internal/modules/run_main:107
+In Zeile:2 Zeichen:51
++ ... :18-trixie'; node scripts/test-mail.mjs *> .cache/m4-pg-2.log; exit $ ...
++                  ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (node:internal/modules/run_main:107:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+
+    triggerUncaughtException(
+    ^
+
+AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
++ actual - expected
+
+  [
+    'accepted',
++   'accepted',
++   'accepted',
++   'accepted',
+    'quarantined',
+    'quarantined',
+    'unknown'
+  ]
+
+    at file:///R:/git/Timberserver/GrocyFlow-standalone/tests/standalone/mail.mts:125:105
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at async check (file:///R:/git/Timberserver/GrocyFlow-standalone/tests/standalone/mail.mts:23:58)
+    at async file:///R:/git/Timberserver/GrocyFlow-standalone/tests/standalone/mail.mts:122:1 {
+  generatedMessage: true,
+  code: 'ERR_ASSERTION',
+  actual: [
+    'accepted',
+    'accepted',
+    'accepted',
+    'accepted',
+    'quarantined',
+    'quarantined',
+    'unknown'
+  ],
+  expected: [ 'accepted', 'quarantined', 'quarantined', 'unknown' ],
+  operator: 'deepStrictEqual',
+  diff: 'simple'
+}
+
+Node.js v24.14.0

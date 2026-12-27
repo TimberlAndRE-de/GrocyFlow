@@ -1,0 +1,2 @@
+PostgreSQL 18.7 (Debian 18.7-1.pgdg13+5) on x86_64-pc-linux-gnu, compiled by gcc (Debian 14.2.0-19) 14.2.0, 64-bit
+v060_actual_tag: {"purchase":{"samples":100,"warmups":20,"p50":23.65350000000035,"p95":60.425600000002305,"max":107.63550000000032},"consume":{"samples":100,"warmups":20,"p50":20.91859999999724,"p95":47.093199999995704,"max":79.46489999999903}}

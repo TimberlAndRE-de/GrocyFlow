@@ -1,0 +1,87 @@
+[
+  {
+    "role": "app",
+    "image": "grocyflow:m627-runtime",
+    "imageId": "sha256:b57e603eee2fca968e50c4c1dba49d0fb9ee9dde5bd068e36d4943e9b5e3dba5",
+    "repositoryDigests": [
+      "grocyflow@sha256:b57e603eee2fca968e50c4c1dba49d0fb9ee9dde5bd068e36d4943e9b5e3dba5"
+    ],
+    "resolvedReference": null,
+    "platform": "linux/amd64",
+    "user": "1000:1000",
+    "postgres": null,
+    "node": "v24.24.0",
+    "clients": {
+      "pg_dump": "pg_dump (PostgreSQL) 18.7 (Debian 18.7-1.pgdg13+5)",
+      "pg_restore": "pg_restore (PostgreSQL) 18.7 (Debian 18.7-1.pgdg13+5)",
+      "psql": "psql (PostgreSQL) 18.7 (Debian 18.7-1.pgdg13+5)"
+    },
+    "os": "PRETTY_NAME=\"Debian GNU/Linux 13 (trixie)\"\nNAME=\"Debian GNU/Linux\"\nVERSION_ID=\"13\"\nVERSION=\"13 (trixie)\"\nVERSION_CODENAME=trixie\nDEBIAN_VERSION_FULL=13.8\nID=debian\nHOME_URL=\"https://www.debian.org/\"\nSUPPORT_URL=\"https://www.debian.org/support\"\nBUG_REPORT_URL=\"https://bugs.debian.org/\"",
+    "packages": "apt\t3.0.4\tinstalled\nbase-files\t13.8+deb13u8\tinstalled\nbase-passwd\t3.6.7\tinstalled\nbash\t5.2.37-2+b10\tinstalled\nbsdutils\t1:2.41.5-0+deb13u1\tinstalled\nca-certificates\t20250419+deb13u1\tinstalled\ncoreutils\t9.7-3\tinstalled\ndash\t0.5.12-12\tinstalled\ndebconf\t1.5.91\tinstalled\ndebian-archive-keyring\t2025.1\tinstalled\ndebianutils\t5.23.2\tinstalled\ndiffutils\t1:3.10-4\tinstalled\ndpkg\t1.22.22\tinstalled\nfindutils\t4.10.0-3\tinstalled\ngcc-14-base\t14.2.0-19\tinstalled\ngrep\t3.11-4\tinstalled\ngzip\t1.13-1+deb13u1\tinstalled\nhostname\t3.25\tinstalled\ninit-system-helpers\t1.69~deb13u1\tinstalled\nlibacl1\t2.3.2-2+b1\tinstalled\nlibapt-pkg7.0\t3.0.4\tinstalled\nlibatomic1\t14.2.0-19\tinstalled\nlibattr1\t1:2.5.2-3\tinstalled\nlibaudit-common\t1:4.0.2-2+deb13u1\tinstalled\nlibaudit1\t1:4.0.2-2+deb13u1\tinstalled\nlibblkid1\t2.41.5-0+deb13u1\tinstalled\nlibbsd0\t0.12.2-2\tinstalled\nlibbz2-1.0\t1.0.8-6\tinstalled\nlibc-bin\t2.41-12+deb13u6\tinstalled\nlibc6\t2.41-12+deb13u6\tinstalled\nlibcap-ng0\t0.8.5-4+b1\tinstalled\nlibcap2\t1:2.75-10+deb13u1+b3\tinstalled\nlibcom-err2\t1.47.2-3+b12\tinstalled\nlibcrypt1\t1:4.4.38-1\tinstalled\nlibdb5.3t64\t5.3.28+dfsg2-9\tinstalled\nlibdebconfclient0\t0.280\tinstalled\nlibgcc-s1\t14.2.0-19\tinstalled\nlibgdbm-compat4t64\t1.24-2\tinstalled\nlibgdbm6t64\t1.24-2\tinstalled\nlibgmp10\t2:6.3.0+dfsg-3\tinstalled\nlibgssapi-krb5-2\t1.21.3-5+deb13u2\tinstalled\nlibhogweed6t64\t3.10.1-1\tinstalled\nlibk5crypto3\t1.21.3-5+deb13u2\tinstalled\nlibkeyutils1\t1.6.3-6\tinstalled\nlibkrb5-3\t1.21.3-5+deb13u2\tinstalled\nlibkrb5support0\t1.21.3-5+deb13u2\tinstalled\nliblastlog2-2\t2.41.5-0+deb13u1\tinstalled\nlibldap2\t2.6.10+dfsg-1\tinstalled\nliblz4-1\t1.10.0-4\tinstalled\nliblzma5\t5.8.1-1+deb13u2\tinstalled\nlibmd0\t1.1.0-2+b1\tinstalled\nlibmount1\t2.41.5-0+deb13u1\tinstalled\nlibnettle8t64\t3.10.1-1\tinstalled\nlibpam-modules\t1.7.0-5\tinstalled\nlibpam-modules-bin\t1.7.0-5\tinstalled\nlibpam-runtime\t1.7.0-5\tinstalled\nlibpam0g\t1.7.0-5\tinstalled\nlibpcre2-8-0\t10.46-1~deb13u3\tinstalled\nlibperl5.40\t5.40.1-6+deb13u1\tinstalled\nlibpq5\t18.7-1.pgdg13+2\tinstalled\nlibreadline8t64\t8.2-6\tinstalled\nlibsasl2-2\t2.1.28+dfsg1-9\tinstalled\nlibsasl2-modules-db\t2.1.28+dfsg1-9\tinstalled\nlibseccomp2\t2.6.0-2\tinstalled\nlibselinux1\t3.8.1-1\tinstalled\nlibsemanage-common\t3.8.1-1\tinstalled\nlibsemanage2\t3.8.1-1\tinstalled\nlibsepol2\t3.8.1-1\tinstalled\nlibsmartcols1\t2.41.5-0+deb13u1\tinstalled\nlibsqlite3-0\t3.46.1-7+deb13u2\tinstalled\nlibssl3t64\t3.5.10-1~deb13u1\tinstalled\nlibstdc++6\t14.2.0-19\tinstalled\nlibsystemd0\t257.13-1~deb13u1\tinstalled\nlibtinfo6\t6.5+20250216-2\tinstalled\nlibudev1\t257.13-1~deb13u1\tinstalled\nlibuuid1\t2.41.5-0+deb13u1\tinstalled\nlibxxhash0\t0.8.3-2\tinstalled\nlibzstd1\t1.5.7+dfsg-1+deb13u1\tinstalled\nlogin\t1:4.16.0-2+really2.41.5-0+deb13u1\tinstalled\nlogin.defs\t1:4.17.5-0+deb13u1\tinstalled\nmawk\t1.3.4.20250131-1\tinstalled\nmount\t2.41.5-0+deb13u1\tinstalled\nncurses-base\t6.5+20250216-2\tinstalled\nncurses-bin\t6.5+20250216-2\tinstalled\nnetbase\t6.5\tinstalled\nopenssl\t3.5.10-1~deb13u1\tinstalled\nopenssl-provider-legacy\t3.5.10-1~deb13u1\tinstalled\npasswd\t1:4.17.5-0+deb13u1\tinstalled\nperl\t5.40.1-6+deb13u1\tinstalled\nperl-base\t5.40.1-6+deb13u1\tinstalled\nperl-modules-5.40\t5.40.1-6+deb13u1\tinstalled\npostgresql-client-18\t18.7-1.pgdg13+5\tinstalled\npostgresql-client-common\t297.pgdg13+1\tinstalled\nreadline-common\t8.2-6\tinstalled\nsed\t4.9-2+deb13u1\tinstalled\nsensible-utils\t0.0.25\tinstalled\nsqv\t1.3.0-3+b2\tinstalled\nsysvinit-utils\t3.14-4\tinstalled\ntar\t1.35+dfsg-3.1\tinstalled\ntzdata\t2026f-0+deb13u1\tinstalled\nutil-linux\t2.41.5-0+deb13u1\tinstalled\nzlib1g\t1:1.3.dfsg+really1.3.1-1+deb13u1\tinstalled",
+    "engineReportedBytes": 166863972,
+    "compressedBytes": null,
+    "buildManifestDigest": null,
+    "registryManifest": {},
+    "upstreamSource": null,
+    "labels": {
+      "org.opencontainers.image.revision": "33468e58431bfc4e49465c98c05499634b782bde",
+      "org.opencontainers.image.source": "https://github.com/TimberlAndRE-de/GrocyFlow",
+      "org.opencontainers.image.version": "1.0.0"
+    }
+  },
+  {
+    "role": "operator",
+    "image": "grocyflow:m627-operator",
+    "imageId": "sha256:231817ff66ee98bb74a2c0e6e55655cb007a691bd3fe0dac05fa08b5dd1803c3",
+    "repositoryDigests": [
+      "grocyflow@sha256:231817ff66ee98bb74a2c0e6e55655cb007a691bd3fe0dac05fa08b5dd1803c3"
+    ],
+    "resolvedReference": null,
+    "platform": "linux/amd64",
+    "user": "1000:1000",
+    "postgres": null,
+    "node": "v24.24.0",
+    "clients": {
+      "pg_dump": "pg_dump (PostgreSQL) 18.7 (Debian 18.7-1.pgdg13+5)",
+      "pg_restore": "pg_restore (PostgreSQL) 18.7 (Debian 18.7-1.pgdg13+5)",
+      "psql": "psql (PostgreSQL) 18.7 (Debian 18.7-1.pgdg13+5)"
+    },
+    "os": "PRETTY_NAME=\"Debian GNU/Linux 13 (trixie)\"\nNAME=\"Debian GNU/Linux\"\nVERSION_ID=\"13\"\nVERSION=\"13 (trixie)\"\nVERSION_CODENAME=trixie\nDEBIAN_VERSION_FULL=13.8\nID=debian\nHOME_URL=\"https://www.debian.org/\"\nSUPPORT_URL=\"https://www.debian.org/support\"\nBUG_REPORT_URL=\"https://bugs.debian.org/\"",
+    "packages": "apt\t3.0.4\tinstalled\nbase-files\t13.8+deb13u8\tinstalled\nbase-passwd\t3.6.7\tinstalled\nbash\t5.2.37-2+b10\tinstalled\nbsdutils\t1:2.41.5-0+deb13u1\tinstalled\nca-certificates\t20250419+deb13u1\tinstalled\ncoreutils\t9.7-3\tinstalled\ndash\t0.5.12-12\tinstalled\ndebconf\t1.5.91\tinstalled\ndebian-archive-keyring\t2025.1\tinstalled\ndebianutils\t5.23.2\tinstalled\ndiffutils\t1:3.10-4\tinstalled\ndpkg\t1.22.22\tinstalled\nfindutils\t4.10.0-3\tinstalled\ngcc-14-base\t14.2.0-19\tinstalled\ngrep\t3.11-4\tinstalled\ngzip\t1.13-1+deb13u1\tinstalled\nhostname\t3.25\tinstalled\ninit-system-helpers\t1.69~deb13u1\tinstalled\nlibacl1\t2.3.2-2+b1\tinstalled\nlibapt-pkg7.0\t3.0.4\tinstalled\nlibatomic1\t14.2.0-19\tinstalled\nlibattr1\t1:2.5.2-3\tinstalled\nlibaudit-common\t1:4.0.2-2+deb13u1\tinstalled\nlibaudit1\t1:4.0.2-2+deb13u1\tinstalled\nlibblkid1\t2.41.5-0+deb13u1\tinstalled\nlibbsd0\t0.12.2-2\tinstalled\nlibbz2-1.0\t1.0.8-6\tinstalled\nlibc-bin\t2.41-12+deb13u6\tinstalled\nlibc6\t2.41-12+deb13u6\tinstalled\nlibcap-ng0\t0.8.5-4+b1\tinstalled\nlibcap2\t1:2.75-10+deb13u1+b3\tinstalled\nlibcom-err2\t1.47.2-3+b12\tinstalled\nlibcrypt1\t1:4.4.38-1\tinstalled\nlibdb5.3t64\t5.3.28+dfsg2-9\tinstalled\nlibdebconfclient0\t0.280\tinstalled\nlibgcc-s1\t14.2.0-19\tinstalled\nlibgdbm-compat4t64\t1.24-2\tinstalled\nlibgdbm6t64\t1.24-2\tinstalled\nlibgmp10\t2:6.3.0+dfsg-3\tinstalled\nlibgssapi-krb5-2\t1.21.3-5+deb13u2\tinstalled\nlibhogweed6t64\t3.10.1-1\tinstalled\nlibk5crypto3\t1.21.3-5+deb13u2\tinstalled\nlibkeyutils1\t1.6.3-6\tinstalled\nlibkrb5-3\t1.21.3-5+deb13u2\tinstalled\nlibkrb5support0\t1.21.3-5+deb13u2\tinstalled\nliblastlog2-2\t2.41.5-0+deb13u1\tinstalled\nlibldap2\t2.6.10+dfsg-1\tinstalled\nliblz4-1\t1.10.0-4\tinstalled\nliblzma5\t5.8.1-1+deb13u2\tinstalled\nlibmd0\t1.1.0-2+b1\tinstalled\nlibmount1\t2.41.5-0+deb13u1\tinstalled\nlibnettle8t64\t3.10.1-1\tinstalled\nlibpam-modules\t1.7.0-5\tinstalled\nlibpam-modules-bin\t1.7.0-5\tinstalled\nlibpam-runtime\t1.7.0-5\tinstalled\nlibpam0g\t1.7.0-5\tinstalled\nlibpcre2-8-0\t10.46-1~deb13u3\tinstalled\nlibperl5.40\t5.40.1-6+deb13u1\tinstalled\nlibpq5\t18.7-1.pgdg13+2\tinstalled\nlibreadline8t64\t8.2-6\tinstalled\nlibsasl2-2\t2.1.28+dfsg1-9\tinstalled\nlibsasl2-modules-db\t2.1.28+dfsg1-9\tinstalled\nlibseccomp2\t2.6.0-2\tinstalled\nlibselinux1\t3.8.1-1\tinstalled\nlibsemanage-common\t3.8.1-1\tinstalled\nlibsemanage2\t3.8.1-1\tinstalled\nlibsepol2\t3.8.1-1\tinstalled\nlibsmartcols1\t2.41.5-0+deb13u1\tinstalled\nlibsqlite3-0\t3.46.1-7+deb13u2\tinstalled\nlibssl3t64\t3.5.10-1~deb13u1\tinstalled\nlibstdc++6\t14.2.0-19\tinstalled\nlibsystemd0\t257.13-1~deb13u1\tinstalled\nlibtinfo6\t6.5+20250216-2\tinstalled\nlibudev1\t257.13-1~deb13u1\tinstalled\nlibuuid1\t2.41.5-0+deb13u1\tinstalled\nlibxxhash0\t0.8.3-2\tinstalled\nlibzstd1\t1.5.7+dfsg-1+deb13u1\tinstalled\nlogin\t1:4.16.0-2+really2.41.5-0+deb13u1\tinstalled\nlogin.defs\t1:4.17.5-0+deb13u1\tinstalled\nmawk\t1.3.4.20250131-1\tinstalled\nmount\t2.41.5-0+deb13u1\tinstalled\nncurses-base\t6.5+20250216-2\tinstalled\nncurses-bin\t6.5+20250216-2\tinstalled\nnetbase\t6.5\tinstalled\nopenssl\t3.5.10-1~deb13u1\tinstalled\nopenssl-provider-legacy\t3.5.10-1~deb13u1\tinstalled\npasswd\t1:4.17.5-0+deb13u1\tinstalled\nperl\t5.40.1-6+deb13u1\tinstalled\nperl-base\t5.40.1-6+deb13u1\tinstalled\nperl-modules-5.40\t5.40.1-6+deb13u1\tinstalled\npostgresql-client-18\t18.7-1.pgdg13+5\tinstalled\npostgresql-client-common\t297.pgdg13+1\tinstalled\nreadline-common\t8.2-6\tinstalled\nsed\t4.9-2+deb13u1\tinstalled\nsensible-utils\t0.0.25\tinstalled\nsqv\t1.3.0-3+b2\tinstalled\nsysvinit-utils\t3.14-4\tinstalled\ntar\t1.35+dfsg-3.1\tinstalled\ntzdata\t2026f-0+deb13u1\tinstalled\nutil-linux\t2.41.5-0+deb13u1\tinstalled\nzlib1g\t1:1.3.dfsg+really1.3.1-1+deb13u1\tinstalled",
+    "engineReportedBytes": 184270066,
+    "compressedBytes": null,
+    "buildManifestDigest": null,
+    "registryManifest": {},
+    "upstreamSource": null,
+    "labels": {
+      "org.opencontainers.image.revision": "33468e58431bfc4e49465c98c05499634b782bde",
+      "org.opencontainers.image.source": "https://github.com/TimberlAndRE-de/GrocyFlow",
+      "org.opencontainers.image.version": "1.0.0"
+    }
+  },
+  {
+    "role": "database",
+    "image": "postgres:18-trixie",
+    "imageId": "sha256:6ffe8a1f493d046f17c6ba72238347d9b9c63bf90d1dd385ecee394942eaf8bc",
+    "repositoryDigests": [
+      "postgres@sha256:6ffe8a1f493d046f17c6ba72238347d9b9c63bf90d1dd385ecee394942eaf8bc"
+    ],
+    "resolvedReference": "postgres@sha256:6ffe8a1f493d046f17c6ba72238347d9b9c63bf90d1dd385ecee394942eaf8bc",
+    "platform": "linux/amd64",
+    "user": "999:999",
+    "postgres": "postgres (PostgreSQL) 18.7 (Debian 18.7-1.pgdg13+5)",
+    "node": null,
+    "clients": {
+      "pg_dump": "pg_dump (PostgreSQL) 18.7 (Debian 18.7-1.pgdg13+5)",
+      "pg_restore": "pg_restore (PostgreSQL) 18.7 (Debian 18.7-1.pgdg13+5)",
+      "psql": "psql (PostgreSQL) 18.7 (Debian 18.7-1.pgdg13+5)"
+    },
+    "os": "PRETTY_NAME=\"Debian GNU/Linux 13 (trixie)\"\nNAME=\"Debian GNU/Linux\"\nVERSION_ID=\"13\"\nVERSION=\"13 (trixie)\"\nVERSION_CODENAME=trixie\nDEBIAN_VERSION_FULL=13.8\nID=debian\nHOME_URL=\"https://www.debian.org/\"\nSUPPORT_URL=\"https://www.debian.org/support\"\nBUG_REPORT_URL=\"https://bugs.debian.org/\"",
+    "packages": "adduser\t3.152\tinstalled\napt\t3.0.4\tinstalled\nbase-files\t13.8+deb13u8\tinstalled\nbase-passwd\t3.6.7\tinstalled\nbash\t5.2.37-2+b10\tinstalled\nbsdutils\t1:2.41.5-0+deb13u1\tinstalled\ncoreutils\t9.7-3\tinstalled\ndash\t0.5.12-12\tinstalled\ndebconf\t1.5.91\tinstalled\ndebian-archive-keyring\t2025.1\tinstalled\ndebianutils\t5.23.2\tinstalled\ndiffutils\t1:3.10-4\tinstalled\ndirmngr\t2.4.7-21+deb13u1+b5\tinstalled\ndpkg\t1.22.22\tinstalled\nfindutils\t4.10.0-3\tinstalled\ngcc-14-base\t14.2.0-19\tinstalled\ngnupg\t2.4.7-21+deb13u1\tinstalled\ngnupg-l10n\t2.4.7-21+deb13u1\tinstalled\ngpg\t2.4.7-21+deb13u1+b5\tinstalled\ngpg-agent\t2.4.7-21+deb13u1+b5\tinstalled\ngpgconf\t2.4.7-21+deb13u1+b5\tinstalled\ngpgsm\t2.4.7-21+deb13u1+b5\tinstalled\ngrep\t3.11-4\tinstalled\ngzip\t1.13-1+deb13u1\tinstalled\nhostname\t3.25\tinstalled\ninit-system-helpers\t1.69~deb13u1\tinstalled\nless\t668-1\tinstalled\nlibacl1\t2.3.2-2+b1\tinstalled\nlibapparmor1\t4.1.0-1\tinstalled\nlibapt-pkg7.0\t3.0.4\tinstalled\nlibassuan9\t3.0.2-2\tinstalled\nlibattr1\t1:2.5.2-3\tinstalled\nlibaudit-common\t1:4.0.2-2+deb13u1\tinstalled\nlibaudit1\t1:4.0.2-2+deb13u1\tinstalled\nlibblkid1\t2.41.5-0+deb13u1\tinstalled\nlibbsd0\t0.12.2-2\tinstalled\nlibbz2-1.0\t1.0.8-6\tinstalled\nlibc-bin\t2.41-12+deb13u6\tinstalled\nlibc-l10n\t2.41-12+deb13u6\tinstalled\nlibc6\t2.41-12+deb13u6\tinstalled\nlibcap-ng0\t0.8.5-4+b1\tinstalled\nlibcap2\t1:2.75-10+deb13u1+b3\tinstalled\nlibcom-err2\t1.47.2-3+b12\tinstalled\nlibcrypt1\t1:4.4.38-1\tinstalled\nlibdb5.3t64\t5.3.28+dfsg2-9\tinstalled\nlibdebconfclient0\t0.280\tinstalled\nlibedit2\t3.1-20250104-1\tinstalled\nlibffi8\t3.4.8-2\tinstalled\nlibgcc-s1\t14.2.0-19\tinstalled\nlibgcrypt20\t1.11.0-7+deb13u1\tinstalled\nlibgdbm-compat4t64\t1.24-2\tinstalled\nlibgdbm6t64\t1.24-2\tinstalled\nlibgmp10\t2:6.3.0+dfsg-3\tinstalled\nlibgnutls30t64\t3.8.9-3+deb13u4\tinstalled\nlibgpg-error0\t1.51-4\tinstalled\nlibgssapi-krb5-2\t1.21.3-5+deb13u2\tinstalled\nlibhogweed6t64\t3.10.1-1\tinstalled\nlibicu76\t76.1-4\tinstalled\nlibidn2-0\t2.3.8-2\tinstalled\nlibjson-perl\t4.10000-1\tinstalled\nlibk5crypto3\t1.21.3-5+deb13u2\tinstalled\nlibkeyutils1\t1.6.3-6\tinstalled\nlibkrb5-3\t1.21.3-5+deb13u2\tinstalled\nlibkrb5support0\t1.21.3-5+deb13u2\tinstalled\nlibksba8\t1.6.7-2+b1\tinstalled\nliblastlog2-2\t2.41.5-0+deb13u1\tinstalled\nlibldap2\t2.6.10+dfsg-1\tinstalled\nlibllvm19\t1:19.1.7-3+b1\tinstalled\nliblz4-1\t1.10.0-4\tinstalled\nliblzma5\t5.8.1-1+deb13u2\tinstalled\nlibmd0\t1.1.0-2+b1\tinstalled\nlibmount1\t2.41.5-0+deb13u1\tinstalled\nlibncursesw6\t6.5+20250216-2\tinstalled\nlibnettle8t64\t3.10.1-1\tinstalled\nlibnpth0t64\t1.8-3\tinstalled\nlibnss-wrapper\t1.1.16-1\tinstalled\nlibnuma1\t2.0.19-1\tinstalled\nlibp11-kit0\t0.25.5-3\tinstalled\nlibpam-modules\t1.7.0-5\tinstalled\nlibpam-modules-bin\t1.7.0-5\tinstalled\nlibpam-runtime\t1.7.0-5\tinstalled\nlibpam0g\t1.7.0-5\tinstalled\nlibpcre2-8-0\t10.46-1~deb13u3\tinstalled\nlibperl5.40\t5.40.1-6+deb13u1\tinstalled\nlibpq5\t19.0-2.pgdg13+1\tinstalled\nlibproc2-0\t2:4.0.4-9\tinstalled\nlibreadline8t64\t8.2-6\tinstalled\nlibsasl2-2\t2.1.28+dfsg1-9\tinstalled\nlibsasl2-modules-db\t2.1.28+dfsg1-9\tinstalled\nlibseccomp2\t2.6.0-2\tinstalled\nlibselinux1\t3.8.1-1\tinstalled\nlibsemanage-common\t3.8.1-1\tinstalled\nlibsemanage2\t3.8.1-1\tinstalled\nlibsepol2\t3.8.1-1\tinstalled\nlibsmartcols1\t2.41.5-0+deb13u1\tinstalled\nlibsqlite3-0\t3.46.1-7+deb13u2\tinstalled\nlibssl3t64\t3.5.10-1~deb13u1\tinstalled\nlibstdc++6\t14.2.0-19\tinstalled\nlibsystemd-shared\t257.13-1~deb13u1\tinstalled\nlibsystemd0\t257.13-1~deb13u1\tinstalled\nlibtasn1-6\t4.20.0-2+deb13u1\tinstalled\nlibtext-charwidth-perl\t0.04-11+b4\tinstalled\nlibtext-wrapi18n-perl\t0.06-10\tinstalled\nlibtinfo6\t6.5+20250216-2\tinstalled\nlibudev1\t257.13-1~deb13u1\tinstalled\nlibunistring5\t1.3-2\tinstalled\nliburing2\t2.9-1\tinstalled\nlibuuid1\t2.41.5-0+deb13u1\tinstalled\nlibxml2\t2.12.7+dfsg+really2.9.14-2.1+deb13u3\tinstalled\nlibxslt1.1\t1.1.35-1.2+deb13u3\tinstalled\nlibxxhash0\t0.8.3-2\tinstalled\nlibz3-4\t4.13.3-1\tinstalled\nlibzstd1\t1.5.7+dfsg-1+deb13u1\tinstalled\nlocales\t2.41-12+deb13u6\tinstalled\nlogin\t1:4.16.0-2+really2.41.5-0+deb13u1\tinstalled\nlogin.defs\t1:4.17.5-0+deb13u1\tinstalled\nmawk\t1.3.4.20250131-1\tinstalled\nmount\t2.41.5-0+deb13u1\tinstalled\nncurses-base\t6.5+20250216-2\tinstalled\nncurses-bin\t6.5+20250216-2\tinstalled\nnetbase\t6.5\tinstalled\nopenssl\t3.5.10-1~deb13u1\tinstalled\nopenssl-provider-legacy\t3.5.10-1~deb13u1\tinstalled\npasswd\t1:4.17.5-0+deb13u1\tinstalled\nperl\t5.40.1-6+deb13u1\tinstalled\nperl-base\t5.40.1-6+deb13u1\tinstalled\nperl-modules-5.40\t5.40.1-6+deb13u1\tinstalled\npinentry-curses\t1.3.1-2\tinstalled\npostgresql-18\t18.7-1.pgdg13+5\tinstalled\npostgresql-18-jit\t18.7-1.pgdg13+5\tinstalled\npostgresql-client-18\t18.7-1.pgdg13+5\tinstalled\npostgresql-client-common\t297.pgdg13+1\tinstalled\npostgresql-common\t297.pgdg13+1\tinstalled\nprocps\t2:4.0.4-9\tinstalled\nreadline-common\t8.2-6\tinstalled\nsed\t4.9-2+deb13u1\tinstalled\nsensible-utils\t0.0.25\tinstalled\nsqv\t1.3.0-3+b2\tinstalled\nssl-cert\t1.1.3\tinstalled\nsystemd\t257.13-1~deb13u1\tinstalled\nsysvinit-utils\t3.14-4\tinstalled\ntar\t1.35+dfsg-3.1\tinstalled\ntzdata\t2026f-0+deb13u1\tinstalled\nucf\t3.0052\tinstalled\nutil-linux\t2.41.5-0+deb13u1\tinstalled\nxz-utils\t5.8.1-1+deb13u2\tinstalled\nzlib1g\t1:1.3.dfsg+really1.3.1-1+deb13u1\tinstalled\nzstd\t1.5.7+dfsg-1+deb13u1\tinstalled",
+    "engineReportedBytes": 168646956,
+    "compressedBytes": null,
+    "buildManifestDigest": null,
+    "registryManifest": {},
+    "upstreamSource": "https://github.com/docker-library/postgres/tree/master/18/trixie"
+  }
+]

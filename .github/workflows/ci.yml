@@ -56,6 +56,17 @@ jobs:
           docker pull --platform linux/amd64 "$(node -p "JSON.parse(require('fs').readFileSync('docker/images.json')).database")"
       - name: Complete PostgreSQL regression and paired old/new performance
         run: node scripts/compare-v060-postgres.mjs
+      - name: Personal identity migration, concurrency and engine performance
+        run: npm run test:identity
+      - name: Personal users, preferences and administrative concurrency
+        run: npm run test:users
+      - name: Atomic activity history, snapshot pagination and 100000 synthetic events
+        run: npm run test:activity
+      - run: npm run test:mail
+      - name: Personal identity Linux backup and restore
+        run: |
+          docker build --target identity-test -t grocyflow:m1-recovery-test .
+          node scripts/test-identity-recovery.mjs
       - run: npm audit --audit-level=moderate
       - name: Validate development and Dockhand Compose files
         run: |
@@ -66,6 +77,7 @@ jobs:
           docker compose --env-file .env.example -f compose.v0.3.0-rc.2.yaml config --no-env-resolution --quiet
           docker compose --env-file .env.example -f compose.v0.3.0-rc.3.yaml config --no-env-resolution --quiet
           docker compose --env-file .env.production.example -f compose.production.yaml config --no-env-resolution --quiet
+          docker compose --env-file .env.production.example -f compose.production.yaml -f compose.mail.yaml config --no-env-resolution --quiet
       - name: Start disposable Grocy 4.7.1
         run: |
           docker run -d --name grocyflow-v03-tests --label com.grocyflow.disposable=true --platform linux/amd64 -p 127.0.0.1:4184:80 -e TZ=Europe/Berlin lscr.io/linuxserver/grocy:4.7.1@sha256:93975fb6e86b4580ed0306160e604ef32e05779ad4462175bbc28d6da88bef81
@@ -132,7 +144,7 @@ jobs:
           labels: |
             org.opencontainers.image.source=https://github.com/TimberlAndRE-de/GrocyFlow
             org.opencontainers.image.revision=${{ github.sha }}
-            org.opencontainers.image.version=0.6.0
+            org.opencontainers.image.version=1.0.0
           build-args: GF_BUILD_COMMIT=${{ github.sha }}
       - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
         with:
@@ -150,7 +162,7 @@ jobs:
           labels: |
             org.opencontainers.image.source=https://github.com/TimberlAndRE-de/GrocyFlow
             org.opencontainers.image.revision=${{ github.sha }}
-            org.opencontainers.image.version=0.6.0
+            org.opencontainers.image.version=1.0.0
       - name: Verify finished image package versions, platform and metadata
         id: image_verification
         run: node scripts/verify-v060-images.mjs grocyflow:ci grocyflow:m5-operator-ci "$GF_DATABASE_IMAGE"
@@ -190,6 +202,8 @@ jobs:
       - name: Check hardened container runtime
         if: ${{ !cancelled() && steps.app_image.outcome == 'success' }}
         run: node scripts/container-smoke.mjs grocyflow:ci
+        env:
+          GF_SMOKE_OPERATOR_IMAGE: grocyflow:m5-operator-ci
       - uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
         with:
           image-ref: grocyflow:ci
