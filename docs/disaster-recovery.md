@@ -1,5 +1,7 @@
 # GrocyFlow: Datensicherung und Wiederherstellung
 
+F?r das sp?tere Upgrade ab Schema 5 ? [Installation und Recovery](deployment-v1.0.0.md) ? [Gate-Matrix](v1.0.0-m6-review.md). Die Produktionsfreigabe bleibt bei v0.6.0.
+
 Ab v0.6.0 gilt das [konkrete Upgrade-Runbook](deployment-v0.6.0.md): offizielles
 `postgres:18-trixie`, neue Non-Root-Clients und unveränderte Schema-5-/Manifest-1-
 Recovery. Bestehende v0.5.1-Backups bleiben kompatibel. Die folgenden älteren

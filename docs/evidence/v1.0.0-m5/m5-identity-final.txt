@@ -1,0 +1,30 @@
+PostgreSQL 18.7 (Debian 18.7-1.pgdg13+5) on x86_64-pc-linux-gnu, compiled by gcc (Debian 14.2.0-19) 14.2.0, 64-bit
+ok identity 1 - populated schema 5 upgrades additively without changing business tuples
+ok identity 2 - historical records remain actorless and direct unauthenticated engine calls fail
+ok identity 3 - first administrator bootstrap is exclusive and recovery is private
+ok identity 4 - initial password grants only a forced-change session; change revokes all sessions
+ok identity 5 - same actor concurrent replay commits exactly once; foreign actor cannot replay or reconcile
+{"environment":"Synthetic Windows host / durable Docker PG18; engine only, not smartphone or NAS","baseline":{"samples":50,"p50":29.89870000000019,"p95":107.26890000000003},"current":{"samples":50,"p50":30.851799999999457,"p95":131.95830000000024},"allowedAdditionalMs":20}
+node : node:internal/modules/run_main:107
+In Zeile:4 Zeichen:1
++ node scripts/test-identity.mjs *> .cache/m5-identity-final.log
++ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (node:internal/modules/run_main:107:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+
+    triggerUncaughtException(
+    ^
+
+AssertionError [ERR_ASSERTION]: Paired engine p95 regression
+    at file:///R:/git/Timberserver/GrocyFlow-standalone/tests/standalone/identity.mts:300:14
+    at async check (file:///R:/git/Timberserver/GrocyFlow-standalone/tests/standalone/identity.mts:35:3)
+    at async file:///R:/git/Timberserver/GrocyFlow-standalone/tests/standalone/identity.mts:273:3 {
+  generatedMessage: false,
+  code: 'ERR_ASSERTION',
+  actual: false,
+  expected: true,
+  operator: '==',
+  diff: 'simple'
+}
+
+Node.js v24.14.0

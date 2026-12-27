@@ -1,0 +1,284 @@
+PostgreSQL 18.7 (Debian 18.7-1.pgdg13+5) on x86_64-pc-linux-gnu, compiled by gcc (Debian 14.2.0-19) 14.2.0, 64-bit
+ok 1 - fresh schema not ready
+ok 2 - explicit migration and repeat are safe
+ok 3 - only system data seeded
+ok 4 - runtime refuses privileged credentials; backup cannot mutate or migrate
+ok 5 - all foreign keys have nonpartial leading indexes
+ok 6 - readiness and reads never modify application tuples
+ok 7 - runtime cannot administer, bypass roles or erase audit
+ok 8 - duplicate product/type names; barcode identity preserves zeros
+ok 9 - parameterized SQL and transaction rollback
+ok 10 - numeric/bigint/date and exact JSON round trips
+ok 11 - domain bounds reject rounding/nonfinite/overflow
+ok 12 - nullable dates, sentinel refusal, negative stock and product-unit FK
+ok 13 - rational demand canonical constraints and free-text separation
+ok 14 - schema version/checksum/new migration refusal
+ok 15 - category DAG, explicit conversion pair and referenced type unit constraints
+ok 16 - server-confirmed deferred COMMIT rejection rolls back without ambiguous status
+ok 17 - epoch rotation preserves receipts and requires an active epoch
+ok 18 - lost COMMIT response reports ambiguity and never retries
+ok 19 - durability configuration refusal
+ok 20 - bounded pool, concurrent clients and graceful close
+20 real PostgreSQL integration checks passed
+ok M2 1 - forward migration from reviewed M1 and strict schema boundary
+ok M2 2 - transient abandoned drafts do not persist and invalid dates reject
+ok M2 3 - atomic first purchase, duplicate names and durable same-key receipt
+ok M2 4 - one package per repeat purchase and no known package override
+ok M2 5 - unknown first purchase failure matrix rolls back catalog, stock, history and receipt
+ok M2 6 - consumption fault matrix leaves balances and revisions unchanged
+ok M2 7 - same command concurrently returns exactly one effect
+ok M2 8 - delayed original transaction fences reconciliation and duplicate requests
+ok M2 9 - distinct purchases of the same barcode serialize without lost stock
+ok M2 10 - concurrent creation of one barcode permits one confirmed first purchase
+ok M2 11 - FEFO allocation, NULL dates last, use-by distinction and multiple locations
+ok M2 12 - concurrent last-stock consumption never produces a negative balance
+ok M2 13 - barcode consumption, exact decimal normalization and stale package rejection
+ok M2 14 - malformed, recurring physical and incompatible mappings fail atomically
+ok M2 15 - initial_balance is explicit, guarded, once-only and not fake purchase history
+ok M2 16 - lost COMMIT acknowledgement reconciles the durable receipt before any replay
+ok M2 17 - ambiguous commit plus unavailable reconciliation stays unknown until recovered
+ok M2 18 - COMMIT transport loss before server delivery cannot create a partial booking
+ok M2 19 - lock timeout rolls back safely without disabling later inventory commands
+ok M2 20 - confirmed COMMIT with lost response survives a new application process
+ok M2 21 - process exit before COMMIT rolls back and same-key re-entry executes once
+ok M2 22 - database constraints forbid unmatched balances, signs and orphan receipts
+{"storage":"disposable Docker named volume in host VM; not TIMBERHOME HDD/Btrfs","postgres":"PostgreSQL 18.7 (Debian 18.7-1.pgdg13+5) on x86_64-pc-linux-gnu, compiled by gcc (Debian 14.2.0-19) 14.2.0, 64-bit","durability":{"fsync":"on","synchronous_commit":"on","full_page_writes":"on"},"purchase":{"samples":30,"p50_ms":23.76680000000124,"p95_ms":137.78569999999945,"maximum_ms":238.48779999999988,"sql_round_trips":[21,21,21,21,21,21,21,21,21,21,21,21,21,21,21,21,21,21,21,21,21,21,21,21,21,21,21,21,21,21],"durable_commits":30},"consume":{"samples":30,"p50_ms":21.1262999999999,"p95_ms":61.718299999999545,"maximum_ms":112.06810000000041,"sql_round_trips":[17,17,17,17,17,17,17,17,17,17,17,17,17,17,17,17,17,17,17,17,17,17,17,17,17,17,17,17,17,17],"durable_commits":30}}
+ok M2 23 - sanitized real PG18 purchase/consume benchmark with durability enabled
+ok M2 24 - bounded admission refuses excess waiters and drains accepted reads
+ok M2 25 - all persisted batches equal immutable movement sums
+25 real PostgreSQL M2 integration cases passed
+ok M3 1 - explicit v3 migration preserves v2 stock, receipts and schema boundaries
+ok M3 2 - independent nonunique types, zero minimum and exact compatible aggregation
+ok M3 3 - missing/incompatible conversions refuse assignment without changing physical stock
+ok M3 4 - manual demand remains independent of automatic shortage and minimum edits
+ok M3 5 - concurrent sibling purchases allocate shortage before additional manual demand exactly once
+ok M3 6 - quantityless packages decrement only when both prior A and M are zero
+ok M3 7 - partial and complete shortage purchases preserve additional manual demand
+ok M3 8 - typed consumption recalculates shortage without fulfilling manual or quantityless demand
+ok M3 9 - product-specific count conversion and rational demand retain exact thirds
+ok M3 10 - type reassignment preserves stock, manual demand and aggregate correctness
+ok M3 11 - observable missing mapping yields review, never a misleading aggregate or purchase
+ok M3 12 - checking and selected finish preserve stock and unresolved demand
+ok M3 13 - stale finish and stale aggregate-driven checkbox revisions fail atomically
+ok M3 14 - concurrent manual edits and rapid checkbox intent never silently overwrite newer state
+ok M3 15 - type, assignment, demand and cart mutation fault boundaries roll back all effects
+ok M3 16 - typed purchase failures roll back shopping, stock, history and receipt together
+ok M3 17 - lost COMMIT receipts replay typed stock and demand reductions only once
+ok M3 18 - cart COMMIT loss and explicit receipt reconciliation never write inventory
+ok M3 19 - read-only list and type queries leave all persistent data unchanged
+ok M3 20 - real PostgreSQL container restart reconstructs durable shopping and idempotency state
+ok M3 21 - observable missing active list refuses readiness and reads without startup repair
+{"storage":"disposable Docker named volume in host VM; not TIMBERHOME HDD/Btrfs","postgres":"PostgreSQL 18.7 (Debian 18.7-1.pgdg13+5) on x86_64-pc-linux-gnu, compiled by gcc (Debian 14.2.0-19) 14.2.0, 64-bit","durability":{"fsync":"on","synchronous_commit":"on","full_page_writes":"on"},"operations":{"list":{"samples":30,"p50_ms":7.992599999999584,"p95_ms":13.182000000000698,"maximum_ms":13.9375,"sql_round_trips":[8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8],"durable_commits":0},"check":{"samples":30,"p50_ms":12.934400000000096,"p95_ms":48.782900000000154,"maximum_ms":61.48879999999917,"sql_round_trips":[11,11,11,11,11,11,11,11,11,11,11,11,11,11,11,11,11,11,11,11,11,11,11,11,11,11,11,11,11,11],"durable_commits":30},"manual":{"samples":30,"p50_ms":18.23490000000129,"p95_ms":171.25660000000062,"maximum_ms":186.69930000000022,"sql_round_trips":[16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16],"durable_commits":30},"purchase":{"samples":30,"p50_ms":30.361899999999878,"p95_ms":117.00300000000061,"maximum_ms":313.6198000000004,"sql_round_trips":[31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31,31],"durable_commits":30},"aggregate":{"samples":30,"p50_ms":6.885099999999511,"p95_ms":10.896300000000338,"maximum_ms":11.610399999999572,"sql_round_trips":[7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,7],"durable_commits":0}}}
+ok M3 22 - real PG18 fixed-query performance evidence for M3 service paths
+ok M3 23 - final exact batch ledger remains consistent after all shopping and typed operations
+23 real PostgreSQL M3 integration cases passed
+ok M4 1 - schema 4 accepts immutable prior receipts and preserves previous stock
+ok M4 2 - only confirmed narrow compatible rules permit automatic creation
+ok M4 3 - first purchase, type, OFF provenance, demand and receipt commit atomically
+ok M4 4 - replay after server staging state loss returns existing receipt without allocation
+ok M4 5 - ten consecutive known purchases always produce one undated package each
+ok M4 6 - concurrent household requests sharing one command produce one booking
+ok M4 7 - scan refuses alternate location and date before any write
+ok M4 8 - set due date advances revisions but never changes quantities or movement history
+ok M4 9 - stale batch date edit conflicts rather than overwriting
+ok M4 10 - barcode consumption automatically consumes earliest due batch
+ok M4 11 - undated consumption falls back to FIFO
+ok M4 12 - insufficient stock rejects without negatives or receipt
+ok M4 13 - new type is created in the first purchase transaction with zero minimum
+ok M4 14 - failure before receipt rolls back product, type, stock and enrichment
+ok M4 15 - owner name/category and package definitions survive fresh OFF refresh
+ok M4 16 - durable cancellation prevents a delayed command after process restart
+ok M4 17 - exact batch ledger remains consistent after all M4 paths
+ok M4 18 - v041 empty category and new type use exact automatic physical conversions
+ok M4 19 - v041 full selected batch consumes exactly once, preserves other batches and demand
+ok M4 20 - v041 parallel distinct batch requests never substitute another batch
+ok M4 21 - v041 stale full-batch command fails after a valid partial consumption
+ok M4 22 - v041 incompatible physical type rejects without partial product/type creation
+ok M4 23 - v042 long OFF evidence creates ketchup with atomic initial minimum; old invalid category list leaves no rows
+ok M4 24 - v042 two ketchup products aggregate 1250 ml and consume exactly to 500 ml shortage
+ok M4 25 - v042 invalid initial minimum or manual category never persists partial catalog rows
+ok M4 26 - catalog replay retains the shared active-epoch fence after rotation
+26 real PostgreSQL M4 integration cases passed
+ok M5 experience 1 - catalog homonyms preserve both owners and expose an explicit conflict
+ok M5 experience 2 - upgrade preserves quantities, history, receipts and existing shopping rows
+ok M5 experience 3 - upgrade preserves every old type id, unit, minimum, version and assignment
+ok M5 experience 4 - explicit seed produces real types and all catalog decisions
+ok M5 experience 5 - repeat migration is idempotent and does not duplicate catalog or history
+ok M5 experience 6 - schema mismatch fails readiness instead of applying an implicit migration
+ok M5 experience 7 - preference changes use version CAS and durable receipts
+ok M5 experience 8 - concurrent household preference updates have one winner
+ok M5 experience 9 - arbitrary or oversized settings and icon IDs are rejected
+ok M5 experience 10 - concurrent identical notices create one shared history entry
+ok M5 experience 11 - condition resolution and recurrence produce a new event without deleting history
+ok M5 experience 12 - read acknowledgements survive a fresh server object and preserve inventory
+ok M5 experience 13 - disabled event types do not create history entries
+ok M5 experience 14 - server-side Berlin due dates work without a browser
+ok M5 experience 15 - daily checks coalesce unchanged conditions
+ok M5 experience 16 - reaching due date creates distinct event and changing date resolves old condition
+ok M5 experience 17 - missing dates and far-future sentinel never produce due notices
+ok M5 experience 18 - in-use types reject archival and unsafe unit changes
+ok M5 experience 19 - custom category names and ordering are versioned and editable
+ok M5 experience 20 - retention bounds shared history
+ok M5 experience 21 - enabled rules protect units and archived types cannot be reattached through old APIs
+ok M5 experience 22 - catalog suggestions never invent mass-volume conversions
+ok M5 experience 23 - periodic shortage snapshot cannot overwrite a concurrent confirmed purchase
+23 experience PostgreSQL checks passed
+ok v051 1 - mixed products aggregate physical 500, available 250, expired 250 and shortage 250
+ok v051 2 - expired exact-batch consumption preserves availability, then valid repurchase clears shortage without deleting catalog
+ok v051 3 - date changes refresh shortage while retaining manual grams, packages and cart state
+ok v051 4 - canonical kg-to-g conversion remains exact across expired batches
+ok v051 5 - best_before: today valid, local midnight creates exactly one shared automatic row without stock effects
+ok v051 6 - use_by: today valid, local midnight creates exactly one shared automatic row without stock effects
+ok v051 7 - unknown date with old date text and undated stock remain available
+ok v051 8 - expired purchases never reduce additional manual demand or pack requests
+ok v051 9 - minimum notifications share availability and never duplicate on repeated day checks
+ok v051 10 - two concurrent check clients still use CAS and create no inventory movement
+ok v051 11 - planning mismatch never guesses volume-to-weight conversion
+ok v051 12 - product-specific thirds remain exact when an expired counted batch is consumed
+ok v051 13 - configured local calendar boundary near DST 2026-03-28 changes only planning
+ok v051 14 - configured local calendar boundary near DST 2026-10-24 changes only planning
+14 v0.5.1 PostgreSQL checks passed
+ok M4 HTTP 1 - all data and image endpoints require authentication
+ok M4 HTTP 2 - login keeps secure HttpOnly host-only cookie and origin validation
+ok M4 HTTP 3 - personal role, CSRF, context, receipt and cancellation isolation
+ok M4 HTTP 4 - CSRF, media type and streamed body limits remain enforced
+ok M4 HTTP 5 - known zero-stock products remain discoverable; no raw metadata or SQL in stock DTO
+ok M4 HTTP 6 - unknown complete OFF evidence auto proposal uses an exact approved rule
+ok M4 HTTP 7 - safe cancellation fences a late original HTTP mutation
+{"environment":"win32 host / disposable PG18 Docker VM; synthetic OFF fixture. Not TIMBERHOME.","operations":{"unknown_purchase":{"samples":5,"p50_ms":101.14539999999943,"p95_ms":129.70570000000043,"maximum_ms":129.70570000000043,"off_ms":[0.8986999999999625,0.6095000000000255,0.7065999999999804,0.5912999999998192,0.41409999999996217],"source":"Injected synthetic OFF; not real network latency. Rate limit remains active."},"image":{"unavailable":"Directory fsync fails closed on Windows; successful durable storage and delivery measured in Linux CI."},"lookup":{"samples":30,"p50_ms":10.72819999999956,"p95_ms":12.712100000000646,"maximum_ms":12.79609999999957},"purchase":{"samples":30,"p50_ms":40.28319999999985,"p95_ms":295.1968999999999,"maximum_ms":415.3711000000003},"consume":{"samples":30,"p50_ms":40.38370000000032,"p95_ms":79.72379999999976,"maximum_ms":195.9991},"stock":{"samples":30,"p50_ms":19.338200000000143,"p95_ms":22.24499999999898,"maximum_ms":23.38709999999992},"shopping":{"samples":30,"p50_ms":25.295799999999872,"p95_ms":30.41990000000078,"maximum_ms":76.76529999999912},"checkbox":{"samples":30,"p50_ms":27.015400000000227,"p95_ms":109.06239999999889,"maximum_ms":213.3115999999991}}}
+
+Running 10 tests using 1 worker
+
+(node:32496) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ok  1 [desktop] › tests\standalone-browser\settings.spec.ts:64:1 › M4-UX grouped navigation, actual version, responsive pages, browser back and caller state (2.5s)
+  ok  2 [desktop] › tests\standalone-browser\settings.spec.ts:119:1 › M4-UX normal-user groups retain catalog and About access; long names and narrow screens (3.5s)
+  ok  3 [desktop] › tests\standalone-browser\settings.spec.ts:178:1 › M4-UX unsaved draft protects browser back, explicit discard, Escape and focus (1.9s)
+  x   4 [desktop] › tests\standalone-browser\settings.spec.ts:209:1 › M4-UX notification matrix persists both channels without consent, lead change revokes and opt-out remains explicit (45.7s)
+(node:19504) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ok  5 [desktop] › tests\standalone-browser\settings.spec.ts:273:1 › M4-UX SMTP save, verified local TLS, own testmail, explicit enable and visible advanced options (28.8s)
+(node:35488) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ok  6 [mobile] › tests\standalone-browser\settings.spec.ts:64:1 › M4-UX grouped navigation, actual version, responsive pages, browser back and caller state (2.1s)
+  ok  7 [mobile] › tests\standalone-browser\settings.spec.ts:119:1 › M4-UX normal-user groups retain catalog and About access; long names and narrow screens (3.7s)
+  ok  8 [mobile] › tests\standalone-browser\settings.spec.ts:178:1 › M4-UX unsaved draft protects browser back, explicit discard, Escape and focus (2.8s)
+  x   9 [mobile] › tests\standalone-browser\settings.spec.ts:209:1 › M4-UX notification matrix persists both channels without consent, lead change revokes and opt-out remains explicit (45.5s)
+(node:47264) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ok 10 [mobile] › tests\standalone-browser\settings.spec.ts:273:1 › M4-UX SMTP save, verified local TLS, own testmail, explicit enable and visible advanced options (33.2s)
+
+
+  1) [desktop] › tests\standalone-browser\settings.spec.ts:209:1 › M4-UX notification matrix persists both channels without consent, lead change revokes and opt-out remains explicit
+
+    Test timeout of 45000ms exceeded.
+
+    Error: locator.click: Test timeout of 45000ms exceeded.
+    Browser logs:
+
+    <launching> C:\Users\andre\AppData\Local\ms-playwright\chromium_headless_shell-1259\chrome-headless-shell-win64\chrome-headless-shell.exe --disable-field-trial-config --disable-background-networking --disable-background-timer-throttling --disable-backgrounding-occluded-windows --disable-back-forward-cache --disable-breakpad --disable-component-extensions-with-background-pages --disable-component-update --no-default-browser-check --disable-default-apps --disable-dev-shm-usage --disable-edgeupdater --disable-extensions --disable-features=AvoidUnnecessaryBeforeUnloadCheckSync,DestroyProfileOnBrowserClose,HttpsUpgrades,HttpsFirstBalancedModeAutoEnable,LensOverlay,MediaRouter,PaintHolding,SuppressFullscreenFromUnfocusedView,ThirdPartyStoragePartitioning,AvoidCorsURLLoaderRestartOnRedirect,TcpPortRandomizationWin,OptimizationHints,NetworkTimeServiceQuerying,AimEnabled,PreconnectToSearch,msForceBrowserSignIn,msEdgeUpdateLaunchServicesPreferredVersion --enable-features=CDPScreenshotNewSurface,SkipListAccountsWithoutGaiaCookies --allow-pre-commit-input --disable-hang-monitor --disable-ipc-flooding-protection --disable-popup-blocking --disable-prompt-on-repost --disable-renderer-backgrounding --disable-updater-scheduler --force-color-profile=srgb --metrics-recording-only --optimization-guide-performance-class=8 --no-first-run --password-store=basic --use-mock-keychain --no-service-autorun --disable-search-engine-choice-screen --unsafely-disable-devtools-self-xss-warnings --enable-unsafe-swiftshader --edge-skip-compat-layer-relaunch --disable-stack-profiler --disable-infobars --disable-sync --do-not-de-elevate --headless --hide-scrollbars --mute-audio --blink-settings=primaryHoverType=2,availableHoverTypes=2,primaryPointerType=4,availablePointerTypes=4 --no-sandbox --lang=de-DE --user-data-dir=C:\Users\andre\AppData\Local\Temp\playwright_chromiumdev_profile-TnVB3Y --remote-debugging-pipe --no-startup-window
+    <launched> pid=8716
+    [pid=8716] <gracefully close start>
+    Call log:
+      - waiting for getByRole('button', { name: 'Speichern', exact: true })
+        - locator resolved to <button disabled class="settings-primary svelte-e8hs0y">Speichern</button>
+      - attempting click action
+        2 × waiting for element to be visible, enabled and stable
+          - element is not enabled
+        - retrying click action
+        - waiting 20ms
+        2 × waiting for element to be visible, enabled and stable
+          - element is not enabled
+        - retrying click action
+          - waiting 100ms
+        79 × waiting for element to be visible, enabled and stable
+           - element is not enabled
+         - retrying click action
+           - waiting 500ms
+        - waiting for element to be visible, enabled and stable
+
+
+      249 |   const lead = page.getByLabel('MHD-Vorlauf (Tage)', { exact: true });
+      250 |   await lead.fill(String((Number(await lead.inputValue()) + 1) % 31));
+    > 251 |   await page.getByRole('button', { name: 'Speichern', exact: true }).click();
+          |                                                                      ^
+      252 |   await expect(page.getByRole('status')).toContainText('Gespeichert');
+      253 |   expect((await api(page, 'mail-profile')).confirmed).toBe(false);
+      254 |   await expect(
+        at R:\git\Timberserver\GrocyFlow-standalone\tests\standalone-browser\settings.spec.ts:251:70
+
+    Error Context: test-results\m4-browser\settings-M4-UX-notificatio-6b5c4-nd-opt-out-remains-explicit-desktop\error-context.md
+
+    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results\m4-browser\settings-M4-UX-notificatio-6b5c4-nd-opt-out-remains-explicit-desktop\trace.zip
+    Usage:
+
+        npx playwright show-trace test-results\m4-browser\settings-M4-UX-notificatio-6b5c4-nd-opt-out-remains-explicit-desktop\trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2) [mobile] › tests\standalone-browser\settings.spec.ts:209:1 › M4-UX notification matrix persists both channels without consent, lead change revokes and opt-out remains explicit
+
+    Test timeout of 45000ms exceeded.
+
+    Error Context: test-results\m4-browser\settings-M4-UX-notificatio-6b5c4-nd-opt-out-remains-explicit-mobile\error-context.md
+
+    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results\m4-browser\settings-M4-UX-notificatio-6b5c4-nd-opt-out-remains-explicit-mobile\trace.zip
+    Usage:
+
+        npx playwright show-trace test-results\m4-browser\settings-M4-UX-notificatio-6b5c4-nd-opt-out-remains-explicit-mobile\trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2 failed
+    [desktop] › tests\standalone-browser\settings.spec.ts:209:1 › M4-UX notification matrix persists both channels without consent, lead change revokes and opt-out remains explicit
+    [mobile] › tests\standalone-browser\settings.spec.ts:209:1 › M4-UX notification matrix persists both channels without consent, lead change revokes and opt-out remains explicit
+  8 passed (2.9m)
+ver","correlation_id":"0048657f-6b19-457b-9acf-2a7f21a0f2db","operation":"http.request","route":"/api/standalone/master","method":"GET","status":200,"outcome":"success","duration_ms":26.944,"api_calls":0}
+{"timestamp":"2026-12-23T07:24:30.007Z","level":"info","event":"operation.complete","measurement":"server","correlation_id":"7680ad24-b5fe-4572-8f45-09ee0d9f9a49","operation":"http.request","route":"/api/standalone/notifications","method":"GET","status":200,"outcome":"success","duration_ms":31.773,"api_calls":0}
+{"timestamp":"2026-12-23T07:24:30.173Z","level":"info","event":"operation.complete","measurement":"server","correlation_id":"40a1f5b3-e747-40c9-8c1d-2bd8dbde3951","operation":"http.request","route":"/unclassified","method":"GET","status":200,"outcome":"success","duration_ms":23.414,"api_calls":0}
+{"timestamp":"2026-12-23T07:24:30.472Z","level":"info","event":"operation.complete","measurement":"server","correlation_id":"08026d71-99aa-4a5d-8ac2-043864aa3a1b","operation":"http.request","route":"/unclassified","method":"GET","status":200,"outcome":"success","duration_ms":57.588,"api_calls":0}
+{"timestamp":"2026-12-23T07:24:30.511Z","level":"info","event":"operation.complete","measurement":"server","correlation_id":"611ed612-7adc-4798-ad7f-ce8cc5eb19d1","operation":"http.request","route":"/unclassified","method":"GET","status":200,"outcome":"success","duration_ms":96.716,"api_calls":0}
+{"timestamp":"2026-12-23T07:24:31.484Z","level":"info","event":"operation.complete","measurement":"server","correlation_id":"1aecfb73-7730-4770-849f-db5545040c8d","operation":"http.request","route":"/unclassified","method":"POST","status":200,"outcome":"success","duration_ms":35.17,"api_calls":0}
+{"timestamp":"2026-12-23T07:24:31.534Z","level":"info","event":"operation.complete","measurement":"server","correlation_id":"e4f236dc-9928-45bd-b126-5f558d22fa40","operation":"http.request","route":"/unclassified","method":"GET","status":200,"outcome":"success","duration_ms":34.428,"api_calls":0}
+{"timestamp":"2026-12-23T07:24:31.558Z","level":"info","event":"operation.complete","measurement":"server","correlation_id":"20eb525a-69c4-46c2-939f-a2a2abffd605","operation":"http.request","route":"/unclassified","method":"GET","status":200,"outcome":"success","duration_ms":58.38,"api_calls":0}
+{"timestamp":"2026-12-23T07:24:31.695Z","level":"info","event":"operation.complete","measurement":"server","correlation_id":"949fa311-6e57-49b9-a35b-5f34a794c3a8","operation":"http.request","route":"/unclassified","method":"GET","status":200,"outcome":"success","duration_ms":20.253,"api_calls":0}
+{"timestamp":"2026-12-23T07:24:32.491Z","level":"info","event":"operation.complete","measurement":"server","correlation_id":"9b55b93b-61ae-42eb-8904-3f6e38984800","operation":"http.request","route":"/unclassified","method":"POST","status":200,"outcome":"success","duration_ms":373.546,"api_calls":0}
+{"timestamp":"2026-12-23T07:24:32.829Z","level":"info","event":"operation.complete","measurement":"server","correlation_id":"80366bb0-ccf7-4474-add5-78c8bff9ac06","operation":"http.request","route":"/unclassified","method":"GET","status":200,"outcome":"success","duration_ms":313.7,"api_calls":0}
+{"timestamp":"2026-12-23T07:24:32.879Z","level":"info","event":"operation.complete","measurement":"server","correlation_id":"e798fe7e-f054-4f0f-8901-b506d49aad80","operation":"http.request","route":"/unclassified","method":"GET","status":200,"outcome":"success","duration_ms":363.638,"api_calls":0}
+{"timestamp":"2026-12-23T07:24:33.067Z","level":"info","event":"operation.complete","measurement":"server","correlation_id":"04740156-a757-46c6-999e-100a97c3ee56","operation":"http.request","route":"/unclassified","method":"GET","status":200,"outcome":"success","duration_ms":24.307,"api_calls":0}
+{"timestamp":"2026-12-23T07:24:33.634Z","level":"info","event":"operation.complete","measurement":"server","correlation_id":"c5d11ff7-4d91-43d6-94f5-eec294b4a466","operation":"http.request","route":"/unclassified","method":"POST","status":200,"outcome":"success","duration_ms":45.461,"api_calls":0}
+{"timestamp":"2026-12-23T07:24:33.688Z","level":"info","event":"operation.complete","measurement":"server","correlation_id":"3a8faa44-70bd-4860-b834-c212af22fcb7","operation":"http.request","route":"/unclassified","method":"GET","status":200,"outcome":"success","duration_ms":46.188,"api_calls":0}
+{"timestamp":"2026-12-23T07:24:33.705Z","level":"info","event":"operation.complete","measurement":"server","correlation_id":"d6c348cc-59d9-42c7-a119-380830d6fc23","operation":"http.request","route":"/unclassified","method":"GET","status":200,"outcome":"success","duration_ms":62.977,"api_calls":0}
+{"timestamp":"2026-12-23T07:24:59.872Z","level":"info","event":"operation.complete","measurement":"server","correlation_id":"4ecc7311-9c1c-4e7d-a268-fd73efc6221a","operation":"http.request","route":"/api/standalone/preferences","method":"GET","status":200,"outcome":"success","duration_ms":23.807,"api_calls":0}
+{"timestamp":"2026-12-23T07:24:59.879Z","level":"info","event":"operation.complete","measurement":"server","correlation_id":"4b6f9bc6-f8c7-43d3-8256-bbf7c0c8fd00","operation":"http.request","route":"/api/standalone/notifications","method":"GET","status":200,"outcome":"success","duration_ms":31.999,"api_calls":0}
+{"timestamp":"2026-12-23T07:24:59.985Z","level":"info","event":"operation.complete","measurement":"server","correlation_id":"3bf6b206-ffeb-4e69-8dd0-132cf859ad46","operation":"http.request","route":"/unclassified","method":"POST","status":200,"outcome":"success","duration_ms":37.526,"api_calls":0}
+{"timestamp":"2026-12-23T07:25:00.013Z","level":"info","event":"operation.complete","measurement":"server","correlation_id":"f1e9a071-36ed-4cf6-8adf-6e87f01fcd0a","operation":"http.request","route":"/unclassified","method":"GET","status":200,"outcome":"success","duration_ms":23.605,"api_calls":0}
+{"timestamp":"2026-12-23T07:25:00.044Z","level":"info","event":"operation.complete","measurement":"server","correlation_id":"32e676ba-91a4-4978-92fc-3b5f497a4fb6","operation":"http.request","route":"/unclassified","method":"GET","status":200,"outcome":"success","duration_ms":54.457,"api_calls":0}
+{"timestamp":"2026-12-23T07:25:01.992Z","level":"info","event":"operation.complete","measurement":"server","correlation_id":"dc36c691-7deb-48df-9c1e-058c169cb0d2","operation":"http.request","route":"/unclassified","method":"GET","status":200,"outcome":"success","duration_ms":43.321,"api_calls":0}
+{"timestamp":"2026-12-23T07:25:02.005Z","level":"info","event":"operation.complete","measurement":"server","correlation_id":"c63650fd-ae4e-417a-bd75-c9f75050a051","operation":"http.request","route":"/unclassified","method":"GET","status":200,"outcome":"success","duration_ms":56.31,"api_calls":0}
+{"timestamp":"2026-12-23T07:25:02.134Z","level":"info","event":"operation.complete","measurement":"server","correlation_id":"6de0c3eb-4a29-4484-b696-95b41e4e073c","operation":"http.request","route":"/unclassified","method":"POST","status":200,"outcome":"success","duration_ms":19.205,"api_calls":0}
+{"timestamp":"2026-12-23T07:25:02.154Z","level":"info","event":"operation.complete","measurement":"server","correlation_id":"71310051-e078-4d57-bac2-3a9a38dbb0cd","operation":"http.request","route":"/unclassified","method":"GET","status":200,"outcome":"success","duration_ms":16.671,"api_calls":0}
+{"timestamp":"2026-12-23T07:25:02.169Z","level":"info","event":"operation.complete","measurement":"server","correlation_id":"51451a4d-918b-4336-a4e6-be656738d3e1","operation":"http.request","route":"/unclassified","method":"GET","status":200,"outcome":"success","duration_ms":31.95,"api_calls":0}
+{"timestamp":"2026-12-23T07:25:02.186Z","level":"info","event":"operation.complete","measurement":"server","correlation_id":"a5f14db4-e9ec-461d-9993-aada34e08620","operation":"http.request","route":"/unclassified","method":"GET","status":200,"outcome":"success","duration_ms":19.17,"api_calls":0}
+
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+AssertionError [ERR_ASSERTION]: Standalone browser regression
+
+1 !== 0
+
+    at file:///R:/git/Timberserver/GrocyFlow-standalone/tests/standalone/http.mts:681:10
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5) {
+  generatedMessage: false,
+  code: 'ERR_ASSERTION',
+  actual: 1,
+  expected: 0,
+  operator: 'strictEqual',
+  diff: 'simple'
+}
+
+Node.js v24.14.0

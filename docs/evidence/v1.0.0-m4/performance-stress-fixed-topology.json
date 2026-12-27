@@ -1,0 +1,104 @@
+{
+  "status": "failed",
+  "method": "diagnostic 100ms worker cadence, equal per-product batch topology, 100 measured operations after 20 warmups",
+  "gate": "max(10%,20ms) unchanged",
+  "additionalFailure": "Queue drained during the old fixture; expected queue_capacity, actual active. Formal fixture keeps all 5000 jobs safely pending/retrying with broken local SMTP.",
+  "results": {
+    "v060_actual_tag": {
+      "purchase": {
+        "samples": 100,
+        "warmups": 20,
+        "p50": 21.601300000000265,
+        "p95": 33.114700000000084,
+        "max": 71.98849999999993
+      },
+      "consume": {
+        "samples": 100,
+        "warmups": 20,
+        "p50": 19.464600000000246,
+        "p95": 24.484199999999873,
+        "max": 29.994799999999486
+      }
+    },
+    "m3_actual_129b39f": {
+      "purchase": {
+        "samples": 100,
+        "warmups": 20,
+        "p50": 23.019000000000233,
+        "p95": 31.299999999999272,
+        "max": 112.51800000000003
+      },
+      "consume": {
+        "samples": 100,
+        "warmups": 20,
+        "p50": 27.445700000000215,
+        "p95": 45.37119999999959,
+        "max": 74.57560000000012
+      }
+    },
+    "m4_smtp_off": {
+      "purchase": {
+        "samples": 100,
+        "warmups": 20,
+        "p50": 24.720099999998638,
+        "p95": 60.620600000002014,
+        "max": 91.47849999999744
+      },
+      "consume": {
+        "samples": 100,
+        "warmups": 20,
+        "p50": 26.841099999997823,
+        "p95": 56.410100000000966,
+        "max": 94.4336000000003
+      }
+    },
+    "m4_smtp_on": {
+      "purchase": {
+        "samples": 100,
+        "warmups": 20,
+        "p50": 34.66029999999955,
+        "p95": 92.9214000000029,
+        "max": 375.90669999999955
+      },
+      "consume": {
+        "samples": 100,
+        "warmups": 20,
+        "p50": 24.797599999998056,
+        "p95": 33.84140000000116,
+        "max": 112.03259999999864
+      }
+    },
+    "m4_smtp_broken": {
+      "purchase": {
+        "samples": 100,
+        "warmups": 20,
+        "p50": 28.12000000000262,
+        "p95": 42.986900000003516,
+        "max": 112.97490000000107
+      },
+      "consume": {
+        "samples": 100,
+        "warmups": 20,
+        "p50": 25.33810000000085,
+        "p95": 51.133099999999104,
+        "max": 67.5399000000034
+      }
+    },
+    "m4_queue_full": {
+      "purchase": {
+        "samples": 100,
+        "warmups": 20,
+        "p50": 27.129399999997986,
+        "p95": 90.57690000000002,
+        "max": 305.143799999998
+      },
+      "consume": {
+        "samples": 100,
+        "warmups": 20,
+        "p50": 23.451200000003155,
+        "p95": 34.60610000000452,
+        "max": 87.24269999999524
+      }
+    }
+  }
+}

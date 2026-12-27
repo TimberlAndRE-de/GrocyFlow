@@ -1,0 +1,17 @@
+{
+  "checks": 21,
+  "notRun": [],
+  "environment": "Disposable PG18 Docker named volumes on local Docker host; not TIMBERHOME representative storage",
+  "restore": {
+    "backupId": "2026-12-22T20-52-40.343Z-952ed8cc-bff5-4616-b112-ba3d05ca7a5f",
+    "epoch": "8a35db49-5901-41ad-9a3f-be577980cf1b",
+    "elapsedMs": 1336.906415,
+    "accepted": false,
+    "operatorElapsedMs": 28470.472899999993,
+    "toGatedAppMs": 30137.826899999985,
+    "toReadyMs": 37691.771099999954,
+    "scriptedAcknowledgement": true
+  },
+  "physicalDevices": "not tested",
+  "rtoClaim": "Synthetic elapsed time only; 2h RTO remains operator acceptance target"
+}

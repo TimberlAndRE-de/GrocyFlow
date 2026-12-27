@@ -5,9 +5,61 @@ import {
   packageEvidence,
   boundedBody,
 } from '../src/lib/server/catalog/off';
+import { ImageStore } from '../src/lib/server/catalog/images';
+describe('bounded image diagnostics', () => {
+  it.each([
+    [404, 'not_found'],
+    [429, 'rate_limited'],
+    [500, 'error'],
+    [200, 'error'],
+    [0, 'timeout'],
+  ] as const)(
+    'reports image failure %s without content',
+    async (status, result) => {
+      const report = vi.fn();
+      const images = new ImageStore('.', async () => {
+        if (!status) throw new DOMException('private', 'TimeoutError');
+        return new Response('private', {
+          status,
+          headers: { 'content-type': 'image/png' },
+        });
+      });
+      await expect(
+        images.prepare(
+          'https://images.openfoodfacts.org/images/products/synthetic.png',
+          report,
+        ),
+      ).rejects.toThrow();
+      expect(report.mock.calls).toEqual([[result, status || undefined]]);
+    },
+  );
+});
 const code = '0000000000017';
 const raw = (product: Record<string, unknown>) =>
   JSON.stringify({ status: 'success', product: { code, ...product } });
+describe('OFF diagnostic outcomes', () => {
+  it.each([
+    [200, 'found'],
+    [404, 'not_found'],
+    [429, 'rate_limited'],
+    [500, 'error'],
+    [0, 'timeout'],
+  ] as const)('reports %s once', async (status, result) => {
+    const report = vi.fn();
+    const client = new OffClient(async () => {
+      if (!status) throw new DOMException('private', 'TimeoutError');
+      return new Response(raw({ product_name: 'Synthetic' }), {
+        status,
+        headers: { 'content-type': 'application/json' },
+      });
+    });
+    const request = client.lookup(code, report);
+    if (status === 404) expect(await request).toBeNull();
+    else if (status === 200) expect((await request)?.code).toBe(code);
+    else await expect(request).rejects.toThrow();
+    expect(report.mock.calls).toEqual([[result, status || undefined]]);
+  });
+});
 describe('OFF exact package evidence', () => {
   it.each([
     ['237 ml', '237', 'ml'],

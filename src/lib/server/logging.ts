@@ -20,8 +20,9 @@ export type Operation =
   | 'type.change';
 type Fields = {
   product_id?: string;
+  off_result?: import('./catalog/off.ts').OffResult;
   barcode?: string;
-  stage?: 'lookup' | 'image' | 'refresh' | 'notifications';
+  stage?: 'lookup' | 'image' | 'refresh' | 'notifications' | 'mail';
   failure_class?:
     'unavailable' | 'missing' | 'download' | 'invalid' | 'storage';
   route?: string;
@@ -381,7 +382,12 @@ export async function upstream<T>(
   };
   try {
     const result = await work(request);
-    success = status !== undefined && status < 400;
+    success =
+      status !== undefined &&
+      (status < 400 ||
+        (status === 404 &&
+          target === 'open_food_facts' &&
+          route === '/external/open-food-facts/product/:barcode'));
     return result;
   } catch (e) {
     timeout ||= isTimeout(e);
@@ -416,6 +422,11 @@ export async function upstream<T>(
 function safeField(key: string, value: unknown): boolean {
   if (key === 'product_id')
     return typeof value === 'string' && /^[1-9][0-9]{0,18}$/.test(value);
+  if (key === 'off_result')
+    return (
+      typeof value === 'string' &&
+      ['found', 'not_found', 'timeout', 'rate_limited', 'error'].includes(value)
+    );
   if (key === 'barcode')
     return typeof value === 'string' && /^[0-9]{8,14}$/.test(value);
   if (value === undefined) return false;

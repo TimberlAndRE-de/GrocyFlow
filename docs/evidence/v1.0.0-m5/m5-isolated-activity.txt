@@ -1,0 +1,26 @@
+PostgreSQL 18.7 (Debian 18.7-1.pgdg13+5) on x86_64-pc-linux-gnu, compiled by gcc (Debian 14.2.0-19) 14.2.0, 64-bit
+ok activity 1 - populated 7 to 8 preserves receipt JSON, sessions, old actors and creates no historical events
+ok activity 2 - purchase journal is atomic, grouped, actor-bound and exact with readable immutable labels
+ok activity 3 - replay and concurrent identical commands produce exactly one activity group
+ok activity 4 - failed work rolls back both mutation and journal
+ok activity 5 - required journal failure prevents an otherwise successful booking
+ok activity 6 - lost committed response and receipt lookup never append duplicate history
+ok activity 7 - consumption stores exact negative quantities and batch before/after state
+ok activity 8 - product rename preserves old snapshots and legacy adoption labels
+ok activity 9 - multiple shopping positions finish as one complete grouped operation
+ok activity 10 - cancellation without mutation is not a successful household activity
+ok activity 11 - administrative changes are bounded and never exposed to ordinary users
+ok activity 12 - deactivated accounts remain referenced and self administrative changes still work
+ok activity 13 - runtime cannot insert, edit or delete committed journal rows
+ok activity 14 - stable snapshot pagination excludes late commits and concurrent new activities
+ok activity 15 - identical timestamps have a stable tie break with no duplicate pages
+ok activity 16 - 100000 entries preserve bounded pages, selective filters and actual index plans
+{"v060":{"samples":50,"warmups":10,"p50":33.654599999999846,"p95":183.1781000000001},"m2":{"samples":50,"warmups":10,"p50":33.727100000000064,"p95":40.623099999999795},"m3":{"samples":50,"warmups":10,"p50":31.96509999999762,"p95":164.4487999999983},"allowance":20}
+ok activity 17 - paired cumulative p95 stays within the v060 budget and records M2 separately
+ok activity 18 - concurrent household members retain their own actor and exact ledger integrity
+ok activity 19 - calendar-derived demand has a real System actor and repeated reconciliation creates no duplicate
+ok activity 20 - own password and session security events are secret-free and admin-only
+ok activity 21 - technical retention never removes permanent business history
+ok activity 22 - restore generation fences cursors while preserving visibility of all restored committed history
+ok activity 23 - normalized product changes retain exact nutrition values and bound text without copying raw evidence
+23 M3 PG18 history checks passed

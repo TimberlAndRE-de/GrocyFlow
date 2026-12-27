@@ -1,0 +1,2 @@
+PASS isolated cookies and images 9cb013d93d70f6cf2f1ceefb06fba31740d5b7816c34910f38a9974a06575ca4 c583a4c98f848d03099b566eca675b5099b02e234a77d1ca1934c11fc3c32b03
+PASS A restart and fresh restore, B unchanged

@@ -1,0 +1,22 @@
+{
+  "repository": "TimberlAndRE-de/GrocyFlow",
+  "runtimeCommit": "11afe3e84659d09987142f6895df8d768b68ffe1",
+  "localOnly": true,
+  "issues": [
+    {
+      "number": 76,
+      "url": "https://github.com/TimberlAndRE-de/GrocyFlow/issues/76",
+      "state": "open",
+      "bodyVerified": true,
+      "ownerAcceptance": "pending"
+    },
+    {
+      "number": 68,
+      "url": "https://github.com/TimberlAndRE-de/GrocyFlow/issues/68",
+      "state": "open",
+      "bodyVerified": true,
+      "ownerAcceptance": "pending"
+    }
+  ],
+  "releaseGatesPreserved": true
+}

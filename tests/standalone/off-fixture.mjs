@@ -6,6 +6,7 @@ if (
 )
   throw Error('Synthetic fixture requires isolated loopback database');
 const actual = globalThis.fetch;
+const seen = new Set();
 const image = await sharp({
   create: { width: 32, height: 32, channels: 3, background: '#2b8' },
 })
@@ -16,6 +17,14 @@ const fixtureFetch = async (input, init) => {
   const url = String(input);
   if (url.startsWith('https://world.openfoodfacts.org/api/v3.6/product/')) {
     const code = (url.split('/').at(-1) ?? '').split('.')[0];
+    if (/^900000000000[0-4]$/.test(code) && seen.has(code)) {
+      const status = [404, 429, 0, 500, 200][Number(code.at(-1))];
+      if (status === 0)
+        throw new DOMException('synthetic-private-timeout', 'TimeoutError');
+      if (status !== 200)
+        return new Response('synthetic-private-body', { status });
+    }
+    seen.add(code);
     const complete =
       ['0000000000031', '0000000000055'].includes(code) ||
       code.startsWith('9000000');

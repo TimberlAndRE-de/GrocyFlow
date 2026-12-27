@@ -1,3 +1,5 @@
+import { goSettingsPage } from './settings-navigation';
+import { resetFixtureLoginBudget } from './auth';
 import { test, expect, type Page } from '@playwright/test';
 import { randomUUID } from 'node:crypto';
 import { householdDay } from '../../src/lib/household-day';
@@ -5,12 +7,29 @@ import { addDay, scheduledAt } from '../../src/lib/backup-schedule';
 import { screenshotPair } from './screenshots';
 const base = 'http://localhost:4273';
 async function login(page: Page) {
+  await resetFixtureLoginBudget();
   await page.goto('/login');
-  await page.getByLabel('Passwort').fill('synthetic-m4-password');
+  await page.getByLabel('Benutzername').fill('synthetic-admin');
+  await page
+    .getByLabel('Passwort', { exact: true })
+    .fill('synthetic-m4-password');
   await page.getByRole('button', { name: 'Anmelden', exact: true }).click();
   await expect(
     page.getByRole('heading', { name: 'GrocyFlow', exact: true }),
   ).toBeVisible();
+  await page.context().setExtraHTTPHeaders(
+    await page.evaluate(() => ({
+      'X-GrocyFlow-Context': document
+        .querySelector('form[action="/logout"]')!
+        .getAttribute('data-session-context')!,
+      'X-CSRF-Token': (
+        document.querySelector(
+          'form[action="/logout"] input[name="csrf"]',
+        ) as HTMLInputElement
+      ).value,
+      'X-GrocyFlow-Protocol': '2',
+    })),
+  );
 }
 async function command(page: Page, action: string, payload: unknown) {
   if (process.env.GF_PG_DISPOSABLE !== '1' || !process.env.GF_BROWSER_EPOCH)
@@ -241,6 +260,10 @@ test('v051 cancelling product clarification starts a fresh two-second camera pau
 }) => {
   await page.route('**/api/standalone/lookup?barcode=v051-unknown', (route) =>
     route.fulfill({
+      headers: {
+        'X-GrocyFlow-Context':
+          route.request().headers()['x-grocyflow-context'] ?? '',
+      },
       contentType: 'application/json',
       body: JSON.stringify({
         proposal: {
@@ -300,7 +323,14 @@ test('v051 resumed view reloads server planning amounts without a stock mutation
     const product = body.products.find((x: { id: string }) => x.id === p.id);
     product.available = '0';
     product.expired = '500';
-    await route.fulfill({ response: r, json: body });
+    await route.fulfill({
+      headers: {
+        'X-GrocyFlow-Context':
+          route.request().headers()['x-grocyflow-context'] ?? '',
+      },
+      response: r,
+      json: body,
+    });
   });
   page.on('request', (r) => {
     if (
@@ -332,7 +362,14 @@ test('v051 local midnight timer refreshes a synthetic server projection without 
     const product = body.products.find((x: { id: string }) => x.id === p.id);
     product.available = '0';
     product.expired = '500';
-    await route.fulfill({ response: r, json: body });
+    await route.fulfill({
+      headers: {
+        'X-GrocyFlow-Context':
+          route.request().headers()['x-grocyflow-context'] ?? '',
+      },
+      response: r,
+      json: body,
+    });
   });
   page.on('request', (r) => {
     if (
@@ -356,6 +393,10 @@ test('v051 backup settings explain a rejected start and preserve the last succes
 }) => {
   await page.route('**/api/standalone/diagnostics', (route) =>
     route.fulfill({
+      headers: {
+        'X-GrocyFlow-Context':
+          route.request().headers()['x-grocyflow-context'] ?? '',
+      },
       contentType: 'application/json',
       body: JSON.stringify({
         backup: {
@@ -371,13 +412,8 @@ test('v051 backup settings explain a rejected start and preserve the last succes
   await page
     .getByRole('button', { name: 'Einstellungen', exact: true })
     .click();
-  const dialog = page.getByRole('dialog', {
-    name: 'Einstellungen',
-    exact: true,
-  });
-  await dialog
-    .getByRole('button', { name: 'Datensicherung', exact: true })
-    .click();
+  const dialog = page.getByRole('dialog');
+  await goSettingsPage(page, 'Datensicherung');
   await expect(dialog).toContainText('Start abgelehnt');
   await expect(dialog.getByRole('alert')).toContainText('nicht gestartet');
   await expect(dialog).toContainText('Letztes erfolgreiches Backup:');

@@ -1,14 +1,33 @@
+import { goSettingsPage } from './settings-navigation';
+import { resetFixtureLoginBudget } from './auth';
 import { test, expect } from '@playwright/test';
 import pkg from '../../package.json' with { type: 'json' };
 import { execFileSync } from 'node:child_process';
 import { screenshotPair } from './screenshots';
 test.beforeEach(async ({ page }) => {
+  await resetFixtureLoginBudget();
   await page.goto('/login');
-  await page.getByLabel('Passwort').fill('synthetic-m4-password');
+  await page.getByLabel('Benutzername').fill('synthetic-admin');
+  await page
+    .getByLabel('Passwort', { exact: true })
+    .fill('synthetic-m4-password');
   await page.getByRole('button', { name: 'Anmelden', exact: true }).click();
   await expect(
     page.getByRole('heading', { name: 'GrocyFlow', exact: true }),
   ).toBeVisible();
+  await page.context().setExtraHTTPHeaders(
+    await page.evaluate(() => ({
+      'X-GrocyFlow-Context': document
+        .querySelector('form[action="/logout"]')!
+        .getAttribute('data-session-context')!,
+      'X-CSRF-Token': (
+        document.querySelector(
+          'form[action="/logout"] input[name="csrf"]',
+        ) as HTMLInputElement
+      ).value,
+      'X-GrocyFlow-Protocol': '2',
+    })),
+  );
 });
 test('v050 settings expose actual release/build/schema metadata and licensed local catalog', async ({
   page,
@@ -17,7 +36,7 @@ test('v050 settings expose actual release/build/schema metadata and licensed loc
   expect(about.ok()).toBe(true);
   const metadata = await about.json();
   expect(metadata.version).toBe(pkg.version);
-  expect(metadata.schemaVersion).toBe(5);
+  expect(metadata.schemaVersion).toBe(9);
   expect(metadata.commit).toMatch(/^[a-f0-9]{40}$/);
   expect(metadata.commit).toBe(
     process.env.GF_BUILD_COMMIT ||
@@ -29,13 +48,8 @@ test('v050 settings expose actual release/build/schema metadata and licensed loc
   await page
     .getByRole('button', { name: 'Einstellungen', exact: true })
     .click();
-  const dialog = page.getByRole('dialog', {
-    name: 'Einstellungen',
-    exact: true,
-  });
-  await dialog
-    .getByRole('button', { name: 'Über GrocyFlow', exact: true })
-    .click();
+  const dialog = page.getByRole('dialog');
+  await goSettingsPage(page, 'Über GrocyFlow');
   await expect(
     dialog.getByRole('heading', { name: `GrocyFlow ${pkg.version}` }),
   ).toBeVisible();
@@ -56,9 +70,7 @@ test('v050 settings expose actual release/build/schema metadata and licensed loc
   await page.screenshot({
     path: `test-results/v050-about-${test.info().project.name}-light.png`,
   });
-  await dialog
-    .getByRole('button', { name: 'Produktarten', exact: true })
-    .click();
+  await goSettingsPage(page, 'Produktarten');
   await dialog.getByLabel('Nur verwendete Produktarten').uncheck();
   await dialog.getByLabel('Produktarten durchsuchen').fill('Mascarpone');
   await expect(
@@ -69,13 +81,11 @@ test('v050 settings expose actual release/build/schema metadata and licensed loc
     path: `test-results/v050-settings-${test.info().project.name}-light.png`,
   });
   await screenshotPair(page, 'type-settings');
-  await dialog.getByRole('button', { name: 'Kategorien', exact: true }).click();
+  await goSettingsPage(page, 'Kategorien');
   await expect(
     dialog.getByRole('button', { name: /Milchprodukte/ }),
   ).toBeVisible();
-  await dialog
-    .getByRole('button', { name: 'Datensicherung', exact: true })
-    .click();
+  await goSettingsPage(page, 'Datensicherung');
   await expect(dialog).toContainText('Letztes erfolgreiches Backup');
   await expect(
     dialog.getByRole('button', {
@@ -110,7 +120,14 @@ test('v050 shopping tiles and list share state and preference survives reload', 
     path: `test-results/v050-shopping-${test.info().project.name}-light.png`,
     fullPage: true,
   });
+  const wasDark = await page
+    .locator('html')
+    .evaluate((element) => element.classList.contains('dark'));
   await page.getByRole('button', { name: 'Farbschema wechseln' }).click();
+  // The theme effect runs after the persisted preferences have been reloaded.
+  // A screenshot alone does not wait for that CAS version to reach the client.
+  if (wasDark) await expect(page.locator('html')).not.toHaveClass(/\bdark\b/);
+  else await expect(page.locator('html')).toHaveClass(/\bdark\b/);
   await page.screenshot({
     path: `test-results/v050-shopping-${test.info().project.name}-dark.png`,
     fullPage: true,
@@ -201,9 +218,7 @@ test('v050 shared notification history can be read without changing inventory', 
       exact: true,
     })
     .click();
-  await expect(
-    page.getByRole('dialog', { name: 'Einstellungen', exact: true }),
-  ).toBeVisible();
+  await expect(page.locator('.settings-view')).toBeVisible();
   await screenshotPair(page, 'notification-settings');
 });
 test('v050 clarification presents synthetic local suggestion, manual selection and inline type without booking', async ({
@@ -237,6 +252,10 @@ test('v050 clarification presents synthetic local suggestion, manual selection a
     '**/api/standalone/lookup?barcode=8000000000001',
     async (route) =>
       route.fulfill({
+        headers: {
+          'X-GrocyFlow-Context':
+            route.request().headers()['x-grocyflow-context'] ?? '',
+        },
         contentType: 'application/json',
         body: JSON.stringify({
           proposal: {

@@ -1,0 +1,24 @@
+{
+  "v060": {
+    "samples": 50,
+    "warmups": 10,
+    "p50": 24.08779999999979,
+    "p95": 114.86380000000008
+  },
+  "m2": {
+    "samples": 50,
+    "warmups": 10,
+    "p50": 21.509100000000217,
+    "p95": 151.3662000000004
+  },
+  "m3": {
+    "samples": 50,
+    "warmups": 10,
+    "p50": 36.126100000001315,
+    "p95": 281.2710999999981
+  },
+  "allowanceMs": 20,
+  "deltaFromV060": 166.40729999999803,
+  "deltaFromM2": 129.90489999999772,
+  "storage": "disposable Docker named volume in host VM; not TIMBERHOME HDD/Btrfs"
+}

@@ -1,0 +1,11 @@
+# Optional per-stack file. The operator creates the key before this overlay is added.
+services:
+  app-m5:
+    environment:
+      GF_MAIL_KEY_FILE: /run/secrets/mail-key.json
+    secrets:
+      - source: mail_key
+        target: mail-key.json
+secrets:
+  mail_key:
+    file: ${GF_SECRETS_DIR:?Set a private absolute secrets directory}/mail-key.json

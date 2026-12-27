@@ -1,0 +1,95 @@
+[
+  {
+    "image": "ghcr.io/timberlandre-de/grocyflow:0.5.1",
+    "kind": "app-start",
+    "startToHealthyMs": 2568.3044999999984,
+    "stats": {
+      "BlockIO": "74.2MB / 0B",
+      "CPUPerc": "1.30%",
+      "Container": "7f5f612f097649d7c85dd656cb4648e0bb3ad7b77e8a444be666c274bcc14a86",
+      "ID": "7f5f612f0976",
+      "MemPerc": "6.61%",
+      "MemUsage": "33.85MiB / 512MiB",
+      "Name": "grocyflow-m5-test-c80549f6bb-source-app-m5-1",
+      "NetIO": "10.9kB / 11.4kB",
+      "PIDs": "12"
+    }
+  },
+  {
+    "image": "ghcr.io/timberlandre-de/grocyflow:0.5.1-postgres",
+    "kind": "old-db-restart",
+    "startToHealthyMs": 11375.922699999996,
+    "stats": {
+      "BlockIO": "0B / 17.4MB",
+      "CPUPerc": "0.01%",
+      "Container": "b86ea57241b6fac36fb8b10c166f0be44fa9edaec363fdbab4268693434377a4",
+      "ID": "b86ea57241b6",
+      "MemPerc": "4.63%",
+      "MemUsage": "35.59MiB / 768MiB",
+      "Name": "grocyflow-m5-test-c80549f6bb-source-db-m5-1",
+      "NetIO": "125kB / 2.85MB",
+      "PIDs": "9"
+    }
+  },
+  {
+    "image": "postgres:18-trixie",
+    "startToHealthyMs": 11727.699699999997,
+    "stats": {
+      "BlockIO": "184kB / 606kB",
+      "CPUPerc": "0.16%",
+      "Container": "30ebf30bdffc521333331800dd37082ebd52ac5db164e80dd8a8c1f19bc43997",
+      "ID": "30ebf30bdffc",
+      "MemPerc": "4.71%",
+      "MemUsage": "36.14MiB / 768MiB",
+      "Name": "grocyflow-m5-test-c80549f6bb-source-db-m5-1",
+      "NetIO": "129kB / 2.85MB",
+      "PIDs": "9"
+    }
+  },
+  {
+    "image": "ghcr.io/timberlandre-de/grocyflow:0.5.1-postgres",
+    "startToHealthyMs": 12198.286500000046,
+    "stats": {
+      "BlockIO": "0B / 606kB",
+      "CPUPerc": "0.06%",
+      "Container": "c0ec8b1e3a17ccc45912465595108a7fad9fc833a556bc818cf6bdc9b77254c3",
+      "ID": "c0ec8b1e3a17",
+      "MemPerc": "4.60%",
+      "MemUsage": "35.34MiB / 768MiB",
+      "Name": "grocyflow-m5-test-c80549f6bb-source-db-m5-1",
+      "NetIO": "129kB / 2.85MB",
+      "PIDs": "9"
+    }
+  },
+  {
+    "image": "postgres:18-trixie",
+    "startToHealthyMs": 12753.923300000024,
+    "stats": {
+      "BlockIO": "0B / 606kB",
+      "CPUPerc": "0.04%",
+      "Container": "5d95eece75da950960229accecf5ea490293ba01a6ec54574b7a73996ecbb87f",
+      "ID": "5d95eece75da",
+      "MemPerc": "4.61%",
+      "MemUsage": "35.41MiB / 768MiB",
+      "Name": "grocyflow-m5-test-c80549f6bb-source-db-m5-1",
+      "NetIO": "127kB / 2.85MB",
+      "PIDs": "9"
+    }
+  },
+  {
+    "image": "grocyflow:m3-local",
+    "kind": "app-start",
+    "startToHealthyMs": 2141.1916999999667,
+    "stats": {
+      "BlockIO": "0B / 0B",
+      "CPUPerc": "2.21%",
+      "Container": "77cbb8062f4a4e0b1cc795344a43d3fa043ac80b7ce24f031f14df8509fcdf98",
+      "ID": "77cbb8062f4a",
+      "MemPerc": "6.50%",
+      "MemUsage": "33.3MiB / 512MiB",
+      "Name": "grocyflow-m5-test-c80549f6bb-source-app-m5-1",
+      "NetIO": "11.9kB / 12.8kB",
+      "PIDs": "12"
+    }
+  }
+]

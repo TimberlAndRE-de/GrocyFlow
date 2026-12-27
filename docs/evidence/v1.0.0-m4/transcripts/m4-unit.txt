@@ -1,0 +1,12 @@
+
+> grocyflow@0.6.0 test
+> vitest run tests/mail.test.ts
+
+
+ RUN  v5.1.2 R:/git/Timberserver/GrocyFlow-standalone
+
+
+ Test Files  1 passed (1)
+      Tests  14 passed (14)
+   Start at  12:29:34
+   Duration  705ms (import 62%, transform 18%, tests 17%, worker 3%)

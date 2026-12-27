@@ -1,0 +1,1 @@
+PASS: schema-5/6/7/8 backup/verify/fresh restore; personal and journal data preserved; old sessions/cursors/epochs fenced; exact values, images, actor references and ACK retained. Linux UID 1000, synthetic PG18.

@@ -1,5 +1,93 @@
 # Agent instructions
 
+## M4-UX local authorization (2026-12-23)
+
+Owner approved the settings navigation and presentation redesign from 60ee50d,
+runtime baseline 11afe3e, schema 9. Implement grouped mobile settings/subpages,
+responsive desktop sidebar, unified supported notification channels, modern SMTP,
+history/back/focus and unsaved-draft handling. Preserve all existing permissions,
+API consent/security semantics and scan request counts. No schema/backend/business
+changes unless a small compatible UX API adjustment is actually necessary and
+documented. No stock/scanner/shopping/due/history redesign, M5, push/PR/merge/tag,
+release/image publication/deployment/TIMBERHOME. Local commits, synthetic local
+SMTP/PG/browser tests/screenshots and #76/#68 updates authorized. Finish
+docs/v1.0.0-m4-ux-review.md and present key real screenshots directly, then stop
+for Owner acceptance. Physical device/NAS, remote security and release gates stay open.
+
+## M4 local implementation authorization (2026-12-22)
+
+Owner approved docs/v1.0.0-m4-plan.md packages M4.1-M4.8 and all 16 criteria,
+with the binding clarifications in the current M4 implementation attachment.
+Implement additive schema 9, transactional facts, asynchronous projection and
+bounded persistent outbox in the existing App process. Separate private SMTP
+key, mandatory verified TLS, current personal consent, restore quarantine and
+safe bounded retries/unknown semantics are mandatory. Local commits, synthetic
+PG18/SMTP/container/recovery/performance/browser tests and #76 updates authorized.
+Only local SMTP sinks; no external provider connections or real email.
+Preserve M1-M3, historical migrations/receipts, scan requests and cumulative
+p95 budget. No additional permanent services or automatic startup migrations.
+No push/PR/merge/release/tag/image publication/deployment/TIMBERHOME, M5 or M6.
+Genuine Gmail delivery, remote CI/security, physical device/NAS and final release
+gates remain open. Finish docs/v1.0.0-m4-review.md and stop for Owner acceptance.
+This explicitly supersedes the older M4 planning-only restriction below.
+
+## M3 accepted; M4 planning only (2026-12-22)
+
+Owner has given final local technical and optical acceptance for M3 #75,
+including final presentation commit 129b39f and evidence/report commit 3a0be51.
+No further M3 UX changes. Authorizes formal closeout, evidence/completeness audit,
+documentation/local commits and updates to #75/#68. M4 #76 is planning only:
+submit concrete architecture, work packages and acceptance criteria for approval.
+No M4 source/schema/dependency/config implementation, push/PR/merge/release/tag,
+image publication/deployment/TIMBERHOME access. Global remote CI/CodeQL/Trivy,
+physical smartphone/NAS and final release gates remain open.
+This supersedes historical statements that M3 is still pending Owner acceptance.
+
+## v1.0.0 M3 UX authorization (2026-12-22)
+
+Owner requests a dedicated compact history view, collapsed filters/details,
+accessible whole-row disclosures, deterministic identity avatars and German
+presentation, with real synthetic browser evidence. Local implementation,
+tests/containers/screenshots, commits and progress in existing #75 authorized.
+Schema 8, persistence, transactions, commands, auth, pagination and recovery stay
+unchanged; a small documented additive read projection is permitted if necessary.
+No push/PR/merge/release/tag/image publication/deployment/TIMBERHOME or M4.
+M3 remains pending explicit Owner acceptance after UX correction.
+
+## v1.0.0 M3 authorization (2026-12-21)
+
+Owner accepted local M2 f4a593f/5419d00 and authorizes full local M3 history,
+synthetic tests/containers/performance, necessary additive schema 8, local commits
+and progress in #68/#74/#75. Preserve M1/M2, atomic history, exact quantities,
+scan UX/request count and recovery contracts. No push/PR/merge/release/tag/image
+publication/deployment/production access, M4-M6, undo or #69. Stop for M3 review.
+Remote CI/CodeQL/Trivy and physical smartphone/NAS remain final gates.
+This supersedes the M2-only authorization below.
+
+## v1.0.0 M2 authorization (2026-12-21)
+
+Owner accepted local M1 fa92820/7dca8f8 and authorizes full local M2, synthetic
+tests, schema changes as needed, local commits and progress in #68/#73/#74.
+Preserve all M1 security/scan/business contracts. No push/PR/merge/release/tag,
+image publication, deployment, production access, M3-M6 or #69. Stop for M2 review.
+Remote CI/CodeQL/Trivy and physical smartphone/NAS remain final gates.
+This current authorization supersedes the M1-only restriction below.
+
+## v1.0.0 M1 authorization (2026-12-21)
+
+Owner approved the architecture and local implementation/commits for M1 only.
+Start from verified origin/develop f00206f (same tree as released v0.6.0).
+Implement additive identity schema, Argon2id, persistent sessions/login limits,
+CSRF, role foundations, private operator bootstrap/recovery, forced password
+change, actor-bound commands/receipts/cancellations/reconciliation and browser
+isolation. Basic login/password UI is included; full M2 user/profile UI is not.
+Public tracking issues #73–#78 and links to #68/#67/#52 were explicitly authorized.
+Preserve scan UX/request count, exact quantities, backup architecture, two
+permanent services and manual start. Synthetic isolated data only. No startup
+migrations, TIMBERHOME access, push/PR/merge/release/image publishing/deployment
+or M2–M6 implementation. Stop after M1 for Owner review. Current request
+supersedes historical prohibitions on v1.0.0/schema changes below.
+
 ## v0.6.0 final release authorization (2026-12-19)
 
 Owner approves official postgres:18-trixie as the moving default tag for Dockhand

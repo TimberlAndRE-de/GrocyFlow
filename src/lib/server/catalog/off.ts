@@ -222,17 +222,31 @@ export function normalizeOff(code: string, raw: string): OffEvidence | null {
     retrievedAt: new Date().toISOString(),
   };
 }
+export type OffResult =
+  'found' | 'not_found' | 'timeout' | 'rate_limited' | 'error';
+export type OffReport = (result: OffResult, status?: number) => void;
+export function failureResult(e: unknown, status?: number): OffResult {
+  if (status === 429) return 'rate_limited';
+  if (status === 404) return 'not_found';
+  return e instanceof Error && ['TimeoutError', 'AbortError'].includes(e.name)
+    ? 'timeout'
+    : 'error';
+}
 export class OffClient {
   private times: number[] = [];
   private request: typeof fetch;
   constructor(request: typeof fetch = fetch) {
     this.request = request;
   }
-  async lookup(code: string): Promise<OffEvidence | null> {
+  async lookup(code: string, report?: OffReport): Promise<OffEvidence | null> {
     if (!/^\d{8,14}$/.test(code)) return null;
     const now = Date.now();
     this.times = this.times.filter((t) => now - t < 60000);
-    if (this.times.length >= 15) throw new OffUnavailable();
+    if (this.times.length >= 15) {
+      report?.('rate_limited');
+      throw new OffUnavailable();
+    }
+    let status: number | undefined;
     this.times.push(now);
     try {
       const response = await this.request(
@@ -246,7 +260,11 @@ export class OffClient {
           },
         },
       );
-      if (response.status === 404) return null;
+      status = response.status;
+      if (status === 404) {
+        report?.('not_found', status);
+        return null;
+      }
       if (
         !response.ok ||
         !/^application\/json(?:;|$)/i.test(
@@ -254,13 +272,16 @@ export class OffClient {
         )
       )
         throw new OffUnavailable();
-      return normalizeOff(
+      const evidence = normalizeOff(
         code,
         new TextDecoder('utf-8', { fatal: true }).decode(
           await boundedBody(response, 1048576),
         ),
       );
-    } catch {
+      report?.(evidence ? 'found' : 'not_found', status);
+      return evidence;
+    } catch (e) {
+      report?.(failureResult(e, status), status);
       throw new OffUnavailable();
     }
   }

@@ -1,0 +1,20 @@
+Base: f0ce692
+Presentation build: 129b39f9e88768814c3ee45da16854d1771d0fad
+
+No changes against base in:
+db
+ops
+scripts
+src/lib/server
+src/lib/activity-types.ts
+src/lib/components/StandaloneApp.svelte
+src/lib/components/ExperiencePanel.svelte
+src/routes
+package.json
+package-lock.json
+playwright.standalone.config.ts
+
+Presentation only: ActivityPanel.svelte and activity-presentation.ts; associated tests.
+No schema, query, persistence, trigger, command, receipt, auth, backup, restore, filter or request-logic change.
+
+ActivityPanel props/state/load/detail/context lifecycle script: exact text match versus f0ce692 (imports excluded).

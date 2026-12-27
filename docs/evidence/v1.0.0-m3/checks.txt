@@ -1,0 +1,46 @@
+M3 local synthetic verification; functional image source f1f38e3; browser synchronization 0e0d1c7.
+No remote CI/CodeQL/Trivy or physical phone/NAS acceptance.
+
+m3-unit.log
+ Test Files  36 passed (36)
+      Tests  526 passed (526)
+
+m3-identity.log
+ok identity 12 - persistent rate limit survives service replacement and cannot be bypassed with another IP
+14 M1 PG18 identity checks passed
+
+m3-users.log
+M2 PostgreSQL checks passed: 19
+
+m3-postgres-acceptance.log
+20 real PostgreSQL integration checks passed
+25 real PostgreSQL M2 integration cases passed
+23 real PostgreSQL M3 integration cases passed
+26 real PostgreSQL M4 integration cases passed
+23 experience PostgreSQL checks passed
+14 v0.5.1 PostgreSQL checks passed
+  86 passed (4.6m)
+7 M4 real HTTP security/cancellation cases and browser suite passed
+
+m3-reference-browser.log
+  48 passed (1.3m)
+
+m3-activity-final.log
+23 M3 PG18 history checks passed
+
+m3-matrix.log
+20 M5 deployment/backup/restore checks passed; restoration 27844 ms (synthetic only)
+
+m3-container-smoke.log
+Container smoke passed: non-root, login, cookies, private routes, CSRF and logout.
+
+m3-check-final.log
+svelte-check found 0 errors and 0 warnings
+
+m3-recovery.log
+PASS: schema-5/6/7/8 backup/verify/fresh restore; personal and journal data preserved; old sessions/cursors/epochs fenced; exact values, images, actor references and ACK retained. Linux UID 1000, synthetic PG18.
+
+Operator TypeScript: passed (native exit 0).
+ESLint/Prettier: passed (native exit 0).
+App/reference builds: passed.
+Local operator/runtime/identity-test image builds: passed.

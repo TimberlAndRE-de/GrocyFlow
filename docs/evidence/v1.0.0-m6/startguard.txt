@@ -1,0 +1,1 @@
+Missing cluster, wrong UID/path/mode refuse startup without initialization.

@@ -1,0 +1,14 @@
+{
+  "environment": "Synthetic Windows host / durable Docker PG18; engine only, not smartphone or NAS",
+  "baseline": {
+    "samples": 50,
+    "p50": 23.403699999999844,
+    "p95": 33.27610000000004
+  },
+  "current": {
+    "samples": 50,
+    "p50": 22.30540000000019,
+    "p95": 63.28989999999976
+  },
+  "allowedAdditionalMs": 20
+}

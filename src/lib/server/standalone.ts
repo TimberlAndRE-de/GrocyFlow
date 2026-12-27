@@ -1,7 +1,10 @@
+import { lockActor, currentActor } from './auth-context.ts';
+import { Mail } from './mail.ts';
+import { Identity } from './identity.ts';
 import * as env from '$app/env/private';
 import { untilNextDay } from '../household-day.ts';
 import { summarizeBatches } from './stock-availability.ts';
-import { existsSync } from 'node:fs';
+import { existsSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { Database } from './database/database.ts';
 import { InventoryEngine } from './inventory/engine.ts';
@@ -19,17 +22,10 @@ import { upstream, log } from './logging.js';
 import { inventoryTiming } from './inventory/services.ts';
 import { id, uuid, object, InventoryError } from './inventory/contract.ts';
 export function authConfig() {
-  if (
-    !env.GROCYFLOW_PASSWORD ||
-    !env.GROCYFLOW_SESSION_SECRET ||
-    env.GROCYFLOW_SESSION_SECRET.length < 32
-  )
-    throw new Error('Zugangskonfiguration fehlt');
-  return {
-    password: env.GROCYFLOW_PASSWORD,
-    secret: env.GROCYFLOW_SESSION_SECRET,
-    timezone: env.GROCYFLOW_TIMEZONE || 'Europe/Berlin',
-  };
+  return { timezone: env.GROCYFLOW_TIMEZONE || 'Europe/Berlin' };
+}
+export function identity() {
+  return new Identity(standalone().database);
 }
 let services: ReturnType<typeof create> | undefined;
 let shuttingDown = false;
@@ -59,10 +55,63 @@ function create() {
     throw new Error('Standalone-Konfiguration fehlt');
   const maximum = env.GF_POOL_MAX === undefined ? 4 : Number(env.GF_POOL_MAX);
   const database = new Database(env.GF_DATABASE_URL, maximum, {
-    schemaVersion: 5,
+    schemaVersion: 9,
     timezone: authConfig().timezone,
   });
   const experience = new Experience(database, authConfig().timezone);
+  const mailDatabase = new Database(env.GF_DATABASE_URL, 1, {
+    schemaVersion: 9,
+    timezone: authConfig().timezone,
+  });
+  let mailCa: string | undefined;
+  if (env.GF_MAIL_CA_FILE) {
+    try {
+      const caFile = statSync(env.GF_MAIL_CA_FILE);
+      if (!caFile.isFile() || caFile.size > 262144)
+        throw Error('invalid_mail_ca');
+      mailCa = readFileSync(env.GF_MAIL_CA_FILE, 'utf8');
+    } catch {
+      mailCa = 'Invalid private CA configuration';
+    }
+  }
+  const mail = new Mail(mailDatabase, {
+    appOrigin: process.env.ORIGIN,
+    keyPath: env.GF_MAIL_KEY_FILE,
+    ca: mailCa,
+    blocked: () => shuttingDown || restorePending(),
+    onFailure: () =>
+      log('warn', 'catalog.optional', {
+        stage: 'mail',
+        failure_class: 'storage',
+      }),
+  });
+  let mailTimer: ReturnType<typeof setTimeout>;
+  const scheduleMail = () => {
+    if (shuttingDown) return;
+    mailTimer = setTimeout(() => {
+      void mail
+        .tick(false)
+        .catch(() => {
+          log('warn', 'catalog.optional', {
+            stage: 'mail',
+            failure_class: 'storage',
+          });
+        })
+        .finally(scheduleMail);
+    }, 30000);
+    mailTimer.unref();
+  };
+  scheduleMail();
+  const stopMail = () => {
+    clearTimeout(mailTimer);
+    mail.stop();
+  };
+  process.once('SIGTERM', stopMail);
+  process.once('SIGINT', stopMail);
+  process.once('sveltekit:shutdown', () => {
+    stopMail();
+    void mail.shutdown().finally(() => mailDatabase.close());
+  });
   const catalog = new Catalog(
     database,
     new ImageStore(env.GF_IMAGE_DIR, (input, init) =>
@@ -113,7 +162,7 @@ function create() {
   schedule(true);
   process.once('SIGTERM', () => clearTimeout(timer));
   process.once('SIGINT', () => clearTimeout(timer));
-  return { database, catalog, stock, shopping, experience };
+  return { database, catalog, stock, shopping, experience, mail };
 }
 export function standalone() {
   return (services ??= create());
@@ -223,6 +272,7 @@ export async function referenceStatus(raw: unknown, cancel = false) {
     throw new InventoryError('invalid');
   const { database } = standalone();
   return database.transaction(async (client) => {
+    await lockActor(client, String(p.action));
     if (
       !(
         await client.query('SELECT gf.lock_command_epoch($1) AS valid', [epoch])
@@ -234,23 +284,31 @@ export async function referenceStatus(raw: unknown, cancel = false) {
     ]);
     const rows = (
       await client.query(
-        'SELECT epoch::text,action,receipt FROM gf.idempotency_records WHERE command_id=$1',
+        'SELECT actor_user_id::text,epoch::text,action,receipt FROM gf.idempotency_records WHERE command_id=$1',
         [commandId],
       )
     ).rows;
     if (rows.length) {
-      if (rows[0].epoch !== epoch || rows[0].action !== p.action)
+      if (
+        rows[0].actor_user_id !== currentActor()?.userId ||
+        rows[0].epoch !== epoch ||
+        rows[0].action !== p.action
+      )
         throw new InventoryError('conflict');
       return { status: 'confirmed', receipt: rows[0].receipt };
     }
     const cancelled = (
       await client.query(
-        'SELECT epoch::text,action FROM gf.command_cancellations WHERE command_id=$1',
+        'SELECT actor_user_id::text,epoch::text,action FROM gf.command_cancellations WHERE command_id=$1',
         [commandId],
       )
     ).rows;
     if (cancelled.length) {
-      if (cancelled[0].epoch !== epoch || cancelled[0].action !== p.action)
+      if (
+        cancelled[0].actor_user_id !== currentActor()?.userId ||
+        cancelled[0].epoch !== epoch ||
+        cancelled[0].action !== p.action
+      )
         throw new InventoryError('conflict');
       return { status: 'cancelled' };
     }
@@ -269,9 +327,11 @@ async function background() {
   const s = standalone();
   if (shuttingDown || restorePending() || !(await s.database.ready())) return;
   await s.experience.check();
+  await s.database.transaction((c) =>
+    c.query('SELECT gf.activity_prune_security()'),
+  );
   const diagnostics = await backupDiagnostics();
   if (!diagnostics.enabled) return;
-  const prefs = await s.experience.preferences();
   await s.experience.notice(
     'backup:failure',
     'backupFailure',
@@ -286,7 +346,7 @@ async function background() {
       !!diagnostics.deadlineExceeded,
     String(diagnostics.failure || diagnostics.lastScheduledDate || 'pending'),
   );
-  if (prefs.value.backupSuccess && diagnostics.lastSuccessAt) {
+  if (diagnostics.lastSuccessAt) {
     const raw = JSON.parse(
       await readFile(
         join(env.GF_BACKUP_ROOT || '/backups', 'status.json'),
