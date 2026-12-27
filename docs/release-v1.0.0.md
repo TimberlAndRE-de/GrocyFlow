@@ -1,6 +1,6 @@
-﻿# GrocyFlow v1.0.0 – Entwurf der Release Notes
+# GrocyFlow v1.0.0 – Release Notes
 
-**Unveröffentlicht.** Die technische [Lokalabnahme](v1.0.0-m6-review.md) ist abgeschlossen. **Die praktische NAS-, Dockhand-, Smartphone- und PWA-Abnahme steht bei Veröffentlichung noch aus.** Sie erfolgt erst im gesondert freigegebenen [Wartungsfenster](timberhome-v1.0.0.md) vor Öffnung des regulären Schreibbetriebs. Echte Gmail-Zustellung ist separat zu prüfen. Keine Image-Referenz in diesem Entwurf ist zur Installation freigegeben.
+Die technische [Lokalabnahme](v1.0.0-m6-review.md) ist abgeschlossen. **Die praktische NAS-, Dockhand-, Smartphone- und PWA-Abnahme steht bei Veröffentlichung noch aus.** Sie erfolgt erst im gesondert freigegebenen [Wartungsfenster](timberhome-v1.0.0.md) vor Öffnung des regulären Schreibbetriebs. Echte Gmail-Zustellung ist separat zu prüfen.
 
 ## Änderungen gegenüber v0.6.0
 
@@ -24,7 +24,3 @@ vollständig erfolgreicher CI des finalen main-Commits. Die veröffentlichte
 Release-Beschreibung wird durch den Workflow um den tatsächlichen Commit, die
 geprüften Digests und Wiederherstellungs-/Security-Nachweise ergänzt. Keine
 Produktivfreigabe; #68 und #78 bleiben bis zur praktischen Abnahme offen.
-
-## Vor Veröffentlichung zu ergänzen
-
-Endgültigen Commit, Tag, App- und Operator-Digests, getesteten PostgreSQL-Digest, Paketbestand, CI- und Sicherheitsberichte, Recovery-Zeiten, ausstehenden Gerätestatus und dokumentierte Owner-Entscheidungen für den tatsächlichen Releasekandidaten eintragen.

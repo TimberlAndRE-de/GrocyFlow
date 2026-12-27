@@ -42,21 +42,17 @@ if (
 const restore = JSON.parse(
   await readFile('test-results/standalone-m5-restore.json', 'utf8'),
 );
-if (!Number.isFinite(restore.restore?.operatorElapsedMs) || restore.checks < 1)
+const validTime = Number.isFinite(restore.restore?.operatorElapsedMs);
+if (!validTime || restore.checks < 1)
   throw Error('Missing successful published recovery evidence');
 const runUrl = 'https://github.com/TimberlAndRE-de/GrocyFlow/actions/runs/';
 const docsUrl =
   'https://github.com/TimberlAndRE-de/GrocyFlow/blob/v1.0.0/docs/';
-const notes = (await readFile('docs/release-v1.0.0.md', 'utf8'))
-  .replace(/^\uFEFF/, '')
-  .replace('# GrocyFlow v1.0.0 – Entwurf der Release Notes', '# GrocyFlow v1.0.0')
-  .replace('**Unveröffentlicht.** ', '')
-  .replace(
-    ' Keine Image-Referenz in diesem Entwurf ist zur Installation freigegeben.',
-    '',
-  )
-  .split('## Vor Veröffentlichung zu ergänzen')[0]
-  .replace(/\]\(([^):]+\.md)\)/g, (_, path) => '](' + docsUrl + path + ')');
+const noteSource = await readFile('docs/release-v1.0.0.md', 'utf8');
+const notes = noteSource.replace(
+  /\]\(([^):]+\.md)\)/g,
+  (_, path) => '](' + docsUrl + path + ')',
+);
 
 const body =
   notes +
