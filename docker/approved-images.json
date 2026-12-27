@@ -1,6 +1,8 @@
 {
-  "release": "0.6.0",
+  "release": "1.0.0",
   "images": [
+    "ghcr.io/timberlandre-de/grocyflow:1.0.0@sha256:fd6d014919138d9ad758c5dc75c48a62d37787aa5ba068edff5724e5fb49c5b9",
+    "ghcr.io/timberlandre-de/grocyflow:1.0.0-operator@sha256:0b5596f65faa992d6d4c88450fb473c327d27c6075234b1d9da51b917a86a3dd",
     "ghcr.io/timberlandre-de/grocyflow:0.6.0",
     "ghcr.io/timberlandre-de/grocyflow:0.6.0-operator",
     "postgres:18-trixie"

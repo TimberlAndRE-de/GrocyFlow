@@ -8,13 +8,17 @@ Der Owner hat diesen Pfad am 19.12.2026 freigegeben und die bisherigen
 Funktions-/Integritäts-/Recovery-Nachweise akzeptiert. Tatsächlich getestete
 DB-Digests und Paketstände werden weiterhin in CI-/Release-Evidence aufgezeichnet.
 
-`docker/approved-images.json` führt die beiden eigenen unveränderlichen 0.6.0-
-Versionstags und den beweglichen offiziellen DB-Tag. Die Release-Evidence ergänzt
-die tatsächlichen eigenen Digests nach Veröffentlichung; ältere Upgrade-Referenzen
-bleiben in `docker/images.json` erhalten. Keine produktiven
-Credentials oder Daten gehören in diese Inventare.
+`docker/approved-images.json` führt seit Veröffentlichung von v1.0.0 die beiden
+verifizierten v1.0.0-App-/Operator-Referenzen mit unveränderlichen Digests aus der
+[Release-Evidence](https://github.com/TimberlAndRE-de/GrocyFlow/releases/tag/v1.0.0).
+Die beiden unveränderlichen 0.6.0-Versionstags bleiben für die noch laufende
+Altinstallation und den Rückfall im täglichen Monitoring erhalten. Sie werden
+erst nach praktischer Abnahme und separater Entscheidung zur Rückfallvorsorge
+entfernt. Der bewegliche offizielle DB-Tag bleibt unverändert; ältere Upgrade-
+Referenzen verbleiben in `docker/images.json`. Keine produktiven Credentials
+oder Daten gehören in diese Inventare.
 
-Die Release-Pipeline baut und veröffentlicht ausschließlich App/Operator 0.6.0,
+Die damalige Release-Pipeline für v0.6.0 baut und veröffentlicht ausschließlich App/Operator 0.6.0,
 niemals einen `0.6.0-postgres`-Ableger. Sie prüft Source/main, erfolgreiche finale CI,
 unbenutzte Tags, gescannte exportierte Artefakte, anonyme Pulls per Digest und die
 Wiederherstellung nach Veröffentlichung. Die GitHub-Environment `release-v0.6.0`
