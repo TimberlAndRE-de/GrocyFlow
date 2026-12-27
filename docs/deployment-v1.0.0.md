@@ -1,6 +1,6 @@
 ﻿# GrocyFlow v1.0.0 – Installation, Dockhand und Rückkehr zu v0.6.0
 
-**Entwurf unter Freigabe A.** Alle nachfolgenden Betriebsschritte sind für das später genehmigte Wartungsfenster bestimmt. Die Beispiele enthalten keine freigegebenen Image-Referenzen. [Prüfplan](v1.0.0-m6-plan.md) und [lokaler Bericht](v1.0.0-m6-review.md).
+**Entwurf zur späteren Freigabe F. Für TIMBERHOME gilt vorrangig das [Wartungsfenster](timberhome-v1.0.0.md).** Alle nachfolgenden Betriebsschritte sind für das später genehmigte Wartungsfenster bestimmt. Die Beispiele enthalten keine freigegebenen Image-Referenzen. [Prüfplan](v1.0.0-m6-plan.md) und [lokaler Bericht](v1.0.0-m6-review.md).
 
 ## Installation und Trennung
 

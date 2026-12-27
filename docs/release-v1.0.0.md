@@ -1,6 +1,6 @@
 ﻿# GrocyFlow v1.0.0 – Entwurf der Release Notes
 
-**Unveröffentlicht.** Der [M6-Bericht](v1.0.0-m6-review.md) enthält offene Performance-, Geräte- und Sicherheitsnachweise. Keine Image-Referenz in diesem Entwurf ist zur Installation freigegeben.
+**Unveröffentlicht.** Die technische [Lokalabnahme](v1.0.0-m6-review.md) ist abgeschlossen. **Die praktische NAS-, Dockhand-, Smartphone- und PWA-Abnahme steht bei Veröffentlichung noch aus.** Sie erfolgt erst im gesondert freigegebenen [Wartungsfenster](timberhome-v1.0.0.md) vor Öffnung des regulären Schreibbetriebs. Echte Gmail-Zustellung ist separat zu prüfen. Keine Image-Referenz in diesem Entwurf ist zur Installation freigegeben.
 
 ## Änderungen gegenüber v0.6.0
 
@@ -18,4 +18,4 @@ Bei Rückfall die alte Sicherung mit dem zugehörigen Operator in einem leeren S
 
 ## Vor Veröffentlichung zu ergänzen
 
-Endgültigen Commit, Tag, App- und Operator-Digests, getesteten PostgreSQL-Digest, Paketbestand, CI- und Sicherheitsberichte, Recovery-Zeiten, Geräteergebnisse und dokumentierte Owner-Entscheidungen für den tatsächlichen Releasekandidaten eintragen.
+Endgültigen Commit, Tag, App- und Operator-Digests, getesteten PostgreSQL-Digest, Paketbestand, CI- und Sicherheitsberichte, Recovery-Zeiten, ausstehenden Gerätestatus und dokumentierte Owner-Entscheidungen für den tatsächlichen Releasekandidaten eintragen.
