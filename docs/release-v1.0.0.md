@@ -16,6 +16,15 @@ Vor dem [Upgrade](deployment-v1.0.0.md) alle Buchungen abgleichen und eine gepr�
 
 Bei Rückfall die alte Sicherung mit dem zugehörigen Operator in einem leeren Schema-5-Ziel wiederherstellen. Neue Buchungen vor dem Umschalten separat abgleichen. Eine direkte Rückmigration ist nicht vorgesehen.
 
+## Freigabe und Nachweise
+
+Freigabe E wurde am 27.12.2026 nach erfolgreicher Abschluss-CI von PR #80
+(Run 52096542163, Commit 78dd3cef) erteilt. Tag und Veröffentlichung nur nach
+vollständig erfolgreicher CI des finalen main-Commits. Die veröffentlichte
+Release-Beschreibung wird durch den Workflow um den tatsächlichen Commit, die
+geprüften Digests und Wiederherstellungs-/Security-Nachweise ergänzt. Keine
+Produktivfreigabe; #68 und #78 bleiben bis zur praktischen Abnahme offen.
+
 ## Vor Veröffentlichung zu ergänzen
 
 Endgültigen Commit, Tag, App- und Operator-Digests, getesteten PostgreSQL-Digest, Paketbestand, CI- und Sicherheitsberichte, Recovery-Zeiten, ausstehenden Gerätestatus und dokumentierte Owner-Entscheidungen für den tatsächlichen Releasekandidaten eintragen.

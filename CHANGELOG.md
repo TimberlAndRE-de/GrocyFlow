@@ -1,5 +1,21 @@
 # Changelog
 
+## 1.0.0
+
+- Personal accounts, roles, persistent sessions and administrative recovery replace
+  the shared password. Additive, explicit schema migrations 6–9.
+- Personal profiles and settings, protected activity history and actor-bound
+  command reconciliation. Existing stock, quantity and receipt contracts retained.
+- Persistent in-app notifications and optional verified-TLS SMTP, personal
+  consent, digest and restore quarantine.
+- Manual barcode-free product creation, refill and later barcode binding.
+- Optional household name; one independent installation per household.
+- App and operator version 1.0.0; official PostgreSQL 18 Trixie remains independently
+  maintained. No automatic migration or deployment. Upgrade requires a verified
+  schema-5 backup and separate operator-managed migration and admin bootstrap.
+- Physical NAS, Dockhand, smartphone/PWA and actual Gmail delivery remain open.
+  See [release notes](docs/release-v1.0.0.md) and [upgrade](docs/deployment-v1.0.0.md).
+
 ## 0.5.1 — 2026-12-16
 
 - Security amendment: 0.5.1-postgres with official Debian passwd/login.defs
