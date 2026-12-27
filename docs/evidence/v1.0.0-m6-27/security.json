@@ -1,0 +1,2308 @@
+{
+  "trivy": "0.77.0",
+  "severity": ["HIGH", "CRITICAL"],
+  "database": {
+    "Version": 2,
+    "NextUpdate": "2026-12-28T01:17:07.07332605Z",
+    "UpdatedAt": "2026-12-27T01:17:07.0733263Z",
+    "DownloadedAt": "2026-12-27T07:53:12.459946087Z"
+  },
+  "audit": {
+    "vulnerabilities": {
+      "info": 0,
+      "low": 0,
+      "moderate": 0,
+      "high": 0,
+      "critical": 0,
+      "total": 0
+    },
+    "dependencies": {
+      "prod": 101,
+      "dev": 169,
+      "optional": 77,
+      "peer": 2,
+      "peerOptional": 0,
+      "total": 330
+    }
+  },
+  "db": {
+    "digest": "sha256:6ffe8a1f493d046f17c6ba72238347d9b9c63bf90d1dd385ecee394942eaf8bc",
+    "image": "sha256:d476eb14946f8bdb46d61e914fdba97ba0d471db07f0d96b111235dff4b1489c",
+    "rawReportSha256": "e41ebea69e442fffd4ed2d266fa11c392f26fb221f996ceefda6d40fbe9e7ca9",
+    "count": 116,
+    "critical": 2,
+    "withFix": 30,
+    "rows": [
+      {
+        "target": "/scan/db.tar (debian 13.8)",
+        "pkg": "bsdutils",
+        "installed": "1:2.41.5-0+deb13u1",
+        "id": "CVE-2026-76642",
+        "severity": "HIGH",
+        "fixed": null,
+        "title": "util-linux: util-linux: failed external mount helper still runs privileged X-mount post-hooks"
+      },
+      {
+        "target": "/scan/db.tar (debian 13.8)",
+        "pkg": "bsdutils",
+        "installed": "1:2.41.5-0+deb13u1",
+        "id": "CVE-2026-78408",
+        "severity": "HIGH",
+        "fixed": null,
+        "title": "util-linux: util-linux: nsenter --join-cgroup leaks root cgroup migration authority"
+      },
+      {
+        "target": "/scan/db.tar (debian 13.8)",
+        "pkg": "bsdutils",
+        "installed": "1:2.41.5-0+deb13u1",
+        "id": "CVE-2026-78409",
+        "severity": "HIGH",
+        "fixed": null,
+        "title": "util-linux: util-linux: X-mount.subdir detached-tree resolution can escape via intermediate symlinks"
+      },
+      {
+        "target": "/scan/db.tar (debian 13.8)",
+        "pkg": "bsdutils",
+        "installed": "1:2.41.5-0+deb13u1",
+        "id": "CVE-2026-78410",
+        "severity": "HIGH",
+        "fixed": null,
+        "title": "util-linux: util-linux: restricted bind mounts do not pin the source, allowing X-mount.owner/group/mode redirection"
+      },
+      {
+        "target": "/scan/db.tar (debian 13.8)",
+        "pkg": "dirmngr",
+        "installed": "2.4.7-21+deb13u1+b5",
+        "id": "CVE-2026-24882",
+        "severity": "HIGH",
+        "fixed": null,
+        "title": "GnuPG: GnuPG: Stack-based buffer overflow in tpm2daemon allows arbitrary code execution"
+      },
+      {
+        "target": "/scan/db.tar (debian 13.8)",
+        "pkg": "dpkg",
+        "installed": "1.22.22",
+        "id": "CVE-2026-91094",
+        "severity": "HIGH",
+        "fixed": null,
+        "title": "dpkg: dpkg: Arbitrary file modification or deletion via symlink traversal in quilt packages"
+      },
+      {
+        "target": "/scan/db.tar (debian 13.8)",
+        "pkg": "gnupg",
+        "installed": "2.4.7-21+deb13u1",
+        "id": "CVE-2026-24882",
+        "severity": "HIGH",
+        "fixed": null,
+        "title": "GnuPG: GnuPG: Stack-based buffer overflow in tpm2daemon allows arbitrary code execution"
+      },
+      {
+        "target": "/scan/db.tar (debian 13.8)",
+        "pkg": "gnupg-l10n",
+        "installed": "2.4.7-21+deb13u1",
+        "id": "CVE-2026-24882",
+        "severity": "HIGH",
+        "fixed": null,
+        "title": "GnuPG: GnuPG: Stack-based buffer overflow in tpm2daemon allows arbitrary code execution"
+      },
+      {
+        "target": "/scan/db.tar (debian 13.8)",
+        "pkg": "gpg",
+        "installed": "2.4.7-21+deb13u1+b5",
+        "id": "CVE-2026-24882",
+        "severity": "HIGH",
+        "fixed": null,
+        "title": "GnuPG: GnuPG: Stack-based buffer overflow in tpm2daemon allows arbitrary code execution"
+      },
+      {
+        "target": "/scan/db.tar (debian 13.8)",
+        "pkg": "gpg-agent",
+        "installed": "2.4.7-21+deb13u1+b5",
+        "id": "CVE-2026-24882",
+        "severity": "HIGH",
+        "fixed": null,
+        "title": "GnuPG: GnuPG: Stack-based buffer overflow in tpm2daemon allows arbitrary code execution"
+      },
+      {
+        "target": "/scan/db.tar (debian 13.8)",
+        "pkg": "gpgconf",
+        "installed": "2.4.7-21+deb13u1+b5",
+        "id": "CVE-2026-24882",
+        "severity": "HIGH",
+        "fixed": null,
+        "title": "GnuPG: GnuPG: Stack-based buffer overflow in tpm2daemon allows arbitrary code execution"
+      },
+      {
+        "target": "/scan/db.tar (debian 13.8)",
+        "pkg": "gpgsm",
+        "installed": "2.4.7-21+deb13u1+b5",
+        "id": "CVE-2026-24882",
+        "severity": "HIGH",
+        "fixed": null,
+        "title": "GnuPG: GnuPG: Stack-based buffer overflow in tpm2daemon allows arbitrary code execution"
+      },
+      {
+        "target": "/scan/db.tar (debian 13.8)",
+        "pkg": "libacl1",
+        "installed": "2.3.2-2+b1",
+        "id": "CVE-2026-54369",
+        "severity": "HIGH",
+        "fixed": null,
+        "title": "acl: Symlink traversal privilege escalation via libacl functions"
+      },
+      {
+        "target": "/scan/db.tar (debian 13.8)",
+        "pkg": "libblkid1",
+        "installed": "2.41.5-0+deb13u1",
+        "id": "CVE-2026-76642",
+        "severity": "HIGH",
+        "fixed": null,
+        "title": "util-linux: util-linux: failed external mount helper still runs privileged X-mount post-hooks"
+      },
+      {
+        "target": "/scan/db.tar (debian 13.8)",
+        "pkg": "libblkid1",
+        "installed": "2.41.5-0+deb13u1",
+        "id": "CVE-2026-78408",
+        "severity": "HIGH",
+        "fixed": null,
+        "title": "util-linux: util-linux: nsenter --join-cgroup leaks root cgroup migration authority"
+      },
+      {
+        "target": "/scan/db.tar (debian 13.8)",
+        "pkg": "libblkid1",
+        "installed": "2.41.5-0+deb13u1",
+        "id": "CVE-2026-78409",
+        "severity": "HIGH",
+        "fixed": null,
+        "title": "util-linux: util-linux: X-mount.subdir detached-tree resolution can escape via intermediate symlinks"
+      },
+      {
+        "target": "/scan/db.tar (debian 13.8)",
+        "pkg": "libblkid1",
+        "installed": "2.41.5-0+deb13u1",
+        "id": "CVE-2026-78410",
+        "severity": "HIGH",
+        "fixed": null,
+        "title": "util-linux: util-linux: restricted bind mounts do not pin the source, allowing X-mount.owner/group/mode redirection"
+      },
+      {
+        "target": "/scan/db.tar (debian 13.8)",
+        "pkg": "libc-bin",
+        "installed": "2.41-12+deb13u6",
+        "id": "CVE-2026-146838",
+        "severity": "HIGH",
+        "fixed": null,
+        "title": "glibc: glibc: Arbitrary code execution via buffer overflow in character conversion routines"
+      },
+      {
+        "target": "/scan/db.tar (debian 13.8)",
+        "pkg": "libc-l10n",
+        "installed": "2.41-12+deb13u6",
+        "id": "CVE-2026-146838",
+        "severity": "HIGH",
+        "fixed": null,
+        "title": "glibc: glibc: Arbitrary code execution via buffer overflow in character conversion routines"
+      },
+      {
+        "target": "/scan/db.tar (debian 13.8)",
+        "pkg": "libc6",
+        "installed": "2.41-12+deb13u6",
+        "id": "CVE-2026-146838",
+        "severity": "HIGH",
+        "fixed": null,
+        "title": "glibc: glibc: Arbitrary code execution via buffer overflow in character conversion routines"
+      },
+      {
+        "target": "/scan/db.tar (debian 13.8)",
+        "pkg": "libgssapi-krb5-2",
+        "installed": "1.21.3-5+deb13u2",
+        "id": "CVE-2026-137717",
+        "severity": "HIGH",
+        "fixed": null,
+        "title": "krb5: krb5: Denial of Service via KDC stack exhaustion"
+      },
+      {
+        "target": "/scan/db.tar (debian 13.8)",
+        "pkg": "libgssapi-krb5-2",
+        "installed": "1.21.3-5+deb13u2",
+        "id": "CVE-2026-144713",
+        "severity": "HIGH",
+        "fixed": null,
+        "title": "krb5: krb5: Unauthorized access via improper auth_to_local principal matching"
+      },
+      {
+        "target": "/scan/db.tar (debian 13.8)",
+        "pkg": "libgssapi-krb5-2",
+        "installed": "1.21.3-5+deb13u2",
+        "id": "CVE-2026-144715",
+        "severity": "HIGH",
+        "fixed": null,
+        "title": "krb5: Integer overflow and buffer overflow in kadmind via kadmin set-key requests"
+      },
+      {
+        "target": "/scan/db.tar (debian 13.8)",
+        "pkg": "libk5crypto3",
+        "installed": "1.21.3-5+deb13u2",
+        "id": "CVE-2026-137717",
+        "severity": "HIGH",
+        "fixed": null,
+        "title": "krb5: krb5: Denial of Service via KDC stack exhaustion"
+      },
+      {
+        "target": "/scan/db.tar (debian 13.8)",
+        "pkg": "libk5crypto3",
+        "installed": "1.21.3-5+deb13u2",
+        "id": "CVE-2026-144713",
+        "severity": "HIGH",
+        "fixed": null,
+        "title": "krb5: krb5: Unauthorized access via improper auth_to_local principal matching"
+      },
+      {
+        "target": "/scan/db.tar (debian 13.8)",
+        "pkg": "libk5crypto3",
+        "installed": "1.21.3-5+deb13u2",
+        "id": "CVE-2026-144715",
+        "severity": "HIGH",
+        "fixed": null,
+        "title": "krb5: Integer overflow and buffer overflow in kadmind via kadmin set-key requests"
+      },
+      {
+        "target": "/scan/db.tar (debian 13.8)",
+        "pkg": "libkrb5-3",
+        "installed": "1.21.3-5+deb13u2",
+        "id": "CVE-2026-137717",
+        "severity": "HIGH",
+        "fixed": null,
+        "title": "krb5: krb5: Denial of Service via KDC stack exhaustion"
+      },
+      {
+        "target": "/scan/db.tar (debian 13.8)",
+        "pkg": "libkrb5-3",
+        "installed": "1.21.3-5+deb13u2",
+        "id": "CVE-2026-144713",
+        "severity": "HIGH",
+        "fixed": null,
+        "title": "krb5: krb5: Unauthorized access via improper auth_to_local principal matching"
+      },
+      {
+        "target": "/scan/db.tar (debian 13.8)",
+        "pkg": "libkrb5-3",
+        "installed": "1.21.3-5+deb13u2",
+        "id": "CVE-2026-144715",
+        "severity": "HIGH",
+        "fixed": null,
+        "title": "krb5: Integer overflow and buffer overflow in kadmind via kadmin set-key requests"
+      },
+      {
+        "target": "/scan/db.tar (debian 13.8)",
+        "pkg": "libkrb5support0",
+        "installed": "1.21.3-5+deb13u2",
+        "id": "CVE-2026-137717",
+        "severity": "HIGH",
+        "fixed": null,
+        "title": "krb5: krb5: Denial of Service via KDC stack exhaustion"
+      },
+      {
+        "target": "/scan/db.tar (debian 13.8)",
+        "pkg": "libkrb5support0",
+        "installed": "1.21.3-5+deb13u2",
+        "id": "CVE-2026-144713",
+        "severity": "HIGH",
+        "fixed": null,
+        "title": "krb5: krb5: Unauthorized access via improper auth_to_local principal matching"
+      },
+      {
+        "target": "/scan/db.tar (debian 13.8)",
+        "pkg": "libkrb5support0",
+        "installed": "1.21.3-5+deb13u2",
+        "id": "CVE-2026-144715",
+        "severity": "HIGH",
+        "fixed": null,
+        "title": "krb5: Integer overflow and buffer overflow in kadmind via kadmin set-key requests"
+      },
+      {
+        "target": "/scan/db.tar (debian 13.8)",
+        "pkg": "liblastlog2-2",
+        "installed": "2.41.5-0+deb13u1",
+        "id": "CVE-2026-76642",
+        "severity": "HIGH",
+        "fixed": null,
+        "title": "util-linux: util-linux: failed external mount helper still runs privileged X-mount post-hooks"
+      },
+      {
+        "target": "/scan/db.tar (debian 13.8)",
+        "pkg": "liblastlog2-2",
+        "installed": "2.41.5-0+deb13u1",
+        "id": "CVE-2026-78408",
+        "severity": "HIGH",
+        "fixed": null,
+        "title": "util-linux: util-linux: nsenter --join-cgroup leaks root cgroup migration authority"
+      },
+      {
+        "target": "/scan/db.tar (debian 13.8)",
+        "pkg": "liblastlog2-2",
+        "installed": "2.41.5-0+deb13u1",
+        "id": "CVE-2026-78409",
+        "severity": "HIGH",
+        "fixed": null,
+        "title": "util-linux: util-linux: X-mount.subdir detached-tree resolution can escape via intermediate symlinks"
+      },
+      {
+        "target": "/scan/db.tar (debian 13.8)",
+        "pkg": "liblastlog2-2",
+        "installed": "2.41.5-0+deb13u1",
+        "id": "CVE-2026-78410",
+        "severity": "HIGH",
+        "fixed": null,
+        "title": "util-linux: util-linux: restricted bind mounts do not pin the source, allowing X-mount.owner/group/mode redirection"
+      },
+      {
+        "target": "/scan/db.tar (debian 13.8)",
+        "pkg": "libmount1",
+        "installed": "2.41.5-0+deb13u1",
+        "id": "CVE-2026-76642",
+        "severity": "HIGH",
+        "fixed": null,
+        "title": "util-linux: util-linux: failed external mount helper still runs privileged X-mount post-hooks"
+      },
+      {
+        "target": "/scan/db.tar (debian 13.8)",
+        "pkg": "libmount1",
+        "installed": "2.41.5-0+deb13u1",
+        "id": "CVE-2026-78408",
+        "severity": "HIGH",
+        "fixed": null,
+        "title": "util-linux: util-linux: nsenter --join-cgroup leaks root cgroup migration authority"
+      },
+      {
+        "target": "/scan/db.tar (debian 13.8)",
+        "pkg": "libmount1",
+        "installed": "2.41.5-0+deb13u1",
+        "id": "CVE-2026-78409",
+        "severity": "HIGH",
+        "fixed": null,
+        "title": "util-linux: util-linux: X-mount.subdir detached-tree resolution can escape via intermediate symlinks"
+      },
+      {
+        "target": "/scan/db.tar (debian 13.8)",
+        "pkg": "libmount1",
+        "installed": "2.41.5-0+deb13u1",
+        "id": "CVE-2026-78410",
+        "severity": "HIGH",
+        "fixed": null,
+        "title": "util-linux: util-linux: restricted bind mounts do not pin the source, allowing X-mount.owner/group/mode redirection"
+      },
+      {
+        "target": "/scan/db.tar (debian 13.8)",
+        "pkg": "libncursesw6",
+        "installed": "6.5+20250216-2",
+        "id": "CVE-2025-69720",
+        "severity": "HIGH",
+        "fixed": null,
+        "title": "ncurses: ncurses: Buffer overflow vulnerability may lead to arbitrary code execution."
+      },
+      {
+        "target": "/scan/db.tar (debian 13.8)",
+        "pkg": "libperl5.40",
+        "installed": "5.40.1-6+deb13u1",
+        "id": "CVE-2026-9538",
+        "severity": "HIGH",
+        "fixed": null,
+        "title": "perl-Archive-Tar: perl-Archive-Tar: Denial of Service via crafted tar header with large entry size"
+      },
+      {
+        "target": "/scan/db.tar (debian 13.8)",
+        "pkg": "libsmartcols1",
+        "installed": "2.41.5-0+deb13u1",
+        "id": "CVE-2026-76642",
+        "severity": "HIGH",
+        "fixed": null,
+        "title": "util-linux: util-linux: failed external mount helper still runs privileged X-mount post-hooks"
+      },
+      {
+        "target": "/scan/db.tar (debian 13.8)",
+        "pkg": "libsmartcols1",
+        "installed": "2.41.5-0+deb13u1",
+        "id": "CVE-2026-78408",
+        "severity": "HIGH",
+        "fixed": null,
+        "title": "util-linux: util-linux: nsenter --join-cgroup leaks root cgroup migration authority"
+      },
+      {
+        "target": "/scan/db.tar (debian 13.8)",
+        "pkg": "libsmartcols1",
+        "installed": "2.41.5-0+deb13u1",
+        "id": "CVE-2026-78409",
+        "severity": "HIGH",
+        "fixed": null,
+        "title": "util-linux: util-linux: X-mount.subdir detached-tree resolution can escape via intermediate symlinks"
+      },
+      {
+        "target": "/scan/db.tar (debian 13.8)",
+        "pkg": "libsmartcols1",
+        "installed": "2.41.5-0+deb13u1",
+        "id": "CVE-2026-78410",
+        "severity": "HIGH",
+        "fixed": null,
+        "title": "util-linux: util-linux: restricted bind mounts do not pin the source, allowing X-mount.owner/group/mode redirection"
+      },
+      {
+        "target": "/scan/db.tar (debian 13.8)",
+        "pkg": "libsqlite3-0",
+        "installed": "3.46.1-7+deb13u2",
+        "id": "CVE-2026-119373",
+        "severity": "HIGH",
+        "fixed": null,
+        "title": "sqlite: sqlite: Denial of service via heap-based buffer overflow in FTS5"
+      },
+      {
+        "target": "/scan/db.tar (debian 13.8)",
+        "pkg": "libsqlite3-0",
+        "installed": "3.46.1-7+deb13u2",
+        "id": "CVE-2026-119374",
+        "severity": "HIGH",
+        "fixed": null,
+        "title": "sqlite: sqlite: Arbitrary code execution via corrupted FTS5 index"
+      },
+      {
+        "target": "/scan/db.tar (debian 13.8)",
+        "pkg": "libsqlite3-0",
+        "installed": "3.46.1-7+deb13u2",
+        "id": "CVE-2026-119379",
+        "severity": "HIGH",
+        "fixed": null,
+        "title": "sqlite: sqlite: Arbitrary code execution via crafted session changesets"
+      },
+      {
+        "target": "/scan/db.tar (debian 13.8)",
+        "pkg": "libsqlite3-0",
+        "installed": "3.46.1-7+deb13u2",
+        "id": "CVE-2026-119586",
+        "severity": "HIGH",
+        "fixed": null,
+        "title": "sqlite: sqlite: Arbitrary command execution via .recover command"
+      },
+      {
+        "target": "/scan/db.tar (debian 13.8)",
+        "pkg": "libsqlite3-0",
+        "installed": "3.46.1-7+deb13u2",
+        "id": "CVE-2026-154739",
+        "severity": "HIGH",
+        "fixed": null,
+        "title": "sqlite: SQLite: Arbitrary code execution via heap buffer overflow in FTS5 NEAR queries"
+      },
+      {
+        "target": "/scan/db.tar (debian 13.8)",
+        "pkg": "libsqlite3-0",
+        "installed": "3.46.1-7+deb13u2",
+        "id": "CVE-2026-154740",
+        "severity": "HIGH",
+        "fixed": null,
+        "title": "sqlite: sqlite: Arbitrary code execution via heap buffer overflow in FTS5"
+      },
+      {
+        "target": "/scan/db.tar (debian 13.8)",
+        "pkg": "libsystemd-shared",
+        "installed": "257.13-1~deb13u1",
+        "id": "CVE-2026-16742",
+        "severity": "HIGH",
+        "fixed": null,
+        "title": "systemd: systemd-homed: Local privilege escalation via missing home-record signature verification"
+      },
+      {
+        "target": "/scan/db.tar (debian 13.8)",
+        "pkg": "libsystemd0",
+        "installed": "257.13-1~deb13u1",
+        "id": "CVE-2026-16742",
+        "severity": "HIGH",
+        "fixed": null,
+        "title": "systemd: systemd-homed: Local privilege escalation via missing home-record signature verification"
+      },
+      {
+        "target": "/scan/db.tar (debian 13.8)",
+        "pkg": "libtinfo6",
+        "installed": "6.5+20250216-2",
+        "id": "CVE-2025-69720",
+        "severity": "HIGH",
+        "fixed": null,
+        "title": "ncurses: ncurses: Buffer overflow vulnerability may lead to arbitrary code execution."
+      },
+      {
+        "target": "/scan/db.tar (debian 13.8)",
+        "pkg": "libudev1",
+        "installed": "257.13-1~deb13u1",
+        "id": "CVE-2026-16742",
+        "severity": "HIGH",
+        "fixed": null,
+        "title": "systemd: systemd-homed: Local privilege escalation via missing home-record signature verification"
+      },
+      {
+        "target": "/scan/db.tar (debian 13.8)",
+        "pkg": "libuuid1",
+        "installed": "2.41.5-0+deb13u1",
+        "id": "CVE-2026-76642",
+        "severity": "HIGH",
+        "fixed": null,
+        "title": "util-linux: util-linux: failed external mount helper still runs privileged X-mount post-hooks"
+      },
+      {
+        "target": "/scan/db.tar (debian 13.8)",
+        "pkg": "libuuid1",
+        "installed": "2.41.5-0+deb13u1",
+        "id": "CVE-2026-78408",
+        "severity": "HIGH",
+        "fixed": null,
+        "title": "util-linux: util-linux: nsenter --join-cgroup leaks root cgroup migration authority"
+      },
+      {
+        "target": "/scan/db.tar (debian 13.8)",
+        "pkg": "libuuid1",
+        "installed": "2.41.5-0+deb13u1",
+        "id": "CVE-2026-78409",
+        "severity": "HIGH",
+        "fixed": null,
+        "title": "util-linux: util-linux: X-mount.subdir detached-tree resolution can escape via intermediate symlinks"
+      },
+      {
+        "target": "/scan/db.tar (debian 13.8)",
+        "pkg": "libuuid1",
+        "installed": "2.41.5-0+deb13u1",
+        "id": "CVE-2026-78410",
+        "severity": "HIGH",
+        "fixed": null,
+        "title": "util-linux: util-linux: restricted bind mounts do not pin the source, allowing X-mount.owner/group/mode redirection"
+      },
+      {
+        "target": "/scan/db.tar (debian 13.8)",
+        "pkg": "libxml2",
+        "installed": "2.12.7+dfsg+really2.9.14-2.1+deb13u3",
+        "id": "CVE-2026-6653",
+        "severity": "CRITICAL",
+        "fixed": null,
+        "title": "libxml2: mingw-libxml2: libxml2: Denial of Service via crafted XML input due to use-after-free"
+      },
+      {
+        "target": "/scan/db.tar (debian 13.8)",
+        "pkg": "libxml2",
+        "installed": "2.12.7+dfsg+really2.9.14-2.1+deb13u3",
+        "id": "CVE-2026-74860",
+        "severity": "HIGH",
+        "fixed": null,
+        "title": "libxml2: double-free/UAF in libxml2 Python bindings"
+      },
+      {
+        "target": "/scan/db.tar (debian 13.8)",
+        "pkg": "libxml2",
+        "installed": "2.12.7+dfsg+really2.9.14-2.1+deb13u3",
+        "id": "CVE-2026-86138",
+        "severity": "HIGH",
+        "fixed": null,
+        "title": "libxml2: libxml2: Arbitrary code execution via heap-based buffer overflow"
+      },
+      {
+        "target": "/scan/db.tar (debian 13.8)",
+        "pkg": "libxml2",
+        "installed": "2.12.7+dfsg+really2.9.14-2.1+deb13u3",
+        "id": "CVE-2026-86140",
+        "severity": "HIGH",
+        "fixed": null,
+        "title": "libxml2: libxml2: Arbitrary code execution via stack-based buffer overflow in xmlSnprintfElements"
+      },
+      {
+        "target": "/scan/db.tar (debian 13.8)",
+        "pkg": "libxml2",
+        "installed": "2.12.7+dfsg+really2.9.14-2.1+deb13u3",
+        "id": "CVE-2026-86142",
+        "severity": "HIGH",
+        "fixed": null,
+        "title": "libxml2: libxml2: Heap-based buffer overflow in xmlXPtrEval due to xpointer length saturation"
+      },
+      {
+        "target": "/scan/db.tar (debian 13.8)",
+        "pkg": "libxml2",
+        "installed": "2.12.7+dfsg+really2.9.14-2.1+deb13u3",
+        "id": "CVE-2026-86143",
+        "severity": "HIGH",
+        "fixed": null,
+        "title": "libxml2: libxml2: Data integrity issues due to integer overflow in write callbacks"
+      },
+      {
+        "target": "/scan/db.tar (debian 13.8)",
+        "pkg": "libxml2",
+        "installed": "2.12.7+dfsg+really2.9.14-2.1+deb13u3",
+        "id": "CVE-2026-86144",
+        "severity": "HIGH",
+        "fixed": null,
+        "title": "libxml2: libxml2: Information disclosure, SSRF, or denial of service due to improper parseFlags propagation."
+      },
+      {
+        "target": "/scan/db.tar (debian 13.8)",
+        "pkg": "locales",
+        "installed": "2.41-12+deb13u6",
+        "id": "CVE-2026-146838",
+        "severity": "HIGH",
+        "fixed": null,
+        "title": "glibc: glibc: Arbitrary code execution via buffer overflow in character conversion routines"
+      },
+      {
+        "target": "/scan/db.tar (debian 13.8)",
+        "pkg": "login",
+        "installed": "1:4.16.0-2+really2.41.5-0+deb13u1",
+        "id": "CVE-2026-76642",
+        "severity": "HIGH",
+        "fixed": null,
+        "title": "util-linux: util-linux: failed external mount helper still runs privileged X-mount post-hooks"
+      },
+      {
+        "target": "/scan/db.tar (debian 13.8)",
+        "pkg": "login",
+        "installed": "1:4.16.0-2+really2.41.5-0+deb13u1",
+        "id": "CVE-2026-78408",
+        "severity": "HIGH",
+        "fixed": null,
+        "title": "util-linux: util-linux: nsenter --join-cgroup leaks root cgroup migration authority"
+      },
+      {
+        "target": "/scan/db.tar (debian 13.8)",
+        "pkg": "login",
+        "installed": "1:4.16.0-2+really2.41.5-0+deb13u1",
+        "id": "CVE-2026-78409",
+        "severity": "HIGH",
+        "fixed": null,
+        "title": "util-linux: util-linux: X-mount.subdir detached-tree resolution can escape via intermediate symlinks"
+      },
+      {
+        "target": "/scan/db.tar (debian 13.8)",
+        "pkg": "login",
+        "installed": "1:4.16.0-2+really2.41.5-0+deb13u1",
+        "id": "CVE-2026-78410",
+        "severity": "HIGH",
+        "fixed": null,
+        "title": "util-linux: util-linux: restricted bind mounts do not pin the source, allowing X-mount.owner/group/mode redirection"
+      },
+      {
+        "target": "/scan/db.tar (debian 13.8)",
+        "pkg": "mount",
+        "installed": "2.41.5-0+deb13u1",
+        "id": "CVE-2026-76642",
+        "severity": "HIGH",
+        "fixed": null,
+        "title": "util-linux: util-linux: failed external mount helper still runs privileged X-mount post-hooks"
+      },
+      {
+        "target": "/scan/db.tar (debian 13.8)",
+        "pkg": "mount",
+        "installed": "2.41.5-0+deb13u1",
+        "id": "CVE-2026-78408",
+        "severity": "HIGH",
+        "fixed": null,
+        "title": "util-linux: util-linux: nsenter --join-cgroup leaks root cgroup migration authority"
+      },
+      {
+        "target": "/scan/db.tar (debian 13.8)",
+        "pkg": "mount",
+        "installed": "2.41.5-0+deb13u1",
+        "id": "CVE-2026-78409",
+        "severity": "HIGH",
+        "fixed": null,
+        "title": "util-linux: util-linux: X-mount.subdir detached-tree resolution can escape via intermediate symlinks"
+      },
+      {
+        "target": "/scan/db.tar (debian 13.8)",
+        "pkg": "mount",
+        "installed": "2.41.5-0+deb13u1",
+        "id": "CVE-2026-78410",
+        "severity": "HIGH",
+        "fixed": null,
+        "title": "util-linux: util-linux: restricted bind mounts do not pin the source, allowing X-mount.owner/group/mode redirection"
+      },
+      {
+        "target": "/scan/db.tar (debian 13.8)",
+        "pkg": "ncurses-base",
+        "installed": "6.5+20250216-2",
+        "id": "CVE-2025-69720",
+        "severity": "HIGH",
+        "fixed": null,
+        "title": "ncurses: ncurses: Buffer overflow vulnerability may lead to arbitrary code execution."
+      },
+      {
+        "target": "/scan/db.tar (debian 13.8)",
+        "pkg": "ncurses-bin",
+        "installed": "6.5+20250216-2",
+        "id": "CVE-2025-69720",
+        "severity": "HIGH",
+        "fixed": null,
+        "title": "ncurses: ncurses: Buffer overflow vulnerability may lead to arbitrary code execution."
+      },
+      {
+        "target": "/scan/db.tar (debian 13.8)",
+        "pkg": "perl",
+        "installed": "5.40.1-6+deb13u1",
+        "id": "CVE-2026-9538",
+        "severity": "HIGH",
+        "fixed": null,
+        "title": "perl-Archive-Tar: perl-Archive-Tar: Denial of Service via crafted tar header with large entry size"
+      },
+      {
+        "target": "/scan/db.tar (debian 13.8)",
+        "pkg": "perl-base",
+        "installed": "5.40.1-6+deb13u1",
+        "id": "CVE-2026-9538",
+        "severity": "HIGH",
+        "fixed": null,
+        "title": "perl-Archive-Tar: perl-Archive-Tar: Denial of Service via crafted tar header with large entry size"
+      },
+      {
+        "target": "/scan/db.tar (debian 13.8)",
+        "pkg": "perl-modules-5.40",
+        "installed": "5.40.1-6+deb13u1",
+        "id": "CVE-2026-9538",
+        "severity": "HIGH",
+        "fixed": null,
+        "title": "perl-Archive-Tar: perl-Archive-Tar: Denial of Service via crafted tar header with large entry size"
+      },
+      {
+        "target": "/scan/db.tar (debian 13.8)",
+        "pkg": "systemd",
+        "installed": "257.13-1~deb13u1",
+        "id": "CVE-2026-16742",
+        "severity": "HIGH",
+        "fixed": null,
+        "title": "systemd: systemd-homed: Local privilege escalation via missing home-record signature verification"
+      },
+      {
+        "target": "/scan/db.tar (debian 13.8)",
+        "pkg": "util-linux",
+        "installed": "2.41.5-0+deb13u1",
+        "id": "CVE-2026-76642",
+        "severity": "HIGH",
+        "fixed": null,
+        "title": "util-linux: util-linux: failed external mount helper still runs privileged X-mount post-hooks"
+      },
+      {
+        "target": "/scan/db.tar (debian 13.8)",
+        "pkg": "util-linux",
+        "installed": "2.41.5-0+deb13u1",
+        "id": "CVE-2026-78408",
+        "severity": "HIGH",
+        "fixed": null,
+        "title": "util-linux: util-linux: nsenter --join-cgroup leaks root cgroup migration authority"
+      },
+      {
+        "target": "/scan/db.tar (debian 13.8)",
+        "pkg": "util-linux",
+        "installed": "2.41.5-0+deb13u1",
+        "id": "CVE-2026-78409",
+        "severity": "HIGH",
+        "fixed": null,
+        "title": "util-linux: util-linux: X-mount.subdir detached-tree resolution can escape via intermediate symlinks"
+      },
+      {
+        "target": "/scan/db.tar (debian 13.8)",
+        "pkg": "util-linux",
+        "installed": "2.41.5-0+deb13u1",
+        "id": "CVE-2026-78410",
+        "severity": "HIGH",
+        "fixed": null,
+        "title": "util-linux: util-linux: restricted bind mounts do not pin the source, allowing X-mount.owner/group/mode redirection"
+      },
+      {
+        "target": "usr/local/bin/gosu",
+        "pkg": "stdlib",
+        "installed": "v1.24.6",
+        "id": "CVE-2025-68121",
+        "severity": "CRITICAL",
+        "fixed": "1.24.13, 1.25.7, 1.26.0-rc.3",
+        "title": "crypto/tls: crypto/tls: Incorrect certificate validation during TLS session resumption"
+      },
+      {
+        "target": "usr/local/bin/gosu",
+        "pkg": "stdlib",
+        "installed": "v1.24.6",
+        "id": "CVE-2025-61726",
+        "severity": "HIGH",
+        "fixed": "1.24.12, 1.25.6",
+        "title": "golang: net/url: Memory exhaustion in query parameter parsing in net/url"
+      },
+      {
+        "target": "usr/local/bin/gosu",
+        "pkg": "stdlib",
+        "installed": "v1.24.6",
+        "id": "CVE-2025-61729",
+        "severity": "HIGH",
+        "fixed": "1.24.11, 1.25.5",
+        "title": "crypto/x509: golang: Denial of Service due to excessive resource consumption via crafted certificate"
+      },
+      {
+        "target": "usr/local/bin/gosu",
+        "pkg": "stdlib",
+        "installed": "v1.24.6",
+        "id": "CVE-2026-111943",
+        "severity": "HIGH",
+        "fixed": "1.26.10, 1.27.3",
+        "title": "crypto/x509: golang: crypto/x509: Man-in-the-middle attacks via untrusted intermediate certificates"
+      },
+      {
+        "target": "usr/local/bin/gosu",
+        "pkg": "stdlib",
+        "installed": "v1.24.6",
+        "id": "CVE-2026-25679",
+        "severity": "HIGH",
+        "fixed": "1.25.8, 1.26.1",
+        "title": "net/url: Incorrect parsing of IPv6 host literals in net/url"
+      },
+      {
+        "target": "usr/local/bin/gosu",
+        "pkg": "stdlib",
+        "installed": "v1.24.6",
+        "id": "CVE-2026-27145",
+        "severity": "HIGH",
+        "fixed": "1.25.11, 1.26.4",
+        "title": "crypto/x509: golang: golang crypto/x509: Denial of Service via excessive processing of DNS SAN entries"
+      },
+      {
+        "target": "usr/local/bin/gosu",
+        "pkg": "stdlib",
+        "installed": "v1.24.6",
+        "id": "CVE-2026-32280",
+        "severity": "HIGH",
+        "fixed": "1.25.9, 1.26.2",
+        "title": "crypto/x509: crypto/tls: golang: Go: Denial of Service vulnerability in certificate chain building"
+      },
+      {
+        "target": "usr/local/bin/gosu",
+        "pkg": "stdlib",
+        "installed": "v1.24.6",
+        "id": "CVE-2026-32281",
+        "severity": "HIGH",
+        "fixed": "1.25.9, 1.26.2",
+        "title": "crypto/x509: golang: Go crypto/x509: Denial of Service via inefficient certificate chain validation"
+      },
+      {
+        "target": "usr/local/bin/gosu",
+        "pkg": "stdlib",
+        "installed": "v1.24.6",
+        "id": "CVE-2026-32283",
+        "severity": "HIGH",
+        "fixed": "1.25.9, 1.26.2",
+        "title": "crypto/tls: golang: Go crypto/tls: Denial of Service via multiple TLS 1.3 key update messages"
+      },
+      {
+        "target": "usr/local/bin/gosu",
+        "pkg": "stdlib",
+        "installed": "v1.24.6",
+        "id": "CVE-2026-33811",
+        "severity": "HIGH",
+        "fixed": "1.25.10, 1.26.3",
+        "title": "net: golang: Go net package: Denial of Service via long CNAME response in LookupCNAME"
+      },
+      {
+        "target": "usr/local/bin/gosu",
+        "pkg": "stdlib",
+        "installed": "v1.24.6",
+        "id": "CVE-2026-33814",
+        "severity": "HIGH",
+        "fixed": "1.25.10, 1.26.3",
+        "title": "net/http/internal/http2: golang: golang.org/x/net: Go HTTP/2: Denial of Service via malformed SETTINGS_MAX_FRAME_SIZE frame"
+      },
+      {
+        "target": "usr/local/bin/gosu",
+        "pkg": "stdlib",
+        "installed": "v1.24.6",
+        "id": "CVE-2026-33818",
+        "severity": "HIGH",
+        "fixed": "1.25.13, 1.26.6, 1.27.0-rc.3",
+        "title": "encoding/asn1: golang: Go encoding/asn1: Denial of Service via excessive recursion in Unmarshal"
+      },
+      {
+        "target": "usr/local/bin/gosu",
+        "pkg": "stdlib",
+        "installed": "v1.24.6",
+        "id": "CVE-2026-39820",
+        "severity": "HIGH",
+        "fixed": "1.25.10, 1.26.3",
+        "title": "net/mail: golang: Go net/mail: Denial of Service via crafted email inputs"
+      },
+      {
+        "target": "usr/local/bin/gosu",
+        "pkg": "stdlib",
+        "installed": "v1.24.6",
+        "id": "CVE-2026-39821",
+        "severity": "HIGH",
+        "fixed": "1.25.13, 1.26.6, 1.27.0-rc.3",
+        "title": "golang.org/x/net/idna: golang: net/http: golang.org/x/net/idna: Privilege escalation via incorrect Punycode label processing"
+      },
+      {
+        "target": "usr/local/bin/gosu",
+        "pkg": "stdlib",
+        "installed": "v1.24.6",
+        "id": "CVE-2026-39822",
+        "severity": "HIGH",
+        "fixed": "1.25.12, 1.26.5, 1.27.0-rc.2",
+        "title": "golang: Go os.Root: Symlink following vulnerability allows directory traversal"
+      },
+      {
+        "target": "usr/local/bin/gosu",
+        "pkg": "stdlib",
+        "installed": "v1.24.6",
+        "id": "CVE-2026-39836",
+        "severity": "HIGH",
+        "fixed": "1.25.10, 1.26.3",
+        "title": "net: golang: Go net package: Denial of Service via NUL byte in Dial and LookupPort on Windows"
+      },
+      {
+        "target": "usr/local/bin/gosu",
+        "pkg": "stdlib",
+        "installed": "v1.24.6",
+        "id": "CVE-2026-42499",
+        "severity": "HIGH",
+        "fixed": "1.25.10, 1.26.3",
+        "title": "net/mail: golang: net/mail: Denial of Service via pathological email address parsing"
+      },
+      {
+        "target": "usr/local/bin/gosu",
+        "pkg": "stdlib",
+        "installed": "v1.24.6",
+        "id": "CVE-2026-42504",
+        "severity": "HIGH",
+        "fixed": "1.25.11, 1.26.4",
+        "title": "mime: golang: Golang MIME: Denial of Service via maliciously-crafted MIME header"
+      },
+      {
+        "target": "usr/local/bin/gosu",
+        "pkg": "stdlib",
+        "installed": "v1.24.6",
+        "id": "CVE-2026-56853",
+        "severity": "HIGH",
+        "fixed": "1.25.13, 1.26.6, 1.27.0-rc.3",
+        "title": "net/http: golang: Go net/http: Unencrypted HTTP/2 connections vulnerable to Denial of Service"
+      },
+      {
+        "target": "usr/local/bin/gosu",
+        "pkg": "stdlib",
+        "installed": "v1.24.6",
+        "id": "CVE-2026-56858",
+        "severity": "HIGH",
+        "fixed": "1.25.13, 1.26.6, 1.27.0-rc.3",
+        "title": "html/template: golang: Go html/template: Cross-Site Scripting via pathological input"
+      },
+      {
+        "target": "usr/local/bin/gosu",
+        "pkg": "stdlib",
+        "installed": "v1.24.6",
+        "id": "CVE-2026-56859",
+        "severity": "HIGH",
+        "fixed": "1.25.13, 1.26.6, 1.27.0-rc.3",
+        "title": "encoding/xml: golang: Go: Denial of Service via XML decoding recursion depth issue"
+      },
+      {
+        "target": "usr/local/bin/gosu",
+        "pkg": "stdlib",
+        "installed": "v1.24.6",
+        "id": "CVE-2026-56860",
+        "severity": "HIGH",
+        "fixed": "1.25.13, 1.26.6, 1.27.0-rc.3",
+        "title": "net/url: golang: golang net/url: Denial of Service from quadratic complexity in path resolution"
+      },
+      {
+        "target": "usr/local/bin/gosu",
+        "pkg": "stdlib",
+        "installed": "v1.24.6",
+        "id": "CVE-2026-56862",
+        "severity": "HIGH",
+        "fixed": "1.25.13, 1.26.6, 1.27.0-rc.3",
+        "title": "crypto/tls: golang: Golang crypto/tls: Denial of Service via indefinite KeyUpdate messages"
+      },
+      {
+        "target": "usr/local/bin/gosu",
+        "pkg": "stdlib",
+        "installed": "v1.24.6",
+        "id": "CVE-2026-78667",
+        "severity": "HIGH",
+        "fixed": "1.26.9, 1.27.2",
+        "title": "net/http: golang: golang: Denial of Service via crafted HTTP Range headers"
+      },
+      {
+        "target": "usr/local/bin/gosu",
+        "pkg": "stdlib",
+        "installed": "v1.24.6",
+        "id": "CVE-2026-78669",
+        "severity": "HIGH",
+        "fixed": "1.26.9, 1.27.2",
+        "title": "net/http: net/http/internal/http2: golang.org/x/net/http2: net/http: Denial of Service via excessive HTTP/2 SETTINGS frames"
+      },
+      {
+        "target": "usr/local/bin/gosu",
+        "pkg": "stdlib",
+        "installed": "v1.24.6",
+        "id": "CVE-2026-97031",
+        "severity": "HIGH",
+        "fixed": "1.26.9, 1.27.2",
+        "title": "crypto/tls: golang: crypto/tls: Denial of Service via multiple ECH outer extension references"
+      },
+      {
+        "target": "usr/local/bin/gosu",
+        "pkg": "stdlib",
+        "installed": "v1.24.6",
+        "id": "CVE-2026-97044",
+        "severity": "HIGH",
+        "fixed": "1.26.12, 1.27.5",
+        "title": "net/http: golang: golang: Denial of Service via unrestricted DNS label length in Unicode hostname conversion"
+      },
+      {
+        "target": "usr/local/bin/gosu",
+        "pkg": "stdlib",
+        "installed": "v1.24.6",
+        "id": "CVE-2026-97048",
+        "severity": "HIGH",
+        "fixed": "1.26.12, 1.27.5",
+        "title": "A maliciously-crafted Content-Type or Content-Disposition header could ..."
+      },
+      {
+        "target": "usr/local/bin/gosu",
+        "pkg": "stdlib",
+        "installed": "v1.24.6",
+        "id": "CVE-2026-97049",
+        "severity": "HIGH",
+        "fixed": "1.26.12, 1.27.5",
+        "title": "A Content-Disposition header containing a small field and/or file name ..."
+      },
+      {
+        "target": "usr/local/bin/gosu",
+        "pkg": "stdlib",
+        "installed": "v1.24.6",
+        "id": "CVE-2026-97053",
+        "severity": "HIGH",
+        "fixed": "1.26.12, 1.27.5",
+        "title": "Under certain circumstances, an HTTPS proxy could observe the content  ..."
+      }
+    ]
+  },
+  "runtime": {
+    "digest": "sha256:b57e603eee2fca968e50c4c1dba49d0fb9ee9dde5bd068e36d4943e9b5e3dba5",
+    "image": "sha256:65b6e7dd39f25f54c600669d4f8114a71825ba5572992135d44778f9f256514e",
+    "rawReportSha256": "6a5279c1b1e810c62bb3cc1e9f9be6e67db43f6c9e98443404ac5c85ce7745d6",
+    "count": 67,
+    "critical": 0,
+    "withFix": 0,
+    "rows": [
+      {
+        "target": "/scan/runtime.tar (debian 13.8)",
+        "pkg": "bsdutils",
+        "installed": "1:2.41.5-0+deb13u1",
+        "id": "CVE-2026-76642",
+        "severity": "HIGH",
+        "fixed": null,
+        "title": "util-linux: util-linux: failed external mount helper still runs privileged X-mount post-hooks"
+      },
+      {
+        "target": "/scan/runtime.tar (debian 13.8)",
+        "pkg": "bsdutils",
+        "installed": "1:2.41.5-0+deb13u1",
+        "id": "CVE-2026-78408",
+        "severity": "HIGH",
+        "fixed": null,
+        "title": "util-linux: util-linux: nsenter --join-cgroup leaks root cgroup migration authority"
+      },
+      {
+        "target": "/scan/runtime.tar (debian 13.8)",
+        "pkg": "bsdutils",
+        "installed": "1:2.41.5-0+deb13u1",
+        "id": "CVE-2026-78409",
+        "severity": "HIGH",
+        "fixed": null,
+        "title": "util-linux: util-linux: X-mount.subdir detached-tree resolution can escape via intermediate symlinks"
+      },
+      {
+        "target": "/scan/runtime.tar (debian 13.8)",
+        "pkg": "bsdutils",
+        "installed": "1:2.41.5-0+deb13u1",
+        "id": "CVE-2026-78410",
+        "severity": "HIGH",
+        "fixed": null,
+        "title": "util-linux: util-linux: restricted bind mounts do not pin the source, allowing X-mount.owner/group/mode redirection"
+      },
+      {
+        "target": "/scan/runtime.tar (debian 13.8)",
+        "pkg": "dpkg",
+        "installed": "1.22.22",
+        "id": "CVE-2026-91094",
+        "severity": "HIGH",
+        "fixed": null,
+        "title": "dpkg: dpkg: Arbitrary file modification or deletion via symlink traversal in quilt packages"
+      },
+      {
+        "target": "/scan/runtime.tar (debian 13.8)",
+        "pkg": "libacl1",
+        "installed": "2.3.2-2+b1",
+        "id": "CVE-2026-54369",
+        "severity": "HIGH",
+        "fixed": null,
+        "title": "acl: Symlink traversal privilege escalation via libacl functions"
+      },
+      {
+        "target": "/scan/runtime.tar (debian 13.8)",
+        "pkg": "libblkid1",
+        "installed": "2.41.5-0+deb13u1",
+        "id": "CVE-2026-76642",
+        "severity": "HIGH",
+        "fixed": null,
+        "title": "util-linux: util-linux: failed external mount helper still runs privileged X-mount post-hooks"
+      },
+      {
+        "target": "/scan/runtime.tar (debian 13.8)",
+        "pkg": "libblkid1",
+        "installed": "2.41.5-0+deb13u1",
+        "id": "CVE-2026-78408",
+        "severity": "HIGH",
+        "fixed": null,
+        "title": "util-linux: util-linux: nsenter --join-cgroup leaks root cgroup migration authority"
+      },
+      {
+        "target": "/scan/runtime.tar (debian 13.8)",
+        "pkg": "libblkid1",
+        "installed": "2.41.5-0+deb13u1",
+        "id": "CVE-2026-78409",
+        "severity": "HIGH",
+        "fixed": null,
+        "title": "util-linux: util-linux: X-mount.subdir detached-tree resolution can escape via intermediate symlinks"
+      },
+      {
+        "target": "/scan/runtime.tar (debian 13.8)",
+        "pkg": "libblkid1",
+        "installed": "2.41.5-0+deb13u1",
+        "id": "CVE-2026-78410",
+        "severity": "HIGH",
+        "fixed": null,
+        "title": "util-linux: util-linux: restricted bind mounts do not pin the source, allowing X-mount.owner/group/mode redirection"
+      },
+      {
+        "target": "/scan/runtime.tar (debian 13.8)",
+        "pkg": "libc-bin",
+        "installed": "2.41-12+deb13u6",
+        "id": "CVE-2026-146838",
+        "severity": "HIGH",
+        "fixed": null,
+        "title": "glibc: glibc: Arbitrary code execution via buffer overflow in character conversion routines"
+      },
+      {
+        "target": "/scan/runtime.tar (debian 13.8)",
+        "pkg": "libc6",
+        "installed": "2.41-12+deb13u6",
+        "id": "CVE-2026-146838",
+        "severity": "HIGH",
+        "fixed": null,
+        "title": "glibc: glibc: Arbitrary code execution via buffer overflow in character conversion routines"
+      },
+      {
+        "target": "/scan/runtime.tar (debian 13.8)",
+        "pkg": "libgssapi-krb5-2",
+        "installed": "1.21.3-5+deb13u2",
+        "id": "CVE-2026-137717",
+        "severity": "HIGH",
+        "fixed": null,
+        "title": "krb5: krb5: Denial of Service via KDC stack exhaustion"
+      },
+      {
+        "target": "/scan/runtime.tar (debian 13.8)",
+        "pkg": "libgssapi-krb5-2",
+        "installed": "1.21.3-5+deb13u2",
+        "id": "CVE-2026-144713",
+        "severity": "HIGH",
+        "fixed": null,
+        "title": "krb5: krb5: Unauthorized access via improper auth_to_local principal matching"
+      },
+      {
+        "target": "/scan/runtime.tar (debian 13.8)",
+        "pkg": "libgssapi-krb5-2",
+        "installed": "1.21.3-5+deb13u2",
+        "id": "CVE-2026-144715",
+        "severity": "HIGH",
+        "fixed": null,
+        "title": "krb5: Integer overflow and buffer overflow in kadmind via kadmin set-key requests"
+      },
+      {
+        "target": "/scan/runtime.tar (debian 13.8)",
+        "pkg": "libk5crypto3",
+        "installed": "1.21.3-5+deb13u2",
+        "id": "CVE-2026-137717",
+        "severity": "HIGH",
+        "fixed": null,
+        "title": "krb5: krb5: Denial of Service via KDC stack exhaustion"
+      },
+      {
+        "target": "/scan/runtime.tar (debian 13.8)",
+        "pkg": "libk5crypto3",
+        "installed": "1.21.3-5+deb13u2",
+        "id": "CVE-2026-144713",
+        "severity": "HIGH",
+        "fixed": null,
+        "title": "krb5: krb5: Unauthorized access via improper auth_to_local principal matching"
+      },
+      {
+        "target": "/scan/runtime.tar (debian 13.8)",
+        "pkg": "libk5crypto3",
+        "installed": "1.21.3-5+deb13u2",
+        "id": "CVE-2026-144715",
+        "severity": "HIGH",
+        "fixed": null,
+        "title": "krb5: Integer overflow and buffer overflow in kadmind via kadmin set-key requests"
+      },
+      {
+        "target": "/scan/runtime.tar (debian 13.8)",
+        "pkg": "libkrb5-3",
+        "installed": "1.21.3-5+deb13u2",
+        "id": "CVE-2026-137717",
+        "severity": "HIGH",
+        "fixed": null,
+        "title": "krb5: krb5: Denial of Service via KDC stack exhaustion"
+      },
+      {
+        "target": "/scan/runtime.tar (debian 13.8)",
+        "pkg": "libkrb5-3",
+        "installed": "1.21.3-5+deb13u2",
+        "id": "CVE-2026-144713",
+        "severity": "HIGH",
+        "fixed": null,
+        "title": "krb5: krb5: Unauthorized access via improper auth_to_local principal matching"
+      },
+      {
+        "target": "/scan/runtime.tar (debian 13.8)",
+        "pkg": "libkrb5-3",
+        "installed": "1.21.3-5+deb13u2",
+        "id": "CVE-2026-144715",
+        "severity": "HIGH",
+        "fixed": null,
+        "title": "krb5: Integer overflow and buffer overflow in kadmind via kadmin set-key requests"
+      },
+      {
+        "target": "/scan/runtime.tar (debian 13.8)",
+        "pkg": "libkrb5support0",
+        "installed": "1.21.3-5+deb13u2",
+        "id": "CVE-2026-137717",
+        "severity": "HIGH",
+        "fixed": null,
+        "title": "krb5: krb5: Denial of Service via KDC stack exhaustion"
+      },
+      {
+        "target": "/scan/runtime.tar (debian 13.8)",
+        "pkg": "libkrb5support0",
+        "installed": "1.21.3-5+deb13u2",
+        "id": "CVE-2026-144713",
+        "severity": "HIGH",
+        "fixed": null,
+        "title": "krb5: krb5: Unauthorized access via improper auth_to_local principal matching"
+      },
+      {
+        "target": "/scan/runtime.tar (debian 13.8)",
+        "pkg": "libkrb5support0",
+        "installed": "1.21.3-5+deb13u2",
+        "id": "CVE-2026-144715",
+        "severity": "HIGH",
+        "fixed": null,
+        "title": "krb5: Integer overflow and buffer overflow in kadmind via kadmin set-key requests"
+      },
+      {
+        "target": "/scan/runtime.tar (debian 13.8)",
+        "pkg": "liblastlog2-2",
+        "installed": "2.41.5-0+deb13u1",
+        "id": "CVE-2026-76642",
+        "severity": "HIGH",
+        "fixed": null,
+        "title": "util-linux: util-linux: failed external mount helper still runs privileged X-mount post-hooks"
+      },
+      {
+        "target": "/scan/runtime.tar (debian 13.8)",
+        "pkg": "liblastlog2-2",
+        "installed": "2.41.5-0+deb13u1",
+        "id": "CVE-2026-78408",
+        "severity": "HIGH",
+        "fixed": null,
+        "title": "util-linux: util-linux: nsenter --join-cgroup leaks root cgroup migration authority"
+      },
+      {
+        "target": "/scan/runtime.tar (debian 13.8)",
+        "pkg": "liblastlog2-2",
+        "installed": "2.41.5-0+deb13u1",
+        "id": "CVE-2026-78409",
+        "severity": "HIGH",
+        "fixed": null,
+        "title": "util-linux: util-linux: X-mount.subdir detached-tree resolution can escape via intermediate symlinks"
+      },
+      {
+        "target": "/scan/runtime.tar (debian 13.8)",
+        "pkg": "liblastlog2-2",
+        "installed": "2.41.5-0+deb13u1",
+        "id": "CVE-2026-78410",
+        "severity": "HIGH",
+        "fixed": null,
+        "title": "util-linux: util-linux: restricted bind mounts do not pin the source, allowing X-mount.owner/group/mode redirection"
+      },
+      {
+        "target": "/scan/runtime.tar (debian 13.8)",
+        "pkg": "libmount1",
+        "installed": "2.41.5-0+deb13u1",
+        "id": "CVE-2026-76642",
+        "severity": "HIGH",
+        "fixed": null,
+        "title": "util-linux: util-linux: failed external mount helper still runs privileged X-mount post-hooks"
+      },
+      {
+        "target": "/scan/runtime.tar (debian 13.8)",
+        "pkg": "libmount1",
+        "installed": "2.41.5-0+deb13u1",
+        "id": "CVE-2026-78408",
+        "severity": "HIGH",
+        "fixed": null,
+        "title": "util-linux: util-linux: nsenter --join-cgroup leaks root cgroup migration authority"
+      },
+      {
+        "target": "/scan/runtime.tar (debian 13.8)",
+        "pkg": "libmount1",
+        "installed": "2.41.5-0+deb13u1",
+        "id": "CVE-2026-78409",
+        "severity": "HIGH",
+        "fixed": null,
+        "title": "util-linux: util-linux: X-mount.subdir detached-tree resolution can escape via intermediate symlinks"
+      },
+      {
+        "target": "/scan/runtime.tar (debian 13.8)",
+        "pkg": "libmount1",
+        "installed": "2.41.5-0+deb13u1",
+        "id": "CVE-2026-78410",
+        "severity": "HIGH",
+        "fixed": null,
+        "title": "util-linux: util-linux: restricted bind mounts do not pin the source, allowing X-mount.owner/group/mode redirection"
+      },
+      {
+        "target": "/scan/runtime.tar (debian 13.8)",
+        "pkg": "libperl5.40",
+        "installed": "5.40.1-6+deb13u1",
+        "id": "CVE-2026-9538",
+        "severity": "HIGH",
+        "fixed": null,
+        "title": "perl-Archive-Tar: perl-Archive-Tar: Denial of Service via crafted tar header with large entry size"
+      },
+      {
+        "target": "/scan/runtime.tar (debian 13.8)",
+        "pkg": "libsmartcols1",
+        "installed": "2.41.5-0+deb13u1",
+        "id": "CVE-2026-76642",
+        "severity": "HIGH",
+        "fixed": null,
+        "title": "util-linux: util-linux: failed external mount helper still runs privileged X-mount post-hooks"
+      },
+      {
+        "target": "/scan/runtime.tar (debian 13.8)",
+        "pkg": "libsmartcols1",
+        "installed": "2.41.5-0+deb13u1",
+        "id": "CVE-2026-78408",
+        "severity": "HIGH",
+        "fixed": null,
+        "title": "util-linux: util-linux: nsenter --join-cgroup leaks root cgroup migration authority"
+      },
+      {
+        "target": "/scan/runtime.tar (debian 13.8)",
+        "pkg": "libsmartcols1",
+        "installed": "2.41.5-0+deb13u1",
+        "id": "CVE-2026-78409",
+        "severity": "HIGH",
+        "fixed": null,
+        "title": "util-linux: util-linux: X-mount.subdir detached-tree resolution can escape via intermediate symlinks"
+      },
+      {
+        "target": "/scan/runtime.tar (debian 13.8)",
+        "pkg": "libsmartcols1",
+        "installed": "2.41.5-0+deb13u1",
+        "id": "CVE-2026-78410",
+        "severity": "HIGH",
+        "fixed": null,
+        "title": "util-linux: util-linux: restricted bind mounts do not pin the source, allowing X-mount.owner/group/mode redirection"
+      },
+      {
+        "target": "/scan/runtime.tar (debian 13.8)",
+        "pkg": "libsqlite3-0",
+        "installed": "3.46.1-7+deb13u2",
+        "id": "CVE-2026-119373",
+        "severity": "HIGH",
+        "fixed": null,
+        "title": "sqlite: sqlite: Denial of service via heap-based buffer overflow in FTS5"
+      },
+      {
+        "target": "/scan/runtime.tar (debian 13.8)",
+        "pkg": "libsqlite3-0",
+        "installed": "3.46.1-7+deb13u2",
+        "id": "CVE-2026-119374",
+        "severity": "HIGH",
+        "fixed": null,
+        "title": "sqlite: sqlite: Arbitrary code execution via corrupted FTS5 index"
+      },
+      {
+        "target": "/scan/runtime.tar (debian 13.8)",
+        "pkg": "libsqlite3-0",
+        "installed": "3.46.1-7+deb13u2",
+        "id": "CVE-2026-119379",
+        "severity": "HIGH",
+        "fixed": null,
+        "title": "sqlite: sqlite: Arbitrary code execution via crafted session changesets"
+      },
+      {
+        "target": "/scan/runtime.tar (debian 13.8)",
+        "pkg": "libsqlite3-0",
+        "installed": "3.46.1-7+deb13u2",
+        "id": "CVE-2026-119586",
+        "severity": "HIGH",
+        "fixed": null,
+        "title": "sqlite: sqlite: Arbitrary command execution via .recover command"
+      },
+      {
+        "target": "/scan/runtime.tar (debian 13.8)",
+        "pkg": "libsqlite3-0",
+        "installed": "3.46.1-7+deb13u2",
+        "id": "CVE-2026-154739",
+        "severity": "HIGH",
+        "fixed": null,
+        "title": "sqlite: SQLite: Arbitrary code execution via heap buffer overflow in FTS5 NEAR queries"
+      },
+      {
+        "target": "/scan/runtime.tar (debian 13.8)",
+        "pkg": "libsqlite3-0",
+        "installed": "3.46.1-7+deb13u2",
+        "id": "CVE-2026-154740",
+        "severity": "HIGH",
+        "fixed": null,
+        "title": "sqlite: sqlite: Arbitrary code execution via heap buffer overflow in FTS5"
+      },
+      {
+        "target": "/scan/runtime.tar (debian 13.8)",
+        "pkg": "libsystemd0",
+        "installed": "257.13-1~deb13u1",
+        "id": "CVE-2026-16742",
+        "severity": "HIGH",
+        "fixed": null,
+        "title": "systemd: systemd-homed: Local privilege escalation via missing home-record signature verification"
+      },
+      {
+        "target": "/scan/runtime.tar (debian 13.8)",
+        "pkg": "libtinfo6",
+        "installed": "6.5+20250216-2",
+        "id": "CVE-2025-69720",
+        "severity": "HIGH",
+        "fixed": null,
+        "title": "ncurses: ncurses: Buffer overflow vulnerability may lead to arbitrary code execution."
+      },
+      {
+        "target": "/scan/runtime.tar (debian 13.8)",
+        "pkg": "libudev1",
+        "installed": "257.13-1~deb13u1",
+        "id": "CVE-2026-16742",
+        "severity": "HIGH",
+        "fixed": null,
+        "title": "systemd: systemd-homed: Local privilege escalation via missing home-record signature verification"
+      },
+      {
+        "target": "/scan/runtime.tar (debian 13.8)",
+        "pkg": "libuuid1",
+        "installed": "2.41.5-0+deb13u1",
+        "id": "CVE-2026-76642",
+        "severity": "HIGH",
+        "fixed": null,
+        "title": "util-linux: util-linux: failed external mount helper still runs privileged X-mount post-hooks"
+      },
+      {
+        "target": "/scan/runtime.tar (debian 13.8)",
+        "pkg": "libuuid1",
+        "installed": "2.41.5-0+deb13u1",
+        "id": "CVE-2026-78408",
+        "severity": "HIGH",
+        "fixed": null,
+        "title": "util-linux: util-linux: nsenter --join-cgroup leaks root cgroup migration authority"
+      },
+      {
+        "target": "/scan/runtime.tar (debian 13.8)",
+        "pkg": "libuuid1",
+        "installed": "2.41.5-0+deb13u1",
+        "id": "CVE-2026-78409",
+        "severity": "HIGH",
+        "fixed": null,
+        "title": "util-linux: util-linux: X-mount.subdir detached-tree resolution can escape via intermediate symlinks"
+      },
+      {
+        "target": "/scan/runtime.tar (debian 13.8)",
+        "pkg": "libuuid1",
+        "installed": "2.41.5-0+deb13u1",
+        "id": "CVE-2026-78410",
+        "severity": "HIGH",
+        "fixed": null,
+        "title": "util-linux: util-linux: restricted bind mounts do not pin the source, allowing X-mount.owner/group/mode redirection"
+      },
+      {
+        "target": "/scan/runtime.tar (debian 13.8)",
+        "pkg": "login",
+        "installed": "1:4.16.0-2+really2.41.5-0+deb13u1",
+        "id": "CVE-2026-76642",
+        "severity": "HIGH",
+        "fixed": null,
+        "title": "util-linux: util-linux: failed external mount helper still runs privileged X-mount post-hooks"
+      },
+      {
+        "target": "/scan/runtime.tar (debian 13.8)",
+        "pkg": "login",
+        "installed": "1:4.16.0-2+really2.41.5-0+deb13u1",
+        "id": "CVE-2026-78408",
+        "severity": "HIGH",
+        "fixed": null,
+        "title": "util-linux: util-linux: nsenter --join-cgroup leaks root cgroup migration authority"
+      },
+      {
+        "target": "/scan/runtime.tar (debian 13.8)",
+        "pkg": "login",
+        "installed": "1:4.16.0-2+really2.41.5-0+deb13u1",
+        "id": "CVE-2026-78409",
+        "severity": "HIGH",
+        "fixed": null,
+        "title": "util-linux: util-linux: X-mount.subdir detached-tree resolution can escape via intermediate symlinks"
+      },
+      {
+        "target": "/scan/runtime.tar (debian 13.8)",
+        "pkg": "login",
+        "installed": "1:4.16.0-2+really2.41.5-0+deb13u1",
+        "id": "CVE-2026-78410",
+        "severity": "HIGH",
+        "fixed": null,
+        "title": "util-linux: util-linux: restricted bind mounts do not pin the source, allowing X-mount.owner/group/mode redirection"
+      },
+      {
+        "target": "/scan/runtime.tar (debian 13.8)",
+        "pkg": "mount",
+        "installed": "2.41.5-0+deb13u1",
+        "id": "CVE-2026-76642",
+        "severity": "HIGH",
+        "fixed": null,
+        "title": "util-linux: util-linux: failed external mount helper still runs privileged X-mount post-hooks"
+      },
+      {
+        "target": "/scan/runtime.tar (debian 13.8)",
+        "pkg": "mount",
+        "installed": "2.41.5-0+deb13u1",
+        "id": "CVE-2026-78408",
+        "severity": "HIGH",
+        "fixed": null,
+        "title": "util-linux: util-linux: nsenter --join-cgroup leaks root cgroup migration authority"
+      },
+      {
+        "target": "/scan/runtime.tar (debian 13.8)",
+        "pkg": "mount",
+        "installed": "2.41.5-0+deb13u1",
+        "id": "CVE-2026-78409",
+        "severity": "HIGH",
+        "fixed": null,
+        "title": "util-linux: util-linux: X-mount.subdir detached-tree resolution can escape via intermediate symlinks"
+      },
+      {
+        "target": "/scan/runtime.tar (debian 13.8)",
+        "pkg": "mount",
+        "installed": "2.41.5-0+deb13u1",
+        "id": "CVE-2026-78410",
+        "severity": "HIGH",
+        "fixed": null,
+        "title": "util-linux: util-linux: restricted bind mounts do not pin the source, allowing X-mount.owner/group/mode redirection"
+      },
+      {
+        "target": "/scan/runtime.tar (debian 13.8)",
+        "pkg": "ncurses-base",
+        "installed": "6.5+20250216-2",
+        "id": "CVE-2025-69720",
+        "severity": "HIGH",
+        "fixed": null,
+        "title": "ncurses: ncurses: Buffer overflow vulnerability may lead to arbitrary code execution."
+      },
+      {
+        "target": "/scan/runtime.tar (debian 13.8)",
+        "pkg": "ncurses-bin",
+        "installed": "6.5+20250216-2",
+        "id": "CVE-2025-69720",
+        "severity": "HIGH",
+        "fixed": null,
+        "title": "ncurses: ncurses: Buffer overflow vulnerability may lead to arbitrary code execution."
+      },
+      {
+        "target": "/scan/runtime.tar (debian 13.8)",
+        "pkg": "perl",
+        "installed": "5.40.1-6+deb13u1",
+        "id": "CVE-2026-9538",
+        "severity": "HIGH",
+        "fixed": null,
+        "title": "perl-Archive-Tar: perl-Archive-Tar: Denial of Service via crafted tar header with large entry size"
+      },
+      {
+        "target": "/scan/runtime.tar (debian 13.8)",
+        "pkg": "perl-base",
+        "installed": "5.40.1-6+deb13u1",
+        "id": "CVE-2026-9538",
+        "severity": "HIGH",
+        "fixed": null,
+        "title": "perl-Archive-Tar: perl-Archive-Tar: Denial of Service via crafted tar header with large entry size"
+      },
+      {
+        "target": "/scan/runtime.tar (debian 13.8)",
+        "pkg": "perl-modules-5.40",
+        "installed": "5.40.1-6+deb13u1",
+        "id": "CVE-2026-9538",
+        "severity": "HIGH",
+        "fixed": null,
+        "title": "perl-Archive-Tar: perl-Archive-Tar: Denial of Service via crafted tar header with large entry size"
+      },
+      {
+        "target": "/scan/runtime.tar (debian 13.8)",
+        "pkg": "util-linux",
+        "installed": "2.41.5-0+deb13u1",
+        "id": "CVE-2026-76642",
+        "severity": "HIGH",
+        "fixed": null,
+        "title": "util-linux: util-linux: failed external mount helper still runs privileged X-mount post-hooks"
+      },
+      {
+        "target": "/scan/runtime.tar (debian 13.8)",
+        "pkg": "util-linux",
+        "installed": "2.41.5-0+deb13u1",
+        "id": "CVE-2026-78408",
+        "severity": "HIGH",
+        "fixed": null,
+        "title": "util-linux: util-linux: nsenter --join-cgroup leaks root cgroup migration authority"
+      },
+      {
+        "target": "/scan/runtime.tar (debian 13.8)",
+        "pkg": "util-linux",
+        "installed": "2.41.5-0+deb13u1",
+        "id": "CVE-2026-78409",
+        "severity": "HIGH",
+        "fixed": null,
+        "title": "util-linux: util-linux: X-mount.subdir detached-tree resolution can escape via intermediate symlinks"
+      },
+      {
+        "target": "/scan/runtime.tar (debian 13.8)",
+        "pkg": "util-linux",
+        "installed": "2.41.5-0+deb13u1",
+        "id": "CVE-2026-78410",
+        "severity": "HIGH",
+        "fixed": null,
+        "title": "util-linux: util-linux: restricted bind mounts do not pin the source, allowing X-mount.owner/group/mode redirection"
+      }
+    ]
+  },
+  "operator": {
+    "digest": "sha256:231817ff66ee98bb74a2c0e6e55655cb007a691bd3fe0dac05fa08b5dd1803c3",
+    "image": "sha256:e15467c3f8a9226c92213d419cf6bbdf94a7acc17a96adb520a4cb5b62226987",
+    "rawReportSha256": "2541f7314e78ff1525728cdcc7e59d660d62badd9613f047aef3eba3329d2fef",
+    "count": 67,
+    "critical": 0,
+    "withFix": 0,
+    "rows": [
+      {
+        "target": "/scan/operator.tar (debian 13.8)",
+        "pkg": "bsdutils",
+        "installed": "1:2.41.5-0+deb13u1",
+        "id": "CVE-2026-76642",
+        "severity": "HIGH",
+        "fixed": null,
+        "title": "util-linux: util-linux: failed external mount helper still runs privileged X-mount post-hooks"
+      },
+      {
+        "target": "/scan/operator.tar (debian 13.8)",
+        "pkg": "bsdutils",
+        "installed": "1:2.41.5-0+deb13u1",
+        "id": "CVE-2026-78408",
+        "severity": "HIGH",
+        "fixed": null,
+        "title": "util-linux: util-linux: nsenter --join-cgroup leaks root cgroup migration authority"
+      },
+      {
+        "target": "/scan/operator.tar (debian 13.8)",
+        "pkg": "bsdutils",
+        "installed": "1:2.41.5-0+deb13u1",
+        "id": "CVE-2026-78409",
+        "severity": "HIGH",
+        "fixed": null,
+        "title": "util-linux: util-linux: X-mount.subdir detached-tree resolution can escape via intermediate symlinks"
+      },
+      {
+        "target": "/scan/operator.tar (debian 13.8)",
+        "pkg": "bsdutils",
+        "installed": "1:2.41.5-0+deb13u1",
+        "id": "CVE-2026-78410",
+        "severity": "HIGH",
+        "fixed": null,
+        "title": "util-linux: util-linux: restricted bind mounts do not pin the source, allowing X-mount.owner/group/mode redirection"
+      },
+      {
+        "target": "/scan/operator.tar (debian 13.8)",
+        "pkg": "dpkg",
+        "installed": "1.22.22",
+        "id": "CVE-2026-91094",
+        "severity": "HIGH",
+        "fixed": null,
+        "title": "dpkg: dpkg: Arbitrary file modification or deletion via symlink traversal in quilt packages"
+      },
+      {
+        "target": "/scan/operator.tar (debian 13.8)",
+        "pkg": "libacl1",
+        "installed": "2.3.2-2+b1",
+        "id": "CVE-2026-54369",
+        "severity": "HIGH",
+        "fixed": null,
+        "title": "acl: Symlink traversal privilege escalation via libacl functions"
+      },
+      {
+        "target": "/scan/operator.tar (debian 13.8)",
+        "pkg": "libblkid1",
+        "installed": "2.41.5-0+deb13u1",
+        "id": "CVE-2026-76642",
+        "severity": "HIGH",
+        "fixed": null,
+        "title": "util-linux: util-linux: failed external mount helper still runs privileged X-mount post-hooks"
+      },
+      {
+        "target": "/scan/operator.tar (debian 13.8)",
+        "pkg": "libblkid1",
+        "installed": "2.41.5-0+deb13u1",
+        "id": "CVE-2026-78408",
+        "severity": "HIGH",
+        "fixed": null,
+        "title": "util-linux: util-linux: nsenter --join-cgroup leaks root cgroup migration authority"
+      },
+      {
+        "target": "/scan/operator.tar (debian 13.8)",
+        "pkg": "libblkid1",
+        "installed": "2.41.5-0+deb13u1",
+        "id": "CVE-2026-78409",
+        "severity": "HIGH",
+        "fixed": null,
+        "title": "util-linux: util-linux: X-mount.subdir detached-tree resolution can escape via intermediate symlinks"
+      },
+      {
+        "target": "/scan/operator.tar (debian 13.8)",
+        "pkg": "libblkid1",
+        "installed": "2.41.5-0+deb13u1",
+        "id": "CVE-2026-78410",
+        "severity": "HIGH",
+        "fixed": null,
+        "title": "util-linux: util-linux: restricted bind mounts do not pin the source, allowing X-mount.owner/group/mode redirection"
+      },
+      {
+        "target": "/scan/operator.tar (debian 13.8)",
+        "pkg": "libc-bin",
+        "installed": "2.41-12+deb13u6",
+        "id": "CVE-2026-146838",
+        "severity": "HIGH",
+        "fixed": null,
+        "title": "glibc: glibc: Arbitrary code execution via buffer overflow in character conversion routines"
+      },
+      {
+        "target": "/scan/operator.tar (debian 13.8)",
+        "pkg": "libc6",
+        "installed": "2.41-12+deb13u6",
+        "id": "CVE-2026-146838",
+        "severity": "HIGH",
+        "fixed": null,
+        "title": "glibc: glibc: Arbitrary code execution via buffer overflow in character conversion routines"
+      },
+      {
+        "target": "/scan/operator.tar (debian 13.8)",
+        "pkg": "libgssapi-krb5-2",
+        "installed": "1.21.3-5+deb13u2",
+        "id": "CVE-2026-137717",
+        "severity": "HIGH",
+        "fixed": null,
+        "title": "krb5: krb5: Denial of Service via KDC stack exhaustion"
+      },
+      {
+        "target": "/scan/operator.tar (debian 13.8)",
+        "pkg": "libgssapi-krb5-2",
+        "installed": "1.21.3-5+deb13u2",
+        "id": "CVE-2026-144713",
+        "severity": "HIGH",
+        "fixed": null,
+        "title": "krb5: krb5: Unauthorized access via improper auth_to_local principal matching"
+      },
+      {
+        "target": "/scan/operator.tar (debian 13.8)",
+        "pkg": "libgssapi-krb5-2",
+        "installed": "1.21.3-5+deb13u2",
+        "id": "CVE-2026-144715",
+        "severity": "HIGH",
+        "fixed": null,
+        "title": "krb5: Integer overflow and buffer overflow in kadmind via kadmin set-key requests"
+      },
+      {
+        "target": "/scan/operator.tar (debian 13.8)",
+        "pkg": "libk5crypto3",
+        "installed": "1.21.3-5+deb13u2",
+        "id": "CVE-2026-137717",
+        "severity": "HIGH",
+        "fixed": null,
+        "title": "krb5: krb5: Denial of Service via KDC stack exhaustion"
+      },
+      {
+        "target": "/scan/operator.tar (debian 13.8)",
+        "pkg": "libk5crypto3",
+        "installed": "1.21.3-5+deb13u2",
+        "id": "CVE-2026-144713",
+        "severity": "HIGH",
+        "fixed": null,
+        "title": "krb5: krb5: Unauthorized access via improper auth_to_local principal matching"
+      },
+      {
+        "target": "/scan/operator.tar (debian 13.8)",
+        "pkg": "libk5crypto3",
+        "installed": "1.21.3-5+deb13u2",
+        "id": "CVE-2026-144715",
+        "severity": "HIGH",
+        "fixed": null,
+        "title": "krb5: Integer overflow and buffer overflow in kadmind via kadmin set-key requests"
+      },
+      {
+        "target": "/scan/operator.tar (debian 13.8)",
+        "pkg": "libkrb5-3",
+        "installed": "1.21.3-5+deb13u2",
+        "id": "CVE-2026-137717",
+        "severity": "HIGH",
+        "fixed": null,
+        "title": "krb5: krb5: Denial of Service via KDC stack exhaustion"
+      },
+      {
+        "target": "/scan/operator.tar (debian 13.8)",
+        "pkg": "libkrb5-3",
+        "installed": "1.21.3-5+deb13u2",
+        "id": "CVE-2026-144713",
+        "severity": "HIGH",
+        "fixed": null,
+        "title": "krb5: krb5: Unauthorized access via improper auth_to_local principal matching"
+      },
+      {
+        "target": "/scan/operator.tar (debian 13.8)",
+        "pkg": "libkrb5-3",
+        "installed": "1.21.3-5+deb13u2",
+        "id": "CVE-2026-144715",
+        "severity": "HIGH",
+        "fixed": null,
+        "title": "krb5: Integer overflow and buffer overflow in kadmind via kadmin set-key requests"
+      },
+      {
+        "target": "/scan/operator.tar (debian 13.8)",
+        "pkg": "libkrb5support0",
+        "installed": "1.21.3-5+deb13u2",
+        "id": "CVE-2026-137717",
+        "severity": "HIGH",
+        "fixed": null,
+        "title": "krb5: krb5: Denial of Service via KDC stack exhaustion"
+      },
+      {
+        "target": "/scan/operator.tar (debian 13.8)",
+        "pkg": "libkrb5support0",
+        "installed": "1.21.3-5+deb13u2",
+        "id": "CVE-2026-144713",
+        "severity": "HIGH",
+        "fixed": null,
+        "title": "krb5: krb5: Unauthorized access via improper auth_to_local principal matching"
+      },
+      {
+        "target": "/scan/operator.tar (debian 13.8)",
+        "pkg": "libkrb5support0",
+        "installed": "1.21.3-5+deb13u2",
+        "id": "CVE-2026-144715",
+        "severity": "HIGH",
+        "fixed": null,
+        "title": "krb5: Integer overflow and buffer overflow in kadmind via kadmin set-key requests"
+      },
+      {
+        "target": "/scan/operator.tar (debian 13.8)",
+        "pkg": "liblastlog2-2",
+        "installed": "2.41.5-0+deb13u1",
+        "id": "CVE-2026-76642",
+        "severity": "HIGH",
+        "fixed": null,
+        "title": "util-linux: util-linux: failed external mount helper still runs privileged X-mount post-hooks"
+      },
+      {
+        "target": "/scan/operator.tar (debian 13.8)",
+        "pkg": "liblastlog2-2",
+        "installed": "2.41.5-0+deb13u1",
+        "id": "CVE-2026-78408",
+        "severity": "HIGH",
+        "fixed": null,
+        "title": "util-linux: util-linux: nsenter --join-cgroup leaks root cgroup migration authority"
+      },
+      {
+        "target": "/scan/operator.tar (debian 13.8)",
+        "pkg": "liblastlog2-2",
+        "installed": "2.41.5-0+deb13u1",
+        "id": "CVE-2026-78409",
+        "severity": "HIGH",
+        "fixed": null,
+        "title": "util-linux: util-linux: X-mount.subdir detached-tree resolution can escape via intermediate symlinks"
+      },
+      {
+        "target": "/scan/operator.tar (debian 13.8)",
+        "pkg": "liblastlog2-2",
+        "installed": "2.41.5-0+deb13u1",
+        "id": "CVE-2026-78410",
+        "severity": "HIGH",
+        "fixed": null,
+        "title": "util-linux: util-linux: restricted bind mounts do not pin the source, allowing X-mount.owner/group/mode redirection"
+      },
+      {
+        "target": "/scan/operator.tar (debian 13.8)",
+        "pkg": "libmount1",
+        "installed": "2.41.5-0+deb13u1",
+        "id": "CVE-2026-76642",
+        "severity": "HIGH",
+        "fixed": null,
+        "title": "util-linux: util-linux: failed external mount helper still runs privileged X-mount post-hooks"
+      },
+      {
+        "target": "/scan/operator.tar (debian 13.8)",
+        "pkg": "libmount1",
+        "installed": "2.41.5-0+deb13u1",
+        "id": "CVE-2026-78408",
+        "severity": "HIGH",
+        "fixed": null,
+        "title": "util-linux: util-linux: nsenter --join-cgroup leaks root cgroup migration authority"
+      },
+      {
+        "target": "/scan/operator.tar (debian 13.8)",
+        "pkg": "libmount1",
+        "installed": "2.41.5-0+deb13u1",
+        "id": "CVE-2026-78409",
+        "severity": "HIGH",
+        "fixed": null,
+        "title": "util-linux: util-linux: X-mount.subdir detached-tree resolution can escape via intermediate symlinks"
+      },
+      {
+        "target": "/scan/operator.tar (debian 13.8)",
+        "pkg": "libmount1",
+        "installed": "2.41.5-0+deb13u1",
+        "id": "CVE-2026-78410",
+        "severity": "HIGH",
+        "fixed": null,
+        "title": "util-linux: util-linux: restricted bind mounts do not pin the source, allowing X-mount.owner/group/mode redirection"
+      },
+      {
+        "target": "/scan/operator.tar (debian 13.8)",
+        "pkg": "libperl5.40",
+        "installed": "5.40.1-6+deb13u1",
+        "id": "CVE-2026-9538",
+        "severity": "HIGH",
+        "fixed": null,
+        "title": "perl-Archive-Tar: perl-Archive-Tar: Denial of Service via crafted tar header with large entry size"
+      },
+      {
+        "target": "/scan/operator.tar (debian 13.8)",
+        "pkg": "libsmartcols1",
+        "installed": "2.41.5-0+deb13u1",
+        "id": "CVE-2026-76642",
+        "severity": "HIGH",
+        "fixed": null,
+        "title": "util-linux: util-linux: failed external mount helper still runs privileged X-mount post-hooks"
+      },
+      {
+        "target": "/scan/operator.tar (debian 13.8)",
+        "pkg": "libsmartcols1",
+        "installed": "2.41.5-0+deb13u1",
+        "id": "CVE-2026-78408",
+        "severity": "HIGH",
+        "fixed": null,
+        "title": "util-linux: util-linux: nsenter --join-cgroup leaks root cgroup migration authority"
+      },
+      {
+        "target": "/scan/operator.tar (debian 13.8)",
+        "pkg": "libsmartcols1",
+        "installed": "2.41.5-0+deb13u1",
+        "id": "CVE-2026-78409",
+        "severity": "HIGH",
+        "fixed": null,
+        "title": "util-linux: util-linux: X-mount.subdir detached-tree resolution can escape via intermediate symlinks"
+      },
+      {
+        "target": "/scan/operator.tar (debian 13.8)",
+        "pkg": "libsmartcols1",
+        "installed": "2.41.5-0+deb13u1",
+        "id": "CVE-2026-78410",
+        "severity": "HIGH",
+        "fixed": null,
+        "title": "util-linux: util-linux: restricted bind mounts do not pin the source, allowing X-mount.owner/group/mode redirection"
+      },
+      {
+        "target": "/scan/operator.tar (debian 13.8)",
+        "pkg": "libsqlite3-0",
+        "installed": "3.46.1-7+deb13u2",
+        "id": "CVE-2026-119373",
+        "severity": "HIGH",
+        "fixed": null,
+        "title": "sqlite: sqlite: Denial of service via heap-based buffer overflow in FTS5"
+      },
+      {
+        "target": "/scan/operator.tar (debian 13.8)",
+        "pkg": "libsqlite3-0",
+        "installed": "3.46.1-7+deb13u2",
+        "id": "CVE-2026-119374",
+        "severity": "HIGH",
+        "fixed": null,
+        "title": "sqlite: sqlite: Arbitrary code execution via corrupted FTS5 index"
+      },
+      {
+        "target": "/scan/operator.tar (debian 13.8)",
+        "pkg": "libsqlite3-0",
+        "installed": "3.46.1-7+deb13u2",
+        "id": "CVE-2026-119379",
+        "severity": "HIGH",
+        "fixed": null,
+        "title": "sqlite: sqlite: Arbitrary code execution via crafted session changesets"
+      },
+      {
+        "target": "/scan/operator.tar (debian 13.8)",
+        "pkg": "libsqlite3-0",
+        "installed": "3.46.1-7+deb13u2",
+        "id": "CVE-2026-119586",
+        "severity": "HIGH",
+        "fixed": null,
+        "title": "sqlite: sqlite: Arbitrary command execution via .recover command"
+      },
+      {
+        "target": "/scan/operator.tar (debian 13.8)",
+        "pkg": "libsqlite3-0",
+        "installed": "3.46.1-7+deb13u2",
+        "id": "CVE-2026-154739",
+        "severity": "HIGH",
+        "fixed": null,
+        "title": "sqlite: SQLite: Arbitrary code execution via heap buffer overflow in FTS5 NEAR queries"
+      },
+      {
+        "target": "/scan/operator.tar (debian 13.8)",
+        "pkg": "libsqlite3-0",
+        "installed": "3.46.1-7+deb13u2",
+        "id": "CVE-2026-154740",
+        "severity": "HIGH",
+        "fixed": null,
+        "title": "sqlite: sqlite: Arbitrary code execution via heap buffer overflow in FTS5"
+      },
+      {
+        "target": "/scan/operator.tar (debian 13.8)",
+        "pkg": "libsystemd0",
+        "installed": "257.13-1~deb13u1",
+        "id": "CVE-2026-16742",
+        "severity": "HIGH",
+        "fixed": null,
+        "title": "systemd: systemd-homed: Local privilege escalation via missing home-record signature verification"
+      },
+      {
+        "target": "/scan/operator.tar (debian 13.8)",
+        "pkg": "libtinfo6",
+        "installed": "6.5+20250216-2",
+        "id": "CVE-2025-69720",
+        "severity": "HIGH",
+        "fixed": null,
+        "title": "ncurses: ncurses: Buffer overflow vulnerability may lead to arbitrary code execution."
+      },
+      {
+        "target": "/scan/operator.tar (debian 13.8)",
+        "pkg": "libudev1",
+        "installed": "257.13-1~deb13u1",
+        "id": "CVE-2026-16742",
+        "severity": "HIGH",
+        "fixed": null,
+        "title": "systemd: systemd-homed: Local privilege escalation via missing home-record signature verification"
+      },
+      {
+        "target": "/scan/operator.tar (debian 13.8)",
+        "pkg": "libuuid1",
+        "installed": "2.41.5-0+deb13u1",
+        "id": "CVE-2026-76642",
+        "severity": "HIGH",
+        "fixed": null,
+        "title": "util-linux: util-linux: failed external mount helper still runs privileged X-mount post-hooks"
+      },
+      {
+        "target": "/scan/operator.tar (debian 13.8)",
+        "pkg": "libuuid1",
+        "installed": "2.41.5-0+deb13u1",
+        "id": "CVE-2026-78408",
+        "severity": "HIGH",
+        "fixed": null,
+        "title": "util-linux: util-linux: nsenter --join-cgroup leaks root cgroup migration authority"
+      },
+      {
+        "target": "/scan/operator.tar (debian 13.8)",
+        "pkg": "libuuid1",
+        "installed": "2.41.5-0+deb13u1",
+        "id": "CVE-2026-78409",
+        "severity": "HIGH",
+        "fixed": null,
+        "title": "util-linux: util-linux: X-mount.subdir detached-tree resolution can escape via intermediate symlinks"
+      },
+      {
+        "target": "/scan/operator.tar (debian 13.8)",
+        "pkg": "libuuid1",
+        "installed": "2.41.5-0+deb13u1",
+        "id": "CVE-2026-78410",
+        "severity": "HIGH",
+        "fixed": null,
+        "title": "util-linux: util-linux: restricted bind mounts do not pin the source, allowing X-mount.owner/group/mode redirection"
+      },
+      {
+        "target": "/scan/operator.tar (debian 13.8)",
+        "pkg": "login",
+        "installed": "1:4.16.0-2+really2.41.5-0+deb13u1",
+        "id": "CVE-2026-76642",
+        "severity": "HIGH",
+        "fixed": null,
+        "title": "util-linux: util-linux: failed external mount helper still runs privileged X-mount post-hooks"
+      },
+      {
+        "target": "/scan/operator.tar (debian 13.8)",
+        "pkg": "login",
+        "installed": "1:4.16.0-2+really2.41.5-0+deb13u1",
+        "id": "CVE-2026-78408",
+        "severity": "HIGH",
+        "fixed": null,
+        "title": "util-linux: util-linux: nsenter --join-cgroup leaks root cgroup migration authority"
+      },
+      {
+        "target": "/scan/operator.tar (debian 13.8)",
+        "pkg": "login",
+        "installed": "1:4.16.0-2+really2.41.5-0+deb13u1",
+        "id": "CVE-2026-78409",
+        "severity": "HIGH",
+        "fixed": null,
+        "title": "util-linux: util-linux: X-mount.subdir detached-tree resolution can escape via intermediate symlinks"
+      },
+      {
+        "target": "/scan/operator.tar (debian 13.8)",
+        "pkg": "login",
+        "installed": "1:4.16.0-2+really2.41.5-0+deb13u1",
+        "id": "CVE-2026-78410",
+        "severity": "HIGH",
+        "fixed": null,
+        "title": "util-linux: util-linux: restricted bind mounts do not pin the source, allowing X-mount.owner/group/mode redirection"
+      },
+      {
+        "target": "/scan/operator.tar (debian 13.8)",
+        "pkg": "mount",
+        "installed": "2.41.5-0+deb13u1",
+        "id": "CVE-2026-76642",
+        "severity": "HIGH",
+        "fixed": null,
+        "title": "util-linux: util-linux: failed external mount helper still runs privileged X-mount post-hooks"
+      },
+      {
+        "target": "/scan/operator.tar (debian 13.8)",
+        "pkg": "mount",
+        "installed": "2.41.5-0+deb13u1",
+        "id": "CVE-2026-78408",
+        "severity": "HIGH",
+        "fixed": null,
+        "title": "util-linux: util-linux: nsenter --join-cgroup leaks root cgroup migration authority"
+      },
+      {
+        "target": "/scan/operator.tar (debian 13.8)",
+        "pkg": "mount",
+        "installed": "2.41.5-0+deb13u1",
+        "id": "CVE-2026-78409",
+        "severity": "HIGH",
+        "fixed": null,
+        "title": "util-linux: util-linux: X-mount.subdir detached-tree resolution can escape via intermediate symlinks"
+      },
+      {
+        "target": "/scan/operator.tar (debian 13.8)",
+        "pkg": "mount",
+        "installed": "2.41.5-0+deb13u1",
+        "id": "CVE-2026-78410",
+        "severity": "HIGH",
+        "fixed": null,
+        "title": "util-linux: util-linux: restricted bind mounts do not pin the source, allowing X-mount.owner/group/mode redirection"
+      },
+      {
+        "target": "/scan/operator.tar (debian 13.8)",
+        "pkg": "ncurses-base",
+        "installed": "6.5+20250216-2",
+        "id": "CVE-2025-69720",
+        "severity": "HIGH",
+        "fixed": null,
+        "title": "ncurses: ncurses: Buffer overflow vulnerability may lead to arbitrary code execution."
+      },
+      {
+        "target": "/scan/operator.tar (debian 13.8)",
+        "pkg": "ncurses-bin",
+        "installed": "6.5+20250216-2",
+        "id": "CVE-2025-69720",
+        "severity": "HIGH",
+        "fixed": null,
+        "title": "ncurses: ncurses: Buffer overflow vulnerability may lead to arbitrary code execution."
+      },
+      {
+        "target": "/scan/operator.tar (debian 13.8)",
+        "pkg": "perl",
+        "installed": "5.40.1-6+deb13u1",
+        "id": "CVE-2026-9538",
+        "severity": "HIGH",
+        "fixed": null,
+        "title": "perl-Archive-Tar: perl-Archive-Tar: Denial of Service via crafted tar header with large entry size"
+      },
+      {
+        "target": "/scan/operator.tar (debian 13.8)",
+        "pkg": "perl-base",
+        "installed": "5.40.1-6+deb13u1",
+        "id": "CVE-2026-9538",
+        "severity": "HIGH",
+        "fixed": null,
+        "title": "perl-Archive-Tar: perl-Archive-Tar: Denial of Service via crafted tar header with large entry size"
+      },
+      {
+        "target": "/scan/operator.tar (debian 13.8)",
+        "pkg": "perl-modules-5.40",
+        "installed": "5.40.1-6+deb13u1",
+        "id": "CVE-2026-9538",
+        "severity": "HIGH",
+        "fixed": null,
+        "title": "perl-Archive-Tar: perl-Archive-Tar: Denial of Service via crafted tar header with large entry size"
+      },
+      {
+        "target": "/scan/operator.tar (debian 13.8)",
+        "pkg": "util-linux",
+        "installed": "2.41.5-0+deb13u1",
+        "id": "CVE-2026-76642",
+        "severity": "HIGH",
+        "fixed": null,
+        "title": "util-linux: util-linux: failed external mount helper still runs privileged X-mount post-hooks"
+      },
+      {
+        "target": "/scan/operator.tar (debian 13.8)",
+        "pkg": "util-linux",
+        "installed": "2.41.5-0+deb13u1",
+        "id": "CVE-2026-78408",
+        "severity": "HIGH",
+        "fixed": null,
+        "title": "util-linux: util-linux: nsenter --join-cgroup leaks root cgroup migration authority"
+      },
+      {
+        "target": "/scan/operator.tar (debian 13.8)",
+        "pkg": "util-linux",
+        "installed": "2.41.5-0+deb13u1",
+        "id": "CVE-2026-78409",
+        "severity": "HIGH",
+        "fixed": null,
+        "title": "util-linux: util-linux: X-mount.subdir detached-tree resolution can escape via intermediate symlinks"
+      },
+      {
+        "target": "/scan/operator.tar (debian 13.8)",
+        "pkg": "util-linux",
+        "installed": "2.41.5-0+deb13u1",
+        "id": "CVE-2026-78410",
+        "severity": "HIGH",
+        "fixed": null,
+        "title": "util-linux: util-linux: restricted bind mounts do not pin the source, allowing X-mount.owner/group/mode redirection"
+      }
+    ]
+  }
+}
