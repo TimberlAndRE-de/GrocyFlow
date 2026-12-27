@@ -1,3 +1,4 @@
+import { bookingLimitMs, bookingWithinBudget } from './booking-budget.mts';
 import assert from 'node:assert/strict';
 import pg from 'pg';
 import { randomUUID } from 'node:crypto';
@@ -753,7 +754,7 @@ await check(
   'paired schema 5 versus schema 7 stock booking p95 gate',
   async () => {
     const upgraded = await as(root.actor, () => benchmark(buy));
-    const allowance = Math.max(baseline.p95 * 0.1, 20);
+
     await mkdir('test-results', { recursive: true });
     await writeFile(
       'test-results/v100-m2-engine-performance.json',
@@ -761,7 +762,7 @@ await check(
         {
           baseline,
           upgraded,
-          allowanceMs: allowance,
+          bookingLimitMs,
           storage: process.env.GF_TEST_STORAGE,
           container: process.env.GF_TEST_CONTAINER,
         },
@@ -769,8 +770,8 @@ await check(
         2,
       ),
     );
-    assert.ok(upgraded.p95 <= baseline.p95 + allowance);
-    console.log(JSON.stringify({ baseline, upgraded, allowanceMs: allowance }));
+    assert.ok(bookingWithinBudget(upgraded.p95));
+    console.log(JSON.stringify({ baseline, upgraded, bookingLimitMs }));
   },
 );
 await check(

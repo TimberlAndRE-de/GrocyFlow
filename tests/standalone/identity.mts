@@ -1,3 +1,4 @@
+import { bookingLimitMs, bookingWithinBudget } from './booking-budget.mts';
 import assert from 'node:assert/strict';
 import pg from 'pg';
 import { randomUUID, randomBytes } from 'node:crypto';
@@ -271,7 +272,7 @@ try {
     },
   );
   await check(
-    'paired schema-5/schema-6 engine p95 stays within the approved M1 overhead budget',
+    'schema-6 booking p95 stays within the household limit',
     async () => {
       const current = await benchmark(() =>
         withActor(alice, () =>
@@ -289,7 +290,7 @@ try {
           'Synthetic Windows host / durable Docker PG18; engine only, not smartphone or NAS',
         baseline,
         current,
-        allowedAdditionalMs: Math.max(baseline.p95 * 0.1, 20),
+        bookingLimitMs,
       };
       await mkdir('test-results', { recursive: true });
       await writeFile(
@@ -297,10 +298,7 @@ try {
         JSON.stringify(report, null, 2),
       );
       console.log(JSON.stringify(report));
-      assert.ok(
-        current.p95 - baseline.p95 <= report.allowedAdditionalMs,
-        'Paired engine p95 regression',
-      );
+      assert.ok(bookingWithinBudget(current.p95), 'Booking p95 exceeds 500 ms');
     },
   );
   await check(

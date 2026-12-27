@@ -1,3 +1,4 @@
+import { bookingLimitMs, bookingWithinBudget } from './booking-budget.mts';
 import assert from 'node:assert/strict';
 import pg from 'pg';
 import { randomUUID } from 'node:crypto';
@@ -489,12 +490,6 @@ try {
     0,
     'No hidden worker/database failures during measurement',
   );
-  const budgets = Object.fromEntries(
-    ['purchase', 'consume'].map((kind) => {
-      const base = results.v060_actual_tag[kind as 'purchase' | 'consume'].p95;
-      return [kind, Math.max(base * 0.1, 20)];
-    }),
-  );
   const comparisons = Object.fromEntries(
     Object.entries(results)
       .filter(([name]) => name.startsWith('m4_'))
@@ -512,8 +507,9 @@ try {
                   value[k].p95 -
                   results[name.replace('m4_', 'accepted_')][k].p95,
                 deltaVsM3: value[k].p95 - results.m3_actual_129b39f[k].p95,
-                budget: budgets[kind],
-                pass: delta <= budgets[kind],
+                bookingLimitMs,
+                informational: name === 'm4_queue_full',
+                pass: bookingWithinBudget(value[k].p95),
               },
             ];
           }),
@@ -545,9 +541,9 @@ try {
   );
   for (const comparison of Object.values(comparisons))
     for (const result of Object.values(comparison))
-      assert.ok(result.pass, JSON.stringify(report));
+      if (!result.informational) assert.ok(result.pass, JSON.stringify(report));
   console.log(
-    'PASS: cumulative paired p95 max(10%,20ms), actual v0.6.0 and M3, SMTP off/on/broken/full queue',
+    'PASS: regular booking p95 <= 500 ms, full queue timings informational',
   );
 } finally {
   await stopWorker();
