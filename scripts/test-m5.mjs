@@ -797,6 +797,7 @@ try {
       throw Error('Application not ready');
     },
   );
+  let reverseRestoreVerified = false;
   let backupPath;
   await check(
     'container About reports actual package, source commit and schema',
@@ -923,6 +924,7 @@ try {
               verified.id,
               '--accept-restored-state',
             ]);
+            reverseRestoreVerified = true;
             for (const volume of JSON.parse(
               docker([
                 'volume',
@@ -1245,6 +1247,7 @@ try {
     JSON.stringify(
       {
         checks,
+        reverseRestoreVerified,
         notRun,
         environment:
           'Disposable PG18 Docker named volumes on local Docker host; not TIMBERHOME representative storage',
