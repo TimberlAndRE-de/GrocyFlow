@@ -855,32 +855,92 @@ try {
     await check(
       'released 1.0.0 backup, damaged dump rejection and fresh candidate restore',
       async () => {
-        function releasedOperator(command) {
-          const args = opArguments(source, command);
-          // Read the released image exactly as published, without test source overlays.
+        const released = process.env.GF_M5_V100_OPERATOR_IMAGE;
+        function pristine(project, image, command) {
+          const args = opArguments(project, command);
           for (let i = args.length - 1; i > 0; i--)
             if (
               args[i].includes('target=/app/src,') ||
               args[i].includes('target=/app/tests,')
             )
               args.splice(i - 1, 2);
-          args[args.indexOf(operator)] = process.env.GF_M5_V100_OPERATOR_IMAGE;
+          args[args.indexOf(operator)] = image;
+          const role = ['backup', 'verify'].includes(command[0])
+            ? 'backup'
+            : 'restore';
           return JSON.parse(
             docker(args, {
-              input: readFileSync(join(root, 'secrets/backup.json'), 'utf8'),
+              input: readFileSync(
+                join(root, 'secrets', role + '.json'),
+                'utf8',
+              ),
             })
               .split('\n')
               .at(-1),
           ).result;
         }
-        assert.equal(releasedOperator(['verify', backupPath]).verified, true);
-        const path = releasedOperator(['backup']);
+        assert.equal(
+          pristine(source, released, ['verify', backupPath]).verified,
+          true,
+        );
+        const reversePath = pristine(source, operator, ['backup']);
+        const path = pristine(source, released, ['backup']);
         assert.match(path, /^\/backups\/[0-9][a-zA-Z0-9_.-]+$/);
         op(source, ['verify', path]);
         op(source, ['post-backup'], true);
         await startFresh(target);
         compose(target, ['create', 'app-m5']);
         op(target, ['bootstrap']);
+        await check(
+          '1.0.1 operator backup restored by published 1.0.0 with epoch and mail protection',
+          async () => {
+            const verified = pristine(target, released, [
+              'verify',
+              reversePath,
+            ]);
+            assert.equal(verified.verified, true);
+            const recovery = pristine(target, released, [
+              'restore',
+              reversePath,
+              '--fresh',
+            ]);
+            assert.equal(recovery.backupId, verified.id);
+            assert.equal(recovery.accepted, false);
+            assert.equal(
+              pristine(target, released, ['validate']).verified,
+              true,
+            );
+            assert.throws(() =>
+              pristine(target, released, [
+                'ack',
+                'wrong',
+                '--accept-restored-state',
+              ]),
+            );
+            op(target, ['verify-restored'], true);
+            pristine(target, released, [
+              'ack',
+              verified.id,
+              '--accept-restored-state',
+            ]);
+            for (const volume of JSON.parse(
+              docker([
+                'volume',
+                'inspect',
+                target + '_postgres',
+                target + '_images',
+              ]),
+            ))
+              assert.equal(
+                volume.Labels['com.grocyflow.m5.disposable'],
+                'true',
+              );
+            compose(target, ['down', '--volumes']);
+            await startFresh(target);
+            compose(target, ['create', 'app-m5']);
+            op(target, ['bootstrap']);
+          },
+        );
         const mutateDump = (action) =>
           docker([
             'run',
