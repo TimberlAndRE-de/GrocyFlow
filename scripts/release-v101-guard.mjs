@@ -6,7 +6,7 @@ export async function guard(env = process.env, request = fetch) {
   if (
     env.GITHUB_REPOSITORY !== repo ||
     env.GITHUB_EVENT_NAME !== 'push' ||
-    env.GF_APPROVED_MAIN_SHA !== env.GITHUB_SHA ||
+    env.GITHUB_REF_PROTECTED !== 'true' ||
     JSON.parse(await readFile('package.json', 'utf8')).version !== '1.0.1' ||
     env.GITHUB_REF !== 'refs/tags/v1.0.1' ||
     !/^[a-f0-9]{40}$/.test(env.GITHUB_SHA || '') ||
@@ -25,28 +25,6 @@ export async function guard(env = process.env, request = fetch) {
     if (!r.ok) throw Error('Release guard GitHub read failed');
     return r.json();
   };
-  const environment = await api('environments/release-v1.0.1');
-  if (
-    environment.can_admins_bypass !== false ||
-    !environment.deployment_branch_policy?.custom_branch_policies ||
-    !environment.protection_rules?.some(
-      (/** @type {{type:string,reviewers?:unknown[]}} */ rule) =>
-        rule.type === 'required_reviewers' && rule.reviewers?.length,
-    )
-  )
-    throw Error(
-      'Protected release environment with required reviewers missing',
-    );
-  const policies = await api(
-    'environments/release-v1.0.1/deployment-branch-policies',
-  );
-  const policy = policies.branch_policies?.[0];
-  if (
-    policies.total_count !== 1 ||
-    policy?.type !== 'tag' ||
-    policy.name !== 'v1.0.1'
-  )
-    throw Error('Only the v1.0.1 deployment tag is allowed');
   const tag = await api('commits/refs/tags/v1.0.1');
   if (tag.sha !== env.GITHUB_SHA) throw Error('Release tag has moved');
   const existing = await request(

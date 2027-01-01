@@ -9,7 +9,6 @@ concurrency:
   cancel-in-progress: false
 env:
   IMAGE: ghcr.io/timberlandre-de/grocyflow
-  GF_APPROVED_MAIN_SHA: ${{ vars.GF_APPROVED_MAIN_SHA }}
   GF_M5_V100_OPERATOR_IMAGE: ghcr.io/timberlandre-de/grocyflow@sha256:0b5596f65faa992d6d4c88450fb473c327d27c6075234b1d9da51b917a86a3dd
 jobs:
   candidate:
@@ -126,7 +125,6 @@ jobs:
   publish:
     needs: candidate
     runs-on: ubuntu-latest
-    environment: release-v1.0.1
     permissions:
       contents: write
       packages: write

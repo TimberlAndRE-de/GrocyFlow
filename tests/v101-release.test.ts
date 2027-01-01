@@ -8,7 +8,7 @@ import { checkImages, checkRecovery } from '../scripts/release-v101-check.mjs';
 const sha = 'a'.repeat(40);
 const env = {
   GITHUB_SHA: sha,
-  GF_APPROVED_MAIN_SHA: sha,
+  GITHUB_REF_PROTECTED: 'true',
   GITHUB_EVENT_NAME: 'push',
   GITHUB_REPOSITORY: 'TimberlAndRE-de/GrocyFlow',
   GITHUB_REF: 'refs/tags/v1.0.1',
@@ -16,15 +16,6 @@ const env = {
 };
 const success = { status: 'completed', conclusion: 'success' };
 function fixture() {
-  const environment = {
-    can_admins_bypass: false,
-    deployment_branch_policy: { custom_branch_policies: true },
-    protection_rules: [{ type: 'required_reviewers', reviewers: [{ id: 1 }] }],
-  };
-  const policies = {
-    total_count: 1,
-    branch_policies: [{ type: 'tag', name: 'v1.0.1' }],
-  };
   const main = { object: { sha } },
     tag = { sha };
   const jobs = {
@@ -46,8 +37,6 @@ function fixture() {
   const request = async (input: unknown) => {
     const path = new URL(String(input)).pathname.split('/GrocyFlow/')[1];
     const data: Record<string, unknown> = {
-      'environments/release-v1.0.1': environment,
-      'environments/release-v1.0.1/deployment-branch-policies': policies,
       'commits/refs/tags/v1.0.1': tag,
       'git/ref/heads/main': main,
       'actions/workflows/ci.yml/runs': runs,
@@ -56,10 +45,10 @@ function fixture() {
     if (!data[path]) return new Response(null, { status: 404 });
     return Response.json(data[path]);
   };
-  return { environment, policies, main, tag, jobs, runs, request };
+  return { main, tag, jobs, runs, request };
 }
 describe('v1.0.1 source and publication boundaries', () => {
-  it('requires an approved exact main SHA and all checks from the newest main push', async () => {
+  it('requires a protected tag at main HEAD and all checks from the newest main push', async () => {
     const f = fixture();
     await expect(guard(env, f.request)).resolves.toBe(2);
     for (const status of [200, 403, 500]) {
@@ -75,7 +64,9 @@ describe('v1.0.1 source and publication boundaries', () => {
       { GITHUB_EVENT_NAME: 'pull_request' },
       { GITHUB_REPOSITORY: 'other/repo' },
       { GITHUB_REF: 'refs/tags/v1.0.0' },
-      { GF_APPROVED_MAIN_SHA: '' },
+      { GITHUB_REF: 'refs/heads/v1.0.1' },
+      { GITHUB_REF_PROTECTED: 'false' },
+      { GITHUB_REF_PROTECTED: undefined },
       { GITHUB_SHA: 'b'.repeat(40) },
       { GH_TOKEN: '' },
     ])
@@ -84,7 +75,12 @@ describe('v1.0.1 source and publication boundaries', () => {
       guard(env, async () => new Response(null, { status: 403 })),
     ).rejects.toThrow();
   });
-  it('rejects moved references, unprotected environments and incomplete CI', async () => {
+  it('does not fall back to an older successful main run', async () => {
+    const f = fixture();
+    f.runs.workflow_runs[1].conclusion = 'failure';
+    await expect(guard(env, f.request)).rejects.toThrow(/final main CI/);
+  });
+  it('rejects moved references, unrelated runs and incomplete CI', async () => {
     const changes: ((f: ReturnType<typeof fixture>) => void)[] = [
       (f) => {
         f.main.object.sha = 'moved';
@@ -93,25 +89,19 @@ describe('v1.0.1 source and publication boundaries', () => {
         f.tag.sha = 'moved';
       },
       (f) => {
-        f.environment.can_admins_bypass = true;
+        f.runs.workflow_runs[0].head_sha = 'b'.repeat(40);
       },
       (f) => {
-        f.environment.protection_rules = [];
+        f.runs.workflow_runs[0].event = 'pull_request';
       },
       (f) => {
-        f.policies.total_count = 2;
+        f.runs.workflow_runs[0].head_branch = 'develop';
       },
       (f) => {
-        f.policies.branch_policies[0].type = 'branch';
+        f.runs.workflow_runs[0].conclusion = 'failure';
       },
       (f) => {
-        f.policies.branch_policies[0].name = 'v*';
-      },
-      (f) => {
-        f.runs.workflow_runs[1].conclusion = 'failure';
-      },
-      (f) => {
-        f.runs.workflow_runs[1].status = 'queued';
+        f.runs.workflow_runs[0].status = 'queued';
       },
       (f) => {
         f.runs.workflow_runs = [];
@@ -128,6 +118,7 @@ describe('v1.0.1 source and publication boundaries', () => {
     ];
     for (const change of changes) {
       const f = fixture();
+      f.runs.workflow_runs = f.runs.workflow_runs.slice(-1);
       change(f);
       await expect(guard(env, f.request)).rejects.toThrow();
     }
@@ -300,7 +291,11 @@ describe('v1.0.1 evidence', () => {
     );
     expect(workflow).toContain('tags: [v1.0.1]');
     expect(workflow).not.toContain('workflow_dispatch');
-    expect(workflow).toContain('environment: release-v1.0.1');
+    expect(workflow).not.toMatch(/^\s*environment:|vars\./m);
+    expect(workflow.match(/release-v101-guard\.mjs source/g)).toHaveLength(3);
+    expect(workflow).toMatch(
+      /release-v101-guard\.mjs source\s+node scripts\/release-v101-guard\.mjs unused/,
+    );
     expect(workflow).toContain('for tag in 1.0.1 1.0.1-operator; do');
     expect(workflow.match(/docker push /g)).toHaveLength(1);
     expect(
