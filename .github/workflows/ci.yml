@@ -144,7 +144,7 @@ jobs:
           labels: |
             org.opencontainers.image.source=https://github.com/TimberlAndRE-de/GrocyFlow
             org.opencontainers.image.revision=${{ github.sha }}
-            org.opencontainers.image.version=1.0.0
+            org.opencontainers.image.version=1.0.1
           build-args: GF_BUILD_COMMIT=${{ github.sha }}
       - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
         with:
@@ -162,7 +162,7 @@ jobs:
           labels: |
             org.opencontainers.image.source=https://github.com/TimberlAndRE-de/GrocyFlow
             org.opencontainers.image.revision=${{ github.sha }}
-            org.opencontainers.image.version=1.0.0
+            org.opencontainers.image.version=1.0.1
       - name: Verify finished image package versions, platform and metadata
         id: image_verification
         run: node scripts/verify-v060-images.mjs grocyflow:ci grocyflow:m5-operator-ci "$GF_DATABASE_IMAGE"
@@ -178,6 +178,7 @@ jobs:
         if: ${{ !cancelled() && steps.app_image.outcome == 'success' && steps.operator_image.outcome == 'success' && steps.database_pull.outcome == 'success' }}
         run: npm run test:m5
         env:
+          GF_M5_V100_OPERATOR_IMAGE: ghcr.io/timberlandre-de/grocyflow@sha256:0b5596f65faa992d6d4c88450fb473c327d27c6075234b1d9da51b917a86a3dd
           GF_M5_APP_IMAGE: grocyflow:ci
           GF_M5_OPERATOR_IMAGE: grocyflow:m5-operator-ci
           GF_M5_DATABASE_IMAGE: '${{ env.GF_DATABASE_IMAGE }}'

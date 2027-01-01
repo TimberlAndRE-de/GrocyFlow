@@ -154,3 +154,45 @@ und auf Abdeckung der aktiven Image-/Paketpins; Exit 0 allein ist kein vollstän
 Lookup-Nachweis. Nicht separat versionierte APT-Basispakete und variable Referenzen
 werden vom Dockerfile-Manager übersprungen; die expliziten Paketpins werden über
 Custom-Manager geprüft. `ubuntu-latest` ist eine unveränderte Runner-Auswahl.
+
+## Prüfregeln ab v1.0.1
+
+`node scripts/security-v060.mjs approved` prüft das freigegebene Inventar,
+`tag` den aufgelösten PostgreSQL-Digest und `candidates` die explizit übergebenen
+Images. Die optionale Tag-Angabe vor einem Digest entfällt nur beim Scanneraufruf.
+Der Digest bleibt verbindlich. Kandidaten werden nie automatisch ins Inventar aufgenommen.
+
+| Ausgabe | Umfang                                                                                     | Entscheidung für eigene Images               |
+| ------- | ------------------------------------------------------------------------------------------ | -------------------------------------------- |
+| all     | JSON, alle Klassen einschließlich UNKNOWN und ungefixter CVEs, Secrets ohne Match und Code | Secret blockiert unabhängig von der Klasse   |
+| sbom    | CycloneDX mit vollständigem Paketbestand und Schwachstellen                                | fehlendes oder unlesbares Inventar blockiert |
+| gate    | HIGH und CRITICAL, nur behebbare CVEs, Secret-Scanner aktiv                                | Fundcode 42 mit passendem Bericht blockiert  |
+
+Unerwartete Exitcodes, Abbruch, fehlende Version, defekte oder widersprüchliche
+Ergebnisse sind technische Fehler. Bei App und Operator sperren sie den Lauf.
+Für das offizielle PostgreSQL bleiben die Sicherheitsbefunde und Scanfehler
+informativ. Funktionale Datenbank-, Integritäts- und Startprüfungen bleiben verpflichtend.
+Der Prozess bewertet alle Images. Die Step Summary zeigt pro Modus die Klassen,
+Secret-Anzahl und den Grund. Die Dateien unter `test-results/security` sind
+über die Reihenfolge in `inventory.json` zugeordnet. Bei Fehlern zuerst
+`*-status.json` und `scanner-version.txt` prüfen. Keine Rohmeldungen mit
+Geheimnissen in öffentliche Protokolle übernehmen.
+
+### Temporärer Override für den Operator (#84)
+
+`node-pg-migrate@9.0.1` verlangt `glob ~14.0.0`. Am 01.01.2027 gab es weder
+einen neueren stabilen Treiber noch ein korrigiertes 14.x-Paket. Deshalb gilt
+`glob 15.0.14` exakt unter `overrides.node-pg-migrate`. Den statischen Import
+benötigt der Operator auch beim Start für Backup und Restore. Die Migration
+verwendet das feste SQL-Verzeichnis und den readdir-Zweig. Der [Major-Wechsel](https://github.com/isaacs/node-glob/blob/v15.0.14/changelog.md)
+entfernt Stream-APIs und ändert Iteratoren und Path-Objekte. Diese APIs
+verwendet der Runner im geprüften Pfad nicht.
+
+Beim nächsten Treiberupdate den Upstream-Bereich erneut prüfen. Sobald die
+reguläre Auflösung korrigierte Pakete liefert, nur diesen Override entfernen,
+Lockdatei aktualisieren und mit `npm ci`, `npm ls --all`, Image-Inspektion,
+Trivy-Vergleich, Migration und Recovery erneut validieren. Die vorhandene
+runed-Regel bleibt unabhängig davon bestehen. Für die versionsübergreifende
+Probe `GF_M5_V100_OPERATOR_IMAGE` auf den in der CI fixierten öffentlichen
+1.0.0-Operator-Digest setzen und `npm run test:m5` in der isolierten Testumgebung
+ausführen. Nur synthetische Daten verwenden.

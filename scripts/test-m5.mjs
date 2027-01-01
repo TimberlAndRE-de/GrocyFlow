@@ -433,10 +433,29 @@ try {
       op(target, ['migrate']);
       op(target, ['validate']);
       op(target, ['fresh-schema'], true);
+      op(target, ['migrate', '9']);
+      op(target, ['migrate', '9']);
+      op(target, ['validate']);
       const volumes = JSON.parse(
         docker(['volume', 'inspect', target + '_postgres', target + '_images']),
       );
       for (const v of volumes)
+        assert.equal(v.Labels['com.grocyflow.m5.disposable'], 'true');
+      compose(target, ['down', '--volumes']);
+    },
+  );
+  await check(
+    'direct clean schema 9 install and ordered history recheck',
+    async () => {
+      await startFresh(target);
+      compose(target, ['create', 'app-m5']);
+      op(target, ['bootstrap']);
+      op(target, ['migrate', '9']);
+      op(target, ['migrate', '9']);
+      op(target, ['validate']);
+      for (const v of JSON.parse(
+        docker(['volume', 'inspect', target + '_postgres', target + '_images']),
+      ))
         assert.equal(v.Labels['com.grocyflow.m5.disposable'], 'true');
       compose(target, ['down', '--volumes']);
     },
@@ -832,7 +851,83 @@ try {
       op(source, ['window-rejection'], true);
     },
   );
-  op(source, ['post-backup'], true);
+  if (process.env.GF_M5_V100_OPERATOR_IMAGE)
+    await check(
+      'released 1.0.0 backup, damaged dump rejection and fresh candidate restore',
+      async () => {
+        function releasedOperator(command) {
+          const args = opArguments(source, command);
+          // Read the released image exactly as published, without test source overlays.
+          for (let i = args.length - 1; i > 0; i--)
+            if (
+              args[i].includes('target=/app/src,') ||
+              args[i].includes('target=/app/tests,')
+            )
+              args.splice(i - 1, 2);
+          args[args.indexOf(operator)] = process.env.GF_M5_V100_OPERATOR_IMAGE;
+          return JSON.parse(
+            docker(args, {
+              input: readFileSync(join(root, 'secrets/backup.json'), 'utf8'),
+            })
+              .split('\n')
+              .at(-1),
+          ).result;
+        }
+        assert.equal(releasedOperator(['verify', backupPath]).verified, true);
+        const path = releasedOperator(['backup']);
+        assert.match(path, /^\/backups\/[0-9][a-zA-Z0-9_.-]+$/);
+        op(source, ['verify', path]);
+        op(source, ['post-backup'], true);
+        await startFresh(target);
+        compose(target, ['create', 'app-m5']);
+        op(target, ['bootstrap']);
+        const mutateDump = (action) =>
+          docker([
+            'run',
+            '--rm',
+            '--network',
+            'none',
+            '--user',
+            '1000:1000',
+            '--entrypoint',
+            'node',
+            '--mount',
+            'type=bind,source=' + root + '/backups,target=/backups',
+            operator,
+            '-e',
+            action,
+            path + '/database.dump',
+          ]);
+        try {
+          mutateDump(
+            "const fs=require('fs'),p=process.argv[1];fs.copyFileSync(p,'/backups/original-v100.dump');fs.truncateSync(p,32)",
+          );
+          assert.throws(() => op(target, ['verify', path]));
+          assert.throws(() => op(target, ['restore', path, '--fresh']));
+        } finally {
+          mutateDump(
+            "const fs=require('fs'),p=process.argv[1];fs.renameSync('/backups/original-v100.dump',p)",
+          );
+        }
+        const restored = JSON.parse(
+          op(target, ['restore', path, '--fresh']).split('\n').at(-1),
+        ).result;
+        assert.equal(restored.accepted, false);
+        op(target, ['validate']);
+        op(target, ['verify-restored'], true);
+        for (const v of JSON.parse(
+          docker([
+            'volume',
+            'inspect',
+            target + '_postgres',
+            target + '_images',
+          ]),
+        ))
+          assert.equal(v.Labels['com.grocyflow.m5.disposable'], 'true');
+        compose(target, ['down', '--volumes']);
+      },
+    );
+  else op(source, ['post-backup'], true);
   let rehearsal;
   await check(
     'complete fresh-volume restore plus new epoch, never auto-accepted',

@@ -14,6 +14,11 @@ async function login(page: Page) {
   await expect(
     page.getByRole('heading', { name: 'GrocyFlow', exact: true }),
   ).toBeVisible();
+  // The heading can already be visible on the login screen.
+  await expect(page.locator('form[action="/logout"]')).toHaveAttribute(
+    'data-session-context',
+    /.+/,
+  );
   await page.context().setExtraHTTPHeaders(
     await page.evaluate(() => ({
       'X-GrocyFlow-Context': document
