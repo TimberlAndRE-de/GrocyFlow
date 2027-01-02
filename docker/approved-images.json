@@ -1,6 +1,8 @@
 {
-  "release": "1.0.0",
+  "release": "1.0.1",
   "images": [
+    "ghcr.io/timberlandre-de/grocyflow:1.0.1@sha256:65e1ee6e21c5107b50eb540f93db5e8fb94beb2551a62acb81b822a9b8a8a814",
+    "ghcr.io/timberlandre-de/grocyflow:1.0.1-operator@sha256:8d107861ff70be0849b4db8bc30a4f426d9ec14426d7e136a80cc92f77c4ae07",
     "ghcr.io/timberlandre-de/grocyflow:1.0.0@sha256:fd6d014919138d9ad758c5dc75c48a62d37787aa5ba068edff5724e5fb49c5b9",
     "ghcr.io/timberlandre-de/grocyflow:1.0.0-operator@sha256:0b5596f65faa992d6d4c88450fb473c327d27c6075234b1d9da51b917a86a3dd",
     "ghcr.io/timberlandre-de/grocyflow:0.6.0",
