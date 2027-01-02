@@ -1,6 +1,6 @@
 {
   "name": "grocyflow",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "private": true,
   "type": "module",
   "scripts": {
@@ -70,7 +70,10 @@
     "node": ">=22.17"
   },
   "overrides": {
-    "runed": "^0.38.0"
+    "runed": "^0.38.0",
+    "node-pg-migrate": {
+      "glob": "15.0.14"
+    }
   },
   "imports": {
     "#lib/*": "./src/lib/*"

@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.0.1 (release candidate)
+
+- Correct Trivy severity handling and distinguish infrastructure failures from
+  findings. Keep full reports, secret checks and CycloneDX inventories.
+- Pin glob 15.0.14 under node-pg-migrate only. The operator drops six package
+  findings affecting five CVEs. No CVE exclusions.
+- Verify backup and restore in both directions with 1.0.0. Schema 9, backup
+  manifest 1, historical migrations and the PostgreSQL deployment stay unchanged.
+- See [release notes](docs/release-v1.0.1.md) and
+  [upgrade and rollback](docs/deployment-v1.0.1.md).
+
 ## 1.0.0
 
 - Personal accounts, roles, persistent sessions and administrative recovery replace
