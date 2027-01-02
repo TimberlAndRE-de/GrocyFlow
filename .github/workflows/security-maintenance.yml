@@ -21,6 +21,9 @@ jobs:
       - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
         with: { node-version: 24 }
       - uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        # This preliminary upstream-only scan is informational. The independent
+        # inventory step below still fails closed for every owned image.
+        continue-on-error: true
         with:
           image-ref: postgres:18-trixie
           version: v0.77.0

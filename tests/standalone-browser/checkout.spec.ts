@@ -14,6 +14,11 @@ async function login(page: Page) {
   await expect(
     page.getByRole('heading', { name: 'GrocyFlow', exact: true }),
   ).toBeVisible();
+  // The heading can already be visible on the login screen.
+  await expect(page.locator('form[action="/logout"]')).toHaveAttribute(
+    'data-session-context',
+    /.+/,
+  );
   await page.context().setExtraHTTPHeaders(
     await page.evaluate(() => ({
       'X-GrocyFlow-Context': document
@@ -886,8 +891,34 @@ test('batch date editing, themes, sort persistence, shopping feedback and keyboa
   await expect(
     card.getByText('2031-02-03', { exact: false }).first(),
   ).toBeVisible();
-  await page.getByLabel('Sortierung').selectOption('name-desc');
-  await page.getByRole('button', { name: 'Farbschema wechseln' }).click();
+  // A reload during either write leaves an unresolved command by design.
+  // Wait for the authoritative preference refresh before starting the next write.
+  async function savePreference(change: () => Promise<unknown>) {
+    const refresh = page.waitForResponse(
+      (response) =>
+        new URL(response.url()).pathname === '/api/standalone/preferences' &&
+        response.request().method() === 'GET',
+    );
+    await change();
+    const response = await refresh;
+    expect(response.ok()).toBe(true);
+    const preferences = await response.json();
+    expect(preferences.value.sort).toBe('name-desc');
+    return preferences.value.theme;
+  }
+  await savePreference(() =>
+    page.getByLabel('Sortierung').selectOption('name-desc'),
+  );
+  const wasDark = await page
+    .locator('html')
+    .evaluate((el) => el.classList.contains('dark'));
+  const theme = await savePreference(() =>
+    page.getByRole('button', { name: 'Farbschema wechseln' }).click(),
+  );
+  expect(theme).toBe(wasDark ? 'light' : 'dark');
+  await expect(page.locator('html')).toHaveClass(
+    wasDark ? /^(?!.*\bdark\b).*$/ : /\bdark\b/,
+  );
   await page.reload();
   await expect(page.getByLabel('Sortierung')).toHaveValue('name-desc');
   await page.getByRole('tab', { name: 'Bestand', exact: true }).focus();
